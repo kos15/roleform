@@ -20,7 +20,7 @@ export function QuizRound({ analysisId, rounds }: { analysisId: string; rounds: 
   const [phase, setPhase] = useState<Phase>({ kind: "setup" });
   const [history, setHistory] = useState(rounds);
   const [count, setCount] = useState<QuizLength>(10);
-  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const [difficulty, setDifficulty] = useState<Difficulty>("hard");
   const start = usePaidAction<RoundView>();
   const free = usePaidAction<RoundView | RoundResultView>();
 

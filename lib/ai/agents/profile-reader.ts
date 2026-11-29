@@ -14,7 +14,7 @@ export interface ProfileReaderInput {
 
 /**
  * Output is the résumé re-emitted as JSON: roughly the input's tokens plus the
- * JSON's keys, then doubled for GPT-5's reasoning tokens until Task 8 of the
+ * JSON's keys, then doubled for the writer's reasoning tokens until Task 8 of the
  * agent plan measures the real ceiling.
  */
 function ceilingFor(chars: number, previous: ModelFailure | null): number {

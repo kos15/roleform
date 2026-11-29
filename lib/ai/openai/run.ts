@@ -26,7 +26,7 @@ export interface RunOptions<S extends z.ZodType> {
   schema: S;
   system: string;
   prompt: string;
-  /** GPT-5 takes no temperature; it takes how hard to reason. */
+  /** The writer takes no temperature; it takes how hard to reason. */
   reasoningEffort: ReasoningEffort;
   /** Routes same-agent requests to the same prompt cache. Defaults to `purpose@promptVersion`. */
   cacheKey?: string;

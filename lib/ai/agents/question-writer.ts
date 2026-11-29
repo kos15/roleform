@@ -26,8 +26,10 @@ export const questionWriter = defineAgent({
   system: SYSTEM.generateQuestions,
   staticContext: prompt.staticContext,
   dynamicContext: prompt.dynamicContext,
-  reasoningEffort: "low",
-  maxOutputTokens: 9_000,
+  // Medium since 2026-11-29: hard, posting-specific questions need the model to
+  // reason over the posting; Luna's price keeps the run cheaper than GPT-5 at low.
+  reasoningEffort: "medium",
+  maxOutputTokens: 14_000,
   retries: 1,
   inputGuards: ["pii", "protected"],
   // GR-4: "prep" scope — a question can honestly ask about a weakness.

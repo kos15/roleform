@@ -32,8 +32,8 @@ export const answerWriter = defineAgent({
   system: SYSTEM.answerQuestion,
   staticContext: prompt.staticContext,
   dynamicContext: prompt.dynamicContext,
-  reasoningEffort: "low",
-  maxOutputTokens: 7_500,
+  reasoningEffort: "medium",
+  maxOutputTokens: 11_000,
   retries: 1,
   inputGuards: ["pii", "protected"],
   // GR-4: "prep" scope — a gap answer honestly naming what the candidate has

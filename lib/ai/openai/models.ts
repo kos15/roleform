@@ -4,7 +4,10 @@ import type { LanguageModel } from "ai";
 /**
  * Model roles (specs §10; docs/superpowers/specs/2026-10-21-agent-architecture-design.md).
  *
- * Writers are GPT-5 reasoning models; the checker is TypeSafe's Jev, called
+ * Writers are GPT-6 Luna, the cheapest GPT-6 tier ($0.10 in / $0.50 out per
+ * 1M tokens, owner decision 2026-11-29 — "the one which uses less token").
+ * Both writer roles point at it; they stay separate so one can move up a tier
+ * (gpt-6-sol) without touching an agent. The checker is TypeSafe's Jev, called
  * through lib/ai/typesafe/jev.ts rather than the AI SDK. Every model id lives
  * here and nowhere else.
  *
@@ -17,8 +20,8 @@ export type ModelRole = "writer" | "writer-fast" | "checker";
 export type WriterRole = Exclude<ModelRole, "checker">;
 
 export const MODELS: Record<ModelRole, string> = {
-  writer: "gpt-5",
-  "writer-fast": "gpt-5-mini",
+  writer: "gpt-6-luna",
+  "writer-fast": "gpt-6-luna",
   // TypeSafe's alias for its current Jev release. Confirm against
   // `GET https://api.typesafe.ai/v1/models` when the key is provisioned.
   checker: "jev-latest",
@@ -29,11 +32,12 @@ export function modelFor(role: WriterRole): LanguageModel {
 }
 
 /**
- * GPT-5 models reason before answering and reject a custom `temperature`, so
- * an agent declares how hard to think instead. Low effort for extraction and
- * rephrasing, medium where the model has to reconcile a whole document.
+ * GPT-6 models reason before answering, so an agent declares how hard to
+ * think instead of a temperature. GPT-6 has no "minimal"; "none" is the floor.
+ * Low for extraction and rephrasing, medium where the model has to reconcile a
+ * whole document or write material hard enough to prepare a senior candidate.
  */
-export type ReasoningEffort = "minimal" | "low" | "medium";
+export type ReasoningEffort = "none" | "low" | "medium";
 
 /**
  * Provider options for one call. `promptCacheKey` routes requests for the same

@@ -136,3 +136,10 @@ own files; what is still open is here.
 - [ ] neji minor: `max_redemptions` is checked outside the trial transaction — two redeemers at 99/100 can both get in (same as paid codes); lock the promo row (`FOR UPDATE`) and re-count inside if it matters
 - [ ] neji minor: nothing in the DB links a `trial:` plan_purchases row to its `granted` redemption — held by `startTrial` only; consider a CHECK or FK
 - [ ] neji minor: `RenewalBanner` now runs `settlePlan` twice per page (once in `trialNudgeFor`) — pass the settled row through
+
+### GPT-6 Luna + harder prep, sharper tailoring (2026-11-29)
+
+- [ ] Writers move to `gpt-6-luna` (cheapest GPT-6 tier); `minimal` effort → `none`
+- [ ] Career facts are frozen: tailoring never changes years, dates, titles, employers, education or location, whatever the posting asks — prompt rule + deterministic `tenure` guard
+- [ ] Bullet tailoring does real work: lead with what the requirement asks, use the posting's exact terms the bullet supports, verbatim only when nothing honest fits
+- [ ] Interview questions, answers, revision cards, quiz and coding challenges pitched hard: no stock or definitional questions; quiz and code default to hard

@@ -15,7 +15,7 @@
  * the user their credibility in an interview.
  */
 
-export type FabricationKind = "metric" | "tool" | "seniority" | "scale";
+export type FabricationKind = "metric" | "tool" | "seniority" | "scale" | "tenure";
 
 export interface FabricationFinding {
   kind: FabricationKind;
@@ -66,6 +66,14 @@ const SCALE_WORDS = [
   "unprecedented",
 ];
 
+/**
+ * Experience-length claims. Years, dates and titles are the user's facts: a
+ * posting asking for "8+ years" never earns a bullet a longer career. Numbers
+ * are caught by the metric rule; these are the wordings that claim tenure
+ * without one.
+ */
+const TENURE = /\b(decades?|years? of experience|years of (?:hands-on )?work|seasoned|veteran)\b/g;
+
 export function checkFabrication(input: GuardInput): FabricationFinding[] {
   const findings: FabricationFinding[] = [];
   const source = input.source.toLowerCase();
@@ -101,7 +109,15 @@ export function checkFabrication(input: GuardInput): FabricationFinding[] {
     }
   }
 
-  // 4. Tools — capitalised/technical tokens new to the rewrite must at least
+  // 4. Tenure — no experience length the source does not state.
+  const sourceTenure = new Set(source.match(TENURE) ?? []);
+  for (const t of new Set(rewritten.match(TENURE) ?? [])) {
+    if (!sourceTenure.has(t)) {
+      findings.push({ kind: "tenure", token: t, reason: "experience-length claim not on the source bullet" });
+    }
+  }
+
+  // 5. Tools — capitalised/technical tokens new to the rewrite must at least
   //    exist somewhere in the profile. A tool the profile never mentions cannot
   //    appear on a bullet, however plausible the posting makes it look.
   for (const token of technicalTokens(input.rewritten)) {

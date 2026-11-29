@@ -2362,8 +2362,8 @@ stuck until a manual reload. The marketing header's Sign in is the routed page, 
 ## 10. AI layer
 
 **Agents (Oct 2026, `docs/superpowers/specs/2026-10-21-agent-architecture-design.md`).** Every call
-is a named agent in `lib/ai/agents/` run through `runAgent`. Writers are GPT-5 (`writer` = `gpt-5`,
-`writer-fast` = `gpt-5-mini`); they take a reasoning effort, not a temperature, and their output
+is a named agent in `lib/ai/agents/` run through `runAgent`. Writers are GPT-6 Luna (`writer` and
+`writer-fast` both = `gpt-6-luna`, the cheapest GPT-6 tier, since Nov 2026); they take a reasoning effort, not a temperature, and their output
 ceilings include reasoning tokens, which are metered like any other.
 
 | Agent (`ai_runs.purpose`) | Function | Schema | Model | Retry | Checker |

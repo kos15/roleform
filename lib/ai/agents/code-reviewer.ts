@@ -23,7 +23,7 @@ export const codeReviewer = defineAgent({
   system: SYSTEM.codeReview,
   staticContext: prompt.staticContext,
   dynamicContext: prompt.dynamicContext,
-  reasoningEffort: "minimal",
+  reasoningEffort: "none",
   maxOutputTokens: 3_300,
   retries: 1,
   // The member's own code: scanned for injected instructions, never redacted —

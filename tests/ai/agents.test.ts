@@ -23,9 +23,14 @@ import { SKIPPED } from "@/lib/ai/typesafe/verdict";
 import { injectionRequest } from "@/lib/ai/typesafe/requests";
 import { sumUsage } from "@/lib/ai/openai/usage";
 
-it("writers are GPT-5", () => {
-  assert.equal(MODELS.writer, "gpt-5");
-  assert.equal(MODELS["writer-fast"], "gpt-5-mini");
+it("writers are GPT-6 Luna, the cheapest GPT-6 tier", () => {
+  assert.equal(MODELS.writer, "gpt-6-luna");
+  assert.equal(MODELS["writer-fast"], "gpt-6-luna");
+});
+it("GPT-6 has no 'minimal' effort; the lowest is 'none'", () => {
+  assert.deepEqual(openaiOptions("none", "code_review@v3"), {
+    openai: { reasoningEffort: "none", promptCacheKey: "code_review@v3" },
+  });
 });
 it("provider options carry reasoning effort and the cache key, no temperature", () => {
   assert.deepEqual(openaiOptions("low", "tailor_bullet@v7"), {
