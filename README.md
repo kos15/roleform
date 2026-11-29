@@ -169,7 +169,7 @@ flowchart TB
 
     subgraph ext["External services"]
         clerk["Clerk<br/>auth · native Supabase integration"]
-        llm["GPT-5 writers<br/>Vercel AI SDK generateObject"]
+        llm["GPT-6 Luna writers<br/>Vercel AI SDK generateObject"]
         jev["Jev checkers"]
         rzp["Razorpay"]
         boards["Job board APIs<br/>Greenhouse · Lever · Ashby · …"]

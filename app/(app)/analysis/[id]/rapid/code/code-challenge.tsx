@@ -59,7 +59,7 @@ export function CodeChallenge({
   const router = useRouter();
   const [challenge, setChallenge] = useState<ChallengeView | null>(initial);
   const [source, setSource] = useState<Source>("bank");
-  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const [difficulty, setDifficulty] = useState<Difficulty>("hard");
   const [language, setLanguage] = useState<CodeLanguage>("python");
   const [slug, setSlug] = useState<string | null>(null);
   const start = usePaidAction<ChallengeView>();
