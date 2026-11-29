@@ -210,7 +210,7 @@ export function formatResetIn(date: Date, now: Date = new Date()): string {
 }
 
 /**
- * Worst-case tokens per operation under the GPT-5 agents (counts-only
+ * Worst-case tokens per operation under the writer agents (GPT-6 Luna since Nov 2026) (counts-only
  * pricing). PROVISIONAL: today's estimates × 3 for reasoning tokens and
  * worst-case runs, until the agent plan's gate measures them
  * (`pnpm tokens:calibrate`, docs/superpowers/plans/2026-10-21-gpt5-agents-jev-checkers.md

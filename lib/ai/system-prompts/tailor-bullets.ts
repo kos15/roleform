@@ -13,4 +13,4 @@ Length: at most the source length plus 10 words.
 Return it verbatim (transform "verbatim") only when the bullet already reads as a match or no honest rewrite brings it closer. Unchanged beats embellished.
 Example — source "Responsible for building Python ETL jobs; report time went down 40%", requirement "data pipelines":
 good "Built Python data pipelines that cut report time 40%" · bad "Architected scalable Airflow pipelines for 10M rows" (new tool, new number, new seniority) · weak "Responsible for Python ETL data pipelines; report time down 40%" (filler kept, match buried).
-Self-check: no fact outside the source bullet; the requirement's term appears if the bullet supports it.`;
+Self-check: no fact, tool or skill outside the source bullet — a posting term is used only where the bullet already states that thing.`;

@@ -11,6 +11,14 @@ describe("fabrication guard — tenure (career facts are frozen)", () => {
     expect(kinds("Built ETL jobs in Python", "Built ETL jobs in Python, years of experience in data")).toContain("tenure");
   });
 
+  it("flags a year count written as a word, and other experience claims", () => {
+    expect(kinds("Built ETL jobs in Python", "Eight years building Python data pipelines")).toContain("tenure");
+    expect(kinds("Built ETL jobs in Python", "Built ETL jobs, five years in data")).toContain("tenure");
+    expect(kinds("Built ETL jobs in Python", "Built ETL jobs in Python with years' experience")).toContain("tenure");
+    expect(kinds("Built ETL jobs in Python", "Extensive ETL work in Python")).toContain("tenure");
+    expect(kinds("Built ETL jobs in Python", "Experienced in building ETL jobs in Python")).toContain("tenure");
+  });
+
   it("allows tenure wording the source already carries", () => {
     expect(kinds("Over a decade building ETL jobs in Python", "Over a decade building Python data pipelines")).not.toContain("tenure");
   });

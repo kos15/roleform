@@ -68,11 +68,12 @@ const SCALE_WORDS = [
 
 /**
  * Experience-length claims. Years, dates and titles are the user's facts: a
- * posting asking for "8+ years" never earns a bullet a longer career. Numbers
- * are caught by the metric rule; these are the wordings that claim tenure
- * without one.
+ * posting asking for "8+ years" never earns a bullet a longer career. Digits
+ * are caught by the metric rule; any "year" word the source lacks is caught
+ * here, so "eight years" and "years' experience" cannot slip past as words.
+ * Blunt on purpose: a false positive costs one verbatim fallback.
  */
-const TENURE = /\b(decades?|years? of experience|years of (?:hands-on )?work|seasoned|veteran)\b/g;
+const TENURE = /\b(decades?|years?|yrs?|seasoned|veteran|extensive|experienced)\b/g;
 
 export function checkFabrication(input: GuardInput): FabricationFinding[] {
   const findings: FabricationFinding[] = [];

@@ -24,9 +24,8 @@ export const quizWriter = defineAgent({
   system: SYSTEM.quizRound,
   staticContext: prompt.staticContext,
   dynamicContext: prompt.dynamicContext,
-  reasoningEffort: "medium",
-  // ×3: medium effort spends more reasoning tokens than the ×2 low budget allowed.
-  maxOutputTokens: (i) => (300 + i.count * 190) * 3,
+  reasoningEffort: "low",
+  maxOutputTokens: (i) => (300 + i.count * 190) * 2,
   retries: 1,
   inputGuards: ["pii"],
   outputGuards: ["no_urls", "tone_prep"],

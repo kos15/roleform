@@ -139,7 +139,12 @@ own files; what is still open is here.
 
 ### GPT-6 Luna + harder prep, sharper tailoring (2026-11-29)
 
-- [ ] Writers move to `gpt-6-luna` (cheapest GPT-6 tier); `minimal` effort → `none`
-- [ ] Career facts are frozen: tailoring never changes years, dates, titles, employers, education or location, whatever the posting asks — prompt rule + deterministic `tenure` guard
-- [ ] Bullet tailoring does real work: lead with what the requirement asks, use the posting's exact terms the bullet supports, verbatim only when nothing honest fits
-- [ ] Interview questions, answers, revision cards, quiz and coding challenges pitched hard: no stock or definitional questions; quiz and code default to hard
+- [x] ~~Writers move to `gpt-6-luna` (cheapest GPT-6 tier); `minimal` effort → `none`~~ — 2026-11-29
+- [x] ~~Career facts are frozen: tailoring never changes years, dates, titles, employers, education or location, whatever the posting asks — prompt rule + deterministic `tenure` guard~~ — 2026-11-29
+- [x] ~~Bullet tailoring does real work: lead with what the requirement asks, use the posting's exact terms the bullet supports, verbatim only when nothing honest fits~~ — 2026-11-29
+- [x] ~~Interview questions, answers, revision cards, quiz and coding challenges pitched hard: no stock or definitional questions; quiz and code default to hard~~ — 2026-11-29
+- [ ] Run the §11 fabrication eval (`pnpm eval`) on `gpt-6-luna` + tailor-bullets@5 — needs an OpenAI key; not run in the session that shipped it
+- [ ] Reasoning effort stays `low` on prep writers: medium would push Ultra's fair-use ceiling past the 30M `cap_tokens` CHECK (neji). Raising it needs a WORST_CASE re-size from real `ai_runs` (`pnpm tokens:calibrate`) and possibly a CHECK change (hokage)
+- [ ] neji minor: "easy" quiz/revision now leans harder (HARD bar) — specs §F26 still describes three distinct levels; reconcile wording
+- [ ] neji minor: `tenure` guard can flag legitimate wording ("veteran" in a veterans'-services bullet, "10-year-old system") — falls back to verbatim, never invents
+- [ ] neji minor: Jev `CHECK_KINDS` has no tenure kind — the second lock does not name this class

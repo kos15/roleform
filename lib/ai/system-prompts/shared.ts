@@ -7,7 +7,7 @@ export const LAW = `Nothing is invented: you never add a fact the user did not s
  * the two calls that write résumé text; the `tenure` rule in
  * lib/domain/fabrication.ts enforces the same thing deterministically.
  */
-export const FACTS = `Frozen facts — copy exactly, never change, add or drop, whatever the posting asks: years and length of experience, dates, job titles, employers, education, certifications, locations, team sizes and every number. If the posting wants more or less experience than the candidate has, keep the candidate's; never close the gap with wording ("seasoned", "a decade", "extensive").`;
+export const FACTS = `Frozen facts — never alter or invent, whatever the posting asks: years and length of experience, dates, job titles, employers, education, certifications, locations, team sizes and every number. If the posting wants more or less experience than the candidate has, keep the candidate's; never close the gap with wording ("seasoned", "a decade", "extensive", "years of").`;
 
 /** Shared output discipline for every prose-producing call. */
 export const STYLE = `Style:
