@@ -98,10 +98,28 @@ the struck list is the record. New work gets its line *before* its first failing
 - [x] ~~Task 5: specs F0/F4 and the tour's "tabs" step describe the sidebar~~ — 2026-12-03
 - [ ] specs.md ~line 530 runs past the ~100-column wrap — re-wrap — neji
 
+## F34 Interview practice + Grade me — `docs/superpowers/plans/2026-12-03-interview-practice.md`
+
+- [ ] Task 1: pure practice domain (`lib/domain/practice.ts`) — ratings, blister, weakest areas, 56-day heat map + streak, pool, quote filter, input schemas; `rankByOverlap` moves to `lib/domain/ordering.ts`
+- [ ] Task 2: schema + migration `20261203000000_interview_practice` (question_practice, practice_attempts, question checkpoints/follow-ups/red flag, cap_grades, `answer_grading` switch), RLS, 14 smoke cases
+- [ ] Task 3: `grades` quota (0/30/150), fair-use ceilings 7.47M/28.94M, `checkGradeAllowance`, PAY-6 sites, "Rapid prep sessions" relabel
+- [ ] Task 4: guardrails — `scanVerdict` (`no_verdict` guard) and `scriptsCandidateClaim`
+- [ ] Task 5: question writer @7 — checkpoints, follow-ups, red flag; persisted via `toQuestionRows`
+- [ ] Task 6: `answer_grade` agent, schema, prompt @1, service, Jev checker, eval fixtures
+- [ ] Task 7: practice queries + actions (`saveAttempt`, `setQuestionPractice`, `gradeAttempt`)
+- [ ] Task 8: Practice overview — blister pack, weakest areas, 8-week heat map + streak
+- [ ] Task 9: Grill — timer, reveal, self-ticks, rating, Grade me, notes + star; Questions | Practice switch
+- [ ] Task 10: specs F34, §3, D3, §6.2, §10, §14
+- [ ] Task 11 (NEEDS THE USER'S OK): CLAUDE.md §13 vocabulary — `QuestionPractice`, `PracticeAttempt` (`PracticeRating`), "graded answer"
+- [ ] Gate: `pnpm check:constraints` against a database with the F34 migration applied (14 new CHECK cases)
+- [ ] Gate: `pnpm eval answer-grader` (≥10 gap cases + the injection case) — needs OpenAI + TypeSafe keys
+- [ ] Gate (PR-6): measure interview-questions@7 vs @6 token delta with `pnpm tokens:calibrate`; delete `lib/ai/system-prompts/archive/interview-questions-v6.ts` one release later
+- [ ] Deferred: "Answer the follow-up" (graded) — no rubric exists for a generated follow-up
+
 ## Interview practice — Part B (plan to follow)
 
-- [ ] Practice mode inside Interview prep (self-rating, overview, timed grill) — plan pending hokage decision
-- [ ] "Grade me" — one model call per click, quota-gated (N22)
+- [x] ~~Practice mode inside Interview prep (self-rating, overview, timed grill) — plan pending hokage decision~~ — 2026-12-03 (superseded by F34 plan)
+- [x] ~~"Grade me" — one model call per click, quota-gated (N22)~~ — 2026-12-03 (superseded by F34 plan)
 - [ ] Deferred: seed the reference FAANG question bank (179 questions) as a curated skill-matched bank — authorship unconfirmed, links would need the Course catalog (N8), helps tech roles only
 
 ## Carried over
