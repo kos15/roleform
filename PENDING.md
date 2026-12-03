@@ -110,7 +110,10 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] If `prisma migrate dev` reports drift on the NOT NULL array columns (checkpoints, follow_ups, checkpoints_ticked), switch to CHECK `IS NOT NULL` — neji
 - [ ] Pre-existing N2 hole: `interview_questions.evidence_bullet_ids` and `coverage_items.evidence_bullet_ids` are nullable, so the evidence-or-gap CHECK passes on NULL — separate migration `SET NOT NULL` after confirming no NULL rows — neji
 - [ ] Task 3: `grades` quota (0/30/150), fair-use ceilings 7.47M/28.94M, `checkGradeAllowance`, PAY-6 sites, "Rapid prep sessions" relabel
-- [ ] Task 4: guardrails — `scanVerdict` (`no_verdict` guard) and `scriptsCandidateClaim`
+- [x] ~~Task 4: guardrails — `scanVerdict` (`no_verdict` guard) and `scriptsCandidateClaim`~~ — 2026-12-03
+- [ ] Task 6: run `no_verdict` on coaching fields only (misses, corrections, followUp, tip) — not on the member's quoted `factCorrections[].claim` / `unbackedClaims`; test that a quoted "no hire" passes — neji
+- [ ] Task 6 eval: include bare "Hire." / "Verdict: hire." and near-misses scanVerdict lets through ("4/5 answer", "85 percent", "ready for the onsite", "ace this round", "would get the offer", "8 out of 10 overall") — neji
+- [ ] scanVerdict slash form flags counts ("1/10 of traffic") — revisit if the eval shows retries — neji
 - [ ] Task 5: question writer @7 — checkpoints, follow-ups, red flag; persisted via `toQuestionRows`
 - [ ] Task 6: `answer_grade` agent, schema, prompt @1, service, Jev checker, eval fixtures
 - [ ] Task 7: practice queries + actions (`saveAttempt`, `setQuestionPractice`, `gradeAttempt`)

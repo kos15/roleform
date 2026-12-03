@@ -285,3 +285,11 @@ it("M5: only the documented exceptions skip pii redaction", () => {
   assert.deepEqual(without, ["analyze_jd", "code_review", "extract_profile", "synthesise_learning_plan", "transcribe_document"]);
 });
 
+
+it("no_verdict rejects a score; other guards let it through", () => {
+  assert.notEqual(outputGuardProblem({ t: "Solid 8/10 answer." }, ["no_verdict"]), null);
+  assert.equal(outputGuardProblem({ t: "Solid 8/10 answer." }, ["no_urls", "tone_prep"]), null);
+});
+it("RevisionWriter still rejects a card about the candidate", async () =>
+  assert.match((await revisionWriter.verify!({ cards: [{ title: "T", topic: "SQL", answer: "In your role you have led migrations", pitfall: "p", keyPoints: ["k"] }] } as never,
+    { topics: [{ label: "SQL" }], count: 1 } as never)) ?? "", /talks about the candidate/));

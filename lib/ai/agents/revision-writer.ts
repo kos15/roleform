@@ -2,6 +2,7 @@ import "server-only";
 import { revisionDeckSchema } from "../schemas/drill";
 import { PROMPT_VERSIONS, SYSTEM } from "../system-prompts";
 import type { DrillTopic } from "@/lib/domain/drill";
+import { scriptsCandidateClaim } from "@/lib/domain/guardrails";
 import { defineAgent } from "./define";
 import * as prompt from "../prompts/revision-writer";
 import { enumOf, type DrillRole } from "../prompts/drill";
@@ -12,13 +13,6 @@ export interface RevisionWriterInput {
   count: number;
   minutes: number;
 }
-
-/**
- * §3 on the cards: they teach the subject and say nothing about the person.
- * A card that tells the user what they "have done" is a claim with no source.
- */
-const SECOND_PERSON_CLAIM =
-  /\b(your (experience|résumé|resume|background|previous role|last role|team at)|you (have|'ve) (led|built|shipped|worked|managed|used)|in your role)\b/i;
 
 /** RevisionWriter — a deck of revision cards over the posting's topics (F26). */
 export const revisionWriter = defineAgent({
@@ -36,7 +30,7 @@ export const revisionWriter = defineAgent({
   // Prep scope: odds and comparison banned; teaching about weaknesses is not.
   outputGuards: ["no_urls", "tone_prep"],
   verify: (value, i) => {
-    const claim = value.cards.find((c) => SECOND_PERSON_CLAIM.test([c.answer, c.pitfall, ...c.keyPoints].join(" ")));
+    const claim = value.cards.find((c) => scriptsCandidateClaim([c.answer, c.pitfall, ...c.keyPoints].join(" ")));
     if (claim) {
       return `Card "${claim.title}" talks about the candidate's own experience. Cards teach the subject only; rewrite it without mentioning the candidate.`;
     }

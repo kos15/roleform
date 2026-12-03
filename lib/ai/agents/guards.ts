@@ -16,6 +16,7 @@ import {
   scanForInjection,
   scanProtected,
   scanTone,
+  scanVerdict,
 } from "@/lib/domain/guardrails";
 
 export type GuardId =
@@ -26,7 +27,8 @@ export type GuardId =
   | "protected"
   | "no_urls"
   | "tone"
-  | "tone_prep";
+  | "tone_prep"
+  | "no_verdict";
 
 export interface GuardedInput {
   text: string;
@@ -85,6 +87,9 @@ export function outputGuardProblem(value: unknown, guards: GuardId[]): string | 
     if (!tone.ok) {
       return `Rewrite without ${tone.violations.join(", ")} language: never state odds, never compare the member to other candidates${scope === "full" ? ", never call a gap a weakness or deficiency" : ""}.`;
     }
+  }
+  if (guards.includes("no_verdict") && !scanVerdict(proseOf(value)).ok) {
+    return "Remove every score, rating out of N, pass/fail, hire/no-hire and readiness verdict. Say what the answer did and did not do, in words.";
   }
   return null;
 }
