@@ -128,11 +128,20 @@ it("ProfileReader ceiling doubles for reasoning and grows after a truncation", (
 }
 it("QuestionWriter verify demands exactly four likely questions and real bullet ids", async () => {
   const input = { jobTitle: "T", company: "", requirements: [], bullets: [{ id: "b1", text: "x" }], absentRequirements: [] } as never;
-  const q = (likely: boolean, ids: string[], type = "behavioural") => ({ type, likely, evidenceBulletIds: ids });
+  const q = (likely: boolean, ids: string[], type = "behavioural") => ({ type, likely, evidenceBulletIds: ids, checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" });
   const three = { questions: [q(true, ["b1"]), q(true, ["b1"]), q(true, ["b1"])] } as never;
   assert.match((await questionWriter.verify!(three, input)) ?? "", /Exactly four/);
   const invented = { questions: [q(true, ["b9"]), q(true, ["b1"]), q(true, ["b1"]), q(true, ["b1"])] } as never;
   assert.match((await questionWriter.verify!(invented, input)) ?? "", /do not exist: b9/);
+});
+it("QuestionWriter: 12K ceiling, and a checkpoint or red flag about the candidate is sent back", async () => {
+  assert.equal(questionWriter.maxOutputTokens, 12_000);
+  const input = { jobTitle: "T", company: "", requirements: [], bullets: [{ id: "b1", text: "x" }], absentRequirements: [] } as never;
+  const ok = { type: "technical", likely: true, evidenceBulletIds: ["b1"], checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" };
+  const four = (q: object) => ({ questions: [q, ok, ok, ok] }) as never;
+  assert.equal(await questionWriter.verify!(four(ok), input), null);
+  assert.match((await questionWriter.verify!(four({ ...ok, checkpoints: ["Describes the system you have built","Gives one number","States the result"] }), input)) ?? "", /about the answer/);
+  assert.match((await questionWriter.verify!(four({ ...ok, redFlag: "Overstates your experience with Kafka" }), input)) ?? "", /about the answer/);
 });
 it("AnswerWriter verify rejects a hook citing a bullet it was not shown", async () => {
   const input = { evidenceBullets: [{ id: "b1" }], otherBullets: [{ id: "b2" }] } as never;

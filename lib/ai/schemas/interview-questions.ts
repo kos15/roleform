@@ -35,6 +35,20 @@ export const InterviewQuestionSchema = z.object({
     .array(z.string().min(5).max(160))
     .length(3)
     .describe("Three points of scaffolding for the answer. Not a script, not a claim."),
+  checkpoints: z
+    .array(z.string().min(5).max(140))
+    .length(3)
+    .describe("Three things a strong answer observably does, checkable from a transcript. Never a fact about the candidate."),
+  followUps: z
+    .array(z.string().min(10).max(200))
+    .min(1)
+    .max(3)
+    .describe("The follow-ups the interviewer pushes into next."),
+  redFlag: z
+    .string()
+    .min(10)
+    .max(200)
+    .describe("The one thing that sinks an answer here. For a gap question: claiming experience the profile does not show."),
   evidenceBulletIds: z
     .array(z.string())
     .describe(

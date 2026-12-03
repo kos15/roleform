@@ -114,7 +114,8 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] Task 6: run `no_verdict` on coaching fields only (misses, corrections, followUp, tip) — not on the member's quoted `factCorrections[].claim` / `unbackedClaims`; test that a quoted "no hire" passes — neji
 - [ ] Task 6 eval: include bare "Hire." / "Verdict: hire." and near-misses scanVerdict lets through ("4/5 answer", "85 percent", "ready for the onsite", "ace this round", "would get the offer", "8 out of 10 overall") — neji
 - [ ] scanVerdict slash form flags counts ("1/10 of traffic") — revisit if the eval shows retries — neji
-- [ ] Task 5: question writer @7 — checkpoints, follow-ups, red flag; persisted via `toQuestionRows`
+- [x] ~~Task 5: question writer @7 — checkpoints, follow-ups, red flag; persisted via `toQuestionRows`~~ — 2026-12-03
+- [ ] interview-questions schema test: write the 9-char follow-up as a plain literal — neji
 - [ ] Task 6: `answer_grade` agent, schema, prompt @1, service, Jev checker, eval fixtures
 - [ ] Task 7: practice queries + actions (`saveAttempt`, `setQuestionPractice`, `gradeAttempt`)
 - [ ] Task 8: Practice overview — blister pack, weakest areas, 8-week heat map + streak
