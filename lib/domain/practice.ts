@@ -165,6 +165,18 @@ export interface PoolFilter {
   weakShakyOnly: boolean;
 }
 
+export const DEFAULT_FILTER: PoolFilter = { pool: "all", skipNailed: false, weakShakyOnly: false };
+
+/** The filter to start a session with: the member's own if it matches something, else the open one. */
+export function startableFilter(
+  questions: { id: string; type: PracticeType }[],
+  ratings: Map<string, PracticeRating>,
+  starred: Set<string>,
+  filter: PoolFilter,
+): PoolFilter {
+  return practicePool(questions, ratings, starred, filter).length > 0 ? filter : DEFAULT_FILTER;
+}
+
 export function practicePool(
   questions: { id: string; type: PracticeType }[],
   ratings: Map<string, PracticeRating>,

@@ -62,6 +62,30 @@ describe("PracticeOverview", () => {
     lacks(render(), "Start a timed session");
     has(render({ onStart: () => {} }), "Start a timed session");
   });
+  it("the heat map runs on the member's own time zone, not the server's", () => {
+    const h = render({
+      timeZone: "Asia/Kolkata",
+      attempts: [{ id: "a1", questionId: "q1", rating: "nailed", createdAt: "2026-12-03T18:35:00Z" }],
+      now: new Date("2026-12-04T03:00:00Z"),
+    });
+    has(h, 'data-day="2026-12-04" data-level="1"');
+  });
+  it("pills are non-interactive images without onOpen, buttons with it", () => {
+    const quiet = render();
+    lacks(quiet, "<button");
+    assert.equal(count(quiet, 'role="img" aria-label="Shard it?: Nailed"'), 1);
+    const live = render({ onOpen: () => {} });
+    assert.equal(count(live, "<button"), 4);
+  });
+  it("the heat map is one image with a summary label, and says '1 rep'", () => {
+    const h = render({
+      attempts: [{ id: "a1", questionId: "q1", rating: "nailed", createdAt: "2026-12-03T09:00:00Z" }],
+    });
+    has(h, 'class="heat mt-3" role="img" aria-label="1 rep in the last 8 weeks"');
+    has(h, "1 rep in the last 8 weeks");
+    has(h, ": 1 rep\"");
+    lacks(h, "1 reps");
+  });
   it("practice UI carries no hex colour or pixel radius (N9)", () => {
     for (const f of filesUnder("app/(app)/analysis/[id]/prep/practice")) {
       assert.doesNotMatch(sourceOf(f), /#[0-9a-fA-F]{3,8}\b/, f);

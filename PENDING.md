@@ -133,17 +133,26 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] saveAttempt with only attemptId runs an empty update — require at least one field — neji
 - [ ] Tests: saveAttempt/setQuestionPractice on someone else's question write nothing; saveAttempt update count 0 → not_found — neji
 - [x] ~~Task 8: Practice overview — blister pack, weakest areas, 8-week heat map + streak~~ — 2026-12-03
-- [ ] Task 9: Grill — timer, reveal, self-ticks, rating, Grade me, notes + star; Questions | Practice switch
-- [ ] Task 9 must replace practice/page.tsx's hard-coded timeZone "UTC" with the browser's IANA zone before the route is linked — neji
-- [ ] Heat map: role="img" + summary aria-label on .heat (per-day history is colour + mouse-only title); level 0 vs 1 contrast — neji
-- [ ] Heat map/footer plural: "1 reps" -> "1 rep" — neji
-- [ ] Pills render as dead focusable buttons when no onOpen — span role="img" instead — neji
+- [x] ~~Task 9: Grill — timer, reveal, self-ticks, rating, Grade me, notes + star; Questions | Practice switch~~ — 2026-12-03
+- [x] ~~Task 9 must replace practice/page.tsx's hard-coded timeZone "UTC" with the browser's IANA zone before the route is linked~~ — 2026-12-03
+- [x] ~~Heat map: role="img" + summary aria-label on .heat (per-day history is colour + mouse-only title); level 0 vs 1 contrast~~ — 2026-12-03
+- [x] ~~Heat map/footer plural: "1 reps" -> "1 rep"~~ — 2026-12-03
+- [x] ~~Pills render as dead focusable buttons when no onOpen — span role="img" instead~~ — 2026-12-03
 - [ ] Weak vs shaky pill colours close in lightness — add a non-colour cue — neji
-- [ ] practice/page.tsx: `q.type as never` -> `as QuestionType` — neji
+- [x] ~~practice/page.tsx: `q.type as never` -> `as QuestionType`~~ — 2026-12-03
 - [ ] TYPE_LABEL duplicated in practice/types.ts and question-list.tsx LABEL — one home — neji
 - [ ] Streak counts grade-only attempts but empty copy says "rate one answer" — align — neji
 - [ ] Rename generic `.pill`; drop dead `.legend` class — neji
-- [ ] Test: overview passes timeZone through to practiceDays (Asia/Kolkata case) — neji
+- [x] ~~Test: overview passes timeZone through to practiceDays (Asia/Kolkata case)~~ — 2026-12-03
+- [ ] Grill: hint "Write 1 more characters" → singular — neji
+- [ ] Grill: editing after a rated+graded take clears grade but not rating/ticks — clear them too — neji
+- [ ] Grill: "Nothing matches those filters" note is unreachable/stale after startableFilter — drop or reword — neji
+- [ ] Grill: `now` from useState(new Date()) can mismatch on hydration across UTC midnight — pass from server — neji
+- [ ] Grill: setRunning inside setLeft updater; no announcement at 0 — stop in an effect, announce — neji
+- [ ] Grill: ticks changed after rating aren't saved — neji
+- [ ] Grade me: map schema_invalid to "Grading didn't work this time — try again." — neji
+- [ ] GradeControl refused-state .note layout (message + See plans inline, no gap) — neji
+- [ ] No DOM test env: cross-disable, clear-on-edit, fallback reset are untested — consider a DOM env — neji
 - [ ] Task 10: specs F34, §3, D3, §6.2, §10, §14
 - [ ] Task 11 (NEEDS THE USER'S OK): CLAUDE.md §13 vocabulary — `QuestionPractice`, `PracticeAttempt` (`PracticeRating`), "graded answer"
 - [ ] Gate: `pnpm check:constraints` against a database with the F34 migration applied (14 new CHECK cases)

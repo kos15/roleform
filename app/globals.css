@@ -799,7 +799,8 @@
     transition: background-color 140ms ease;
   }
   .seg > button:hover { background: var(--color-hover); }
-  .seg > button[aria-selected="true"] {
+  .seg > button[aria-selected="true"],
+  .seg > button[aria-pressed="true"] {
     background: var(--color-text);
     color: var(--color-accent-500);
   }
@@ -831,7 +832,8 @@
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
-  .seg > button[aria-selected="true"] > .seg-count { background: var(--color-accent-500); }
+  .seg > button[aria-selected="true"] > .seg-count,
+  .seg > button[aria-pressed="true"] > .seg-count { background: var(--color-accent-500); }
 
   /* A table is the one layout that genuinely cannot reflow — five columns of
      related values stop meaning anything stacked. So it scrolls inside its own

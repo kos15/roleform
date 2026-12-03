@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   checkpointsFor, currentRatings, blisterByType, weakestAreas, practiceCounts, nailedLine,
-  practiceDays, heatLevel, streak, practicePool, pickNext, dropUnquoted, checkpointsMet, formatClock,
+  startableFilter, DEFAULT_FILTER, practiceDays, heatLevel, streak, practicePool, pickNext, dropUnquoted, checkpointsMet, formatClock,
   SaveAttemptInput, GradeAttemptInput, QuestionPracticeInput,
   type PracticeRating, type PracticeType,
 } from "@/lib/domain/practice";
@@ -115,5 +115,13 @@ it("a graded answer is 50–4,000 characters after trimming", () => {
 it("notes stop at 2,000 characters", () => {
   expect(QuestionPracticeInput.safeParse({ questionId: QID, notes: "n".repeat(2000) }).success).toBe(true);
   expect(QuestionPracticeInput.safeParse({ questionId: QID, notes: "n".repeat(2001) }).success).toBe(false);
+});
+
+it("startableFilter keeps a filter that matches something and resets one that matches nothing", () => {
+  const qs = [Q("q1","technical"), Q("q2","gap")];
+  const none = { pool: "culture" as const, skipNailed: false, weakShakyOnly: false };
+  expect(startableFilter(qs, new Map(), new Set(), none)).toEqual(DEFAULT_FILTER);
+  const ok = { pool: "gap" as const, skipNailed: false, weakShakyOnly: false };
+  expect(startableFilter(qs, new Map(), new Set(), ok)).toEqual(ok);
 });
 });

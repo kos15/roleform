@@ -22,6 +22,10 @@ function snippet(text: string): string {
   return text.length > 60 ? `${text.slice(0, 57)}...` : text;
 }
 
+function repWord(n: number): string {
+  return `${n} ${n === 1 ? "rep" : "reps"}`;
+}
+
 /** The Practice overview (F34). Counts only (N16); no hooks, so it renders on the server. */
 export function PracticeOverview({
   questions,
@@ -57,6 +61,7 @@ export function PracticeOverview({
   );
   const run = streak(days);
   const reps = days.reduce((n, d) => n + d.count, 0);
+  const repsLine = `${repWord(reps)} in the last 8 weeks`;
   const textOf = new Map(questions.map((q) => [q.id, q.text]));
 
   return (
@@ -80,16 +85,27 @@ export function PracticeOverview({
                 </span>
               </div>
               <div className="blister">
-                {row.pills.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="pill"
-                    data-rating={p.rating ?? "none"}
-                    aria-label={`${snippet(textOf.get(p.id) ?? "")}: ${RATING_WORD[p.rating ?? "none"]}`}
-                    onClick={onOpen ? () => onOpen(p.id) : undefined}
-                  />
-                ))}
+                {row.pills.map((p) => {
+                  const label = `${snippet(textOf.get(p.id) ?? "")}: ${RATING_WORD[p.rating ?? "none"]}`;
+                  return onOpen ? (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="pill"
+                      data-rating={p.rating ?? "none"}
+                      aria-label={label}
+                      onClick={() => onOpen(p.id)}
+                    />
+                  ) : (
+                    <span
+                      key={p.id}
+                      className="pill"
+                      data-rating={p.rating ?? "none"}
+                      role="img"
+                      aria-label={label}
+                    />
+                  );
+                })}
               </div>
             </div>
           ))}
@@ -121,21 +137,21 @@ export function PracticeOverview({
 
       <section className="card mb-4">
         <h3>Last 8 weeks</h3>
-        <div className="heat mt-3">
+        <div className="heat mt-3" role="img" aria-label={repsLine}>
           {days.map((d) => (
             <span
               key={d.day}
               className="heat-cell"
               data-day={d.day}
               data-level={heatLevel(d.count)}
-              title={`${d.day}: ${d.count} reps`}
+              title={`${d.day}: ${repWord(d.count)}`}
             />
           ))}
         </div>
         <p className="mt-3 text-sm">
           {run > 0 ? `${run}-day streak` : "No streak yet — rate one answer today to start one."}
           {" · "}
-          {`${reps} reps in the last 8 weeks`}
+          {repsLine}
         </p>
       </section>
 
