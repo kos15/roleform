@@ -153,7 +153,9 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] Grade me: map schema_invalid to "Grading didn't work this time — try again." — neji
 - [ ] GradeControl refused-state .note layout (message + See plans inline, no gap) — neji
 - [ ] No DOM test env: cross-disable, clear-on-edit, fallback reset are untested — consider a DOM env — neji
-- [ ] Task 10: specs F34, §3, D3, §6.2, §10, §14
+- [x] ~~Task 10: specs F34, §3, D3, §6.2, §10, §14~~ — 2026-12-03
+- [ ] lib/services/plans/catalog.ts:73 capColumns docstring says "seven" columns; it writes nine. Same "seven" in the comment in app/api/webhooks/razorpay/route.ts — neji
+- [ ] specs.md stale history: F15 (~1191 "Four caps", 0–6) and D6 row ("metered in tokens") — neji
 - [ ] Task 11 (NEEDS THE USER'S OK): CLAUDE.md §13 vocabulary — `QuestionPractice`, `PracticeAttempt` (`PracticeRating`), "graded answer"
 - [ ] Gate: `pnpm check:constraints` against a database with the F34 migration applied (14 new CHECK cases)
 - [ ] Gate: `pnpm eval answer-grader` (≥10 gap cases + the injection case) — needs OpenAI + TypeSafe keys
