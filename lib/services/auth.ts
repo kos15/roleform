@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { listAdmins } from "@/lib/admin/members";
 import { workspaceDefaults, capsFromDefaults } from "@/lib/admin/defaults";
 import { cycleEnd, cycleStart, QUOTA_BY_KEY, type CapWall, type QuotaKey } from "@/lib/domain/quotas";
-import { UNCAPPED, analysesAvailable, isUncapped, practiceSessionWhere, withinCap } from "@/lib/domain/entitlements";
+import { UNCAPPED, analysesAvailable, gradeWhere, isUncapped, practiceSessionWhere, withinCap } from "@/lib/domain/entitlements";
 import { accountTokens } from "@/lib/db/queries/tokens";
 import { settlePlan } from "@/lib/db/queries/plan";
 import {
@@ -358,14 +358,59 @@ export async function checkPracticeAllowance(
       ...appError(
         "quota_exhausted",
         row.capPractice === 0
-          ? `Practice sessions are switched off on your account${await askWhom()}.`
-          : `You've used all ${row.capPractice} practice sessions in this cycle${await askWhom()}. Decks and rounds you've built stay usable, and retakes are free.`,
+          ? `Rapid prep sessions are switched off on your account${await askWhom()}.`
+          : `You've used all ${row.capPractice} rapid prep sessions in this cycle${await askWhom()}. Decks and rounds you've built stay usable, and retakes are free.`,
       ),
       capWall,
     });
   }
 
   return ok({ used, cap: isUncapped(row.role) ? UNCAPPED : row.capPractice });
+}
+
+/**
+ * Graded-answer allowance (F34). Counted from attempts the model graded this
+ * cycle (`gradeWhere`), so a grade that fails to save costs nothing. Rating,
+ * notes, the timer and checkpoint ticks never come through here — they are
+ * free at every cap, Off included.
+ */
+export async function checkGradeAllowance(
+  clerkUserId: string,
+): Promise<Result<{ used: number; cap: number }>> {
+  await settlePlan(clerkUserId);
+
+  const row = await db.user.findUnique({
+    where: { clerkUserId },
+    select: { capGrades: true, suspended: true, quotaResetsAt: true, role: true, plan: true },
+  });
+  if (!row) return err(appError("not_found", "We couldn't find your account."));
+
+  if (row.suspended) {
+    return err(
+      appError(
+        "quota_exhausted",
+        `Generation is suspended on your account${await askWhom()}. Practice and the grades you've had stay open.`,
+      ),
+    );
+  }
+
+  const used = await db.practiceAttempt.count({
+    where: gradeWhere(clerkUserId, cycleStart(row.quotaResetsAt)),
+  });
+
+  if (!withinCap(row.role, row.capGrades, used)) {
+    const capWall = await buildCapWall(clerkUserId, "grades", row.capGrades, used, row.quotaResetsAt, row.plan);
+    return err({
+      code: "cap_wall",
+      message:
+        row.capGrades === 0
+          ? "Grading isn't on your plan. Practice — rating, notes, the timer and your own checkpoint ticks — stays free."
+          : `You've used all ${row.capGrades} graded answers in this cycle${await askWhom()}; grades you've had stay readable.`,
+      capWall,
+    });
+  }
+
+  return ok({ used, cap: isUncapped(row.role) ? UNCAPPED : row.capGrades });
 }
 
 /**
@@ -466,7 +511,7 @@ async function checkCap(
  */
 async function buildCapWall(
   clerkUserId: string,
-  key: Extract<QuotaKey, "analyses" | "answers" | "roadmaps" | "jobSearches" | "practice">,
+  key: Extract<QuotaKey, "analyses" | "answers" | "roadmaps" | "jobSearches" | "practice" | "grades">,
   cap: number,
   used: number,
   quotaResetsAt: Date | null,

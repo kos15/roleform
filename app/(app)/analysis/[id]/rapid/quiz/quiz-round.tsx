@@ -112,7 +112,7 @@ export function QuizRound({ analysisId, rounds }: { analysisId: string; rounds: 
               Start the round
             </Button>
             <span className="text-xs text-[var(--color-text-muted)]">
-              Uses one practice session. Retaking a round is free.
+              Uses one rapid prep session. Retaking a round is free.
             </span>
           </div>
         </div>

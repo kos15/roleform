@@ -51,7 +51,7 @@ ${footer("/")}`;
 export function pricingMarkdown(plans: Plan[] = PLANS): string {
   return `# Pricing — ${SITE_NAME}
 
-Every plan runs the same four-stage analysis with the same rule: nothing is invented. Plans differ only in how much you can do each month — analyses, answer drafts, practice sessions, roadmaps and job searches. Prices in INR, inclusive of tax. A paid plan lasts 30 days from payment and does not auto-renew. Fair-use limit applies.
+Every plan runs the same four-stage analysis with the same rule: nothing is invented. Plans differ only in how much you can do each month — analyses, answer drafts, rapid prep sessions, graded answers, roadmaps and job searches. Prices in INR, inclusive of tax. A paid plan lasts 30 days from payment and does not auto-renew. Fair-use limit applies.
 
 ${plans.map(
   (p) => `## ${p.name}

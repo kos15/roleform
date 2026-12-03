@@ -40,6 +40,7 @@ export async function workspaceDefaults(): Promise<WorkspaceDefaults> {
       capRoadmaps: free.roadmaps,
       capJobSearches: free.jobSearches,
       capPractice: free.practice,
+      capGrades: free.grades,
     },
     update: {},
     select: {
@@ -51,6 +52,7 @@ export async function workspaceDefaults(): Promise<WorkspaceDefaults> {
       capRoadmaps: true,
       capJobSearches: true,
       capPractice: true,
+      capGrades: true,
     },
   });
 
@@ -63,6 +65,7 @@ export async function workspaceDefaults(): Promise<WorkspaceDefaults> {
     roadmaps: row.capRoadmaps,
     jobSearches: row.capJobSearches,
     practice: row.capPractice,
+    grades: row.capGrades,
   };
 }
 
@@ -89,5 +92,6 @@ export function capsFromDefaults(defaults: WorkspaceDefaults) {
     capRoadmaps: defaults.roadmaps,
     capJobSearches: defaults.jobSearches,
     capPractice: defaults.practice,
+    capGrades: defaults.grades,
   };
 }

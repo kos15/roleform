@@ -109,7 +109,11 @@ the struck list is the record. New work gets its line *before* its first failing
 - [x] ~~Task 2: schema + migration `20261203000000_interview_practice` (question_practice, practice_attempts, question checkpoints/follow-ups/red flag, cap_grades, `answer_grading` switch), RLS, 14 smoke cases~~ — 2026-12-03
 - [ ] If `prisma migrate dev` reports drift on the NOT NULL array columns (checkpoints, follow_ups, checkpoints_ticked), switch to CHECK `IS NOT NULL` — neji
 - [ ] Pre-existing N2 hole: `interview_questions.evidence_bullet_ids` and `coverage_items.evidence_bullet_ids` are nullable, so the evidence-or-gap CHECK passes on NULL — separate migration `SET NOT NULL` after confirming no NULL rows — neji
-- [ ] Task 3: `grades` quota (0/30/150), fair-use ceilings 7.47M/28.94M, `checkGradeAllowance`, PAY-6 sites, "Rapid prep sessions" relabel
+- [x] ~~Task 3: `grades` quota (0/30/150), fair-use ceilings 7.47M/28.94M, `checkGradeAllowance`, PAY-6 sites, "Rapid prep sessions" relabel~~ — 2026-12-03
+- [ ] updateMemberCaps / updateWorkspaceDefaults snap tokens to 30M without refusing counts the ceiling can't cover — apply the same `ceilingFits` refusal + tests — neji
+- [ ] Stale "practice sessions" doc comments (low-balance-banner.tsx, low-balance-notice.tsx, tokens.ts) — neji
+- [ ] `checkCap` selects `capPractice` and never uses it — neji
+- [ ] tests/domain/quotas.test.ts imports `LIMITS` from services — move that test to tests/services/ — neji
 - [x] ~~Task 4: guardrails — `scanVerdict` (`no_verdict` guard) and `scriptsCandidateClaim`~~ — 2026-12-03
 - [ ] Task 6: run `no_verdict` on coaching fields only (misses, corrections, followUp, tip) — not on the member's quoted `factCorrections[].claim` / `unbackedClaims`; test that a quoted "no hire" passes — neji
 - [ ] Task 6 eval: include bare "Hire." / "Verdict: hire." and near-misses scanVerdict lets through ("4/5 answer", "85 percent", "ready for the onsite", "ace this round", "would get the offer", "8 out of 10 overall") — neji

@@ -65,11 +65,14 @@ export const DRILL_ESTIMATES = {
 } as const;
 
 /** What the member is spending on. Named so a refusal can say which. */
-export type SpendKind = "analysis" | "answer" | keyof typeof DRILL_ESTIMATES;
+export const GRADE_ESTIMATE = 4_500;
+
+export type SpendKind = "analysis" | "answer" | "grade" | keyof typeof DRILL_ESTIMATES;
 
 export const SPEND: Record<SpendKind, { estimate: number; label: string; noun: string }> = {
   analysis: { estimate: RUN_ESTIMATE, label: "this analysis", noun: "This run" },
   answer: { estimate: DRAFT_ESTIMATE, label: "a full answer draft", noun: "A drafted answer" },
+  grade: { estimate: GRADE_ESTIMATE, label: "a graded answer", noun: "A graded answer" },
   revision: { estimate: DRILL_ESTIMATES.revision, label: "a revision deck", noun: "A revision deck" },
   quiz: { estimate: DRILL_ESTIMATES.quiz, label: "a quiz round", noun: "A quiz round" },
   challenge: { estimate: DRILL_ESTIMATES.challenge, label: "a coding challenge", noun: "A generated challenge" },
@@ -228,25 +231,34 @@ export const WORST_CASE: Record<SpendKind, number> = {
   quiz: SPEND.quiz.estimate * 3,
   challenge: SPEND.challenge.estimate * 3,
   review: SPEND.review.estimate * 3,
+  grade: GRADE_ESTIMATE * 3,
 };
 
 /**
  * The hidden fair-use ceiling for a set of printed counts: each metered count
  * at its worst-case cost, plus a quarter, rounded up to the next 10,000. A
  * practice session's worst case is the dearest of a deck, a round, or a
- * challenge with one review. Résumés and courses are inside an analysis;
+ * challenge with one review; a graded answer is its own worst case (F34). Résumés and courses are inside an analysis;
  * roadmaps and job searches make no model call (N13).
  */
 export function fairUseCeiling(
-  caps: { analyses: number; answers: number; practice: number },
+  caps: { analyses: number; answers: number; practice: number; grades: number },
   worst: Record<SpendKind, number>,
   bonusAnalyses = 0,
 ): number {
   const practice = Math.max(worst.revision, worst.quiz, worst.challenge + worst.review);
   const spend =
-    (caps.analyses * worst.analysis + caps.answers * worst.answer + caps.practice * practice) * 1.25 +
+    (caps.analyses * worst.analysis + caps.answers * worst.answer + caps.practice * practice + caps.grades * worst.grade) * 1.25 +
     bonusAnalyses * worst.analysis;
   return Math.ceil(spend / 10_000) * 10_000;
+}
+
+/** Whether a set of counts can be covered by a ceiling the column's CHECK allows. */
+export function ceilingFits(
+  caps: { analyses: number; answers: number; practice: number; grades: number },
+  max: number,
+): boolean {
+  return fairUseCeiling(caps, WORST_CASE) <= max;
 }
 
 /**
@@ -256,7 +268,7 @@ export function fairUseCeiling(
  * count by hand can never leave the ceiling binding first. Never lowers a
  * ceiling someone set higher.
  */
-export function withFairUseFloor<C extends { tokens: number; analyses: number; answers: number; practice: number }>(caps: C): C {
+export function withFairUseFloor<C extends { tokens: number; analyses: number; answers: number; practice: number; grades: number }>(caps: C): C {
   return { ...caps, tokens: Math.max(caps.tokens, fairUseCeiling(caps, WORST_CASE)) };
 }
 

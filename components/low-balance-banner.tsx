@@ -27,6 +27,7 @@ export async function LowBalanceBanner() {
     analyses: left(counts.analyses, counts.analyses.bonusLeft),
     answers: left(counts.answers),
     practice: left(counts.practice),
+    grades: left(counts.grades),
   });
   if (!notice) return null;
 

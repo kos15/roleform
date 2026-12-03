@@ -6,9 +6,10 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/app/actions/admin";
 import { FEATURES } from "@/lib/domain/features";
-import { clampCap, QUOTAS } from "@/lib/domain/quotas";
+import { clampCap, QUOTAS, QUOTA_BY_KEY } from "@/lib/domain/quotas";
 import { PROMO_CODE_SHAPE, PromoFormSchema, normaliseCode, offerChanged, parseIstLocal } from "@/lib/domain/promo";
 import { appError, err, ok, type Result } from "@/lib/domain/types";
+import { ceilingFits } from "@/lib/domain/tokens";
 import { capColumns, loadPlan } from "@/lib/services/plans/catalog";
 
 /**
@@ -74,6 +75,7 @@ const PlanConfigSchema = z.object({
     roadmaps: z.number().int(),
     jobSearches: z.number().int(),
     practice: z.number().int(),
+    grades: z.number().int(),
   }),
 });
 
@@ -100,6 +102,11 @@ export async function savePlanConfig(input: PlanConfigInput): Promise<Result<nul
   }
 
   const caps = Object.fromEntries(QUOTAS.map((q) => [q.key, clampCap(q.key, p.caps[q.key])])) as typeof p.caps;
+  // The hidden ceiling follows the counts; counts it cannot cover are refused
+  // rather than silently under-covered or thrown at the CHECK.
+  if (!ceilingFits(caps, QUOTA_BY_KEY.tokens.max)) {
+    return err(appError("invalid_input", "Those counts are too high to run together on one plan. Lower the analyses, answer drafts, rapid prep sessions or graded answers."));
+  }
   const data = {
     name: p.name,
     pricePaise: p.pricePaise,

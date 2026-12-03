@@ -82,7 +82,7 @@ export function RevisionDeck({ analysisId, decks }: { analysisId: string; decks:
               Build my cards
             </Button>
             <span className="text-xs text-[var(--color-text-muted)]">
-              Uses one practice session, once. Opening it again is free.
+              Uses one rapid prep session, once. Opening it again is free.
             </span>
           </div>
         </div>

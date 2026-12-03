@@ -187,7 +187,7 @@ export function CodeChallenge({
         <span className="text-xs text-[var(--color-text-muted)]">
           {source === "bank"
             ? "Free to start, and reviews are free."
-            : "Uses one practice session. Reviews inside it are free."}
+            : "Uses one rapid prep session. Reviews inside it are free."}
         </span>
       </div>
 

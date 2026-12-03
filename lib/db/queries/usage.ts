@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { cycleEnd, cycleStart } from "@/lib/domain/quotas";
-import { isUncapped, practiceSessionWhere } from "@/lib/domain/entitlements";
+import { gradeWhere, isUncapped, practiceSessionWhere } from "@/lib/domain/entitlements";
 
 export interface CountLine {
   used: number;
@@ -16,6 +16,7 @@ export interface CycleCounts {
   analyses: CountLine & { bonusLeft: number };
   answers: CountLine;
   practice: CountLine;
+  grades: CountLine;
   roadmaps: CountLine;
   jobSearches: CountLine;
   resetsAt: Date;
@@ -38,6 +39,7 @@ export const cycleCounts = cache(async function cycleCounts(clerkUserId: string)
       capAnalyses: true,
       capAnswers: true,
       capPractice: true,
+      capGrades: true,
       capRoadmaps: true,
       capJobSearches: true,
     },
@@ -46,7 +48,7 @@ export const cycleCounts = cache(async function cycleCounts(clerkUserId: string)
 
   const since = cycleStart(user.quotaResetsAt);
   const practiceWhere = practiceSessionWhere(clerkUserId, since);
-  const [analyses, answers, decks, rounds, challenges, roadmaps, jobSearches, granted, bonusSpent] = await Promise.all([
+  const [analyses, answers, decks, rounds, challenges, roadmaps, jobSearches, granted, bonusSpent, grades] = await Promise.all([
     db.analysis.count({ where: { clerkUserId, fromBonus: false, createdAt: { gte: since } } }),
     db.questionAnswer.count({ where: { clerkUserId, createdAt: { gte: since } } }),
     db.revisionDeck.count({ where: practiceWhere }),
@@ -56,6 +58,7 @@ export const cycleCounts = cache(async function cycleCounts(clerkUserId: string)
     db.jobSearch.count({ where: { clerkUserId, createdAt: { gte: since } } }),
     db.analysisGrant.aggregate({ where: { clerkUserId }, _sum: { analyses: true } }),
     db.analysis.count({ where: { clerkUserId, fromBonus: true } }),
+    db.practiceAttempt.count({ where: gradeWhere(clerkUserId, since) }),
   ]);
 
   const uncapped = isUncapped(user.role);
@@ -67,6 +70,7 @@ export const cycleCounts = cache(async function cycleCounts(clerkUserId: string)
     analyses: { ...line(analyses, user.capAnalyses), bonusLeft },
     answers: line(answers, user.capAnswers),
     practice: line(decks + rounds + challenges, user.capPractice),
+    grades: line(grades, user.capGrades),
     roadmaps: line(roadmaps, user.capRoadmaps),
     jobSearches: line(jobSearches, user.capJobSearches),
     resetsAt: cycleEnd(user.quotaResetsAt),
