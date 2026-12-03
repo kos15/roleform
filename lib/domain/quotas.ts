@@ -27,7 +27,8 @@ export type QuotaKey =
   | "courses"
   | "roadmaps"
   | "jobSearches"
-  | "practice";
+  | "practice"
+  | "grades";
 
 export type QuotaPeriod = "cycle" | "analysis" | "gap";
 
@@ -42,7 +43,8 @@ export interface QuotaDefinition {
     | "capCourses"
     | "capRoadmaps"
     | "capJobSearches"
-    | "capPractice";
+    | "capPractice"
+    | "capGrades";
   label: string;
   unit: string;
   period: QuotaPeriod;
@@ -149,7 +151,7 @@ export const QUOTAS: QuotaDefinition[] = [
   {
     key: "practice",
     column: "capPractice",
-    label: "Practice sessions",
+    label: "Rapid prep sessions",
     unit: "per month",
     period: "cycle",
     step: 5,
@@ -157,6 +159,18 @@ export const QUOTAS: QuotaDefinition[] = [
     max: 200,
     description:
       "Rapid prep: building a revision deck, starting a quiz round or a coding challenge each count one. Reviews inside a challenge are free. Decks and rounds you have stay usable at any cap.",
+  },
+  {
+    key: "grades",
+    column: "capGrades",
+    label: "Graded answers",
+    unit: "per month",
+    period: "cycle",
+    step: 5,
+    min: 0,
+    max: 200,
+    description:
+      "Grade me in interview practice: your typed answer read against the question's checkpoints and your own profile. Rating, notes, the timer and ticking checkpoints yourself are free on every plan.",
   },
 ];
 
@@ -287,21 +301,23 @@ export interface CapWall {
 /**
  * The once-a-cycle low-count warning (counts-only pricing). Speaks in the
  * counts members see — never tokens. Checks analyses, then answers, then
- * practice; a count that is Off for the plan (`null`) never warns, because
+ * practice, then grades; a count that is Off for the plan (`null`) never warns, because
  * "you have none left" of something you never had is not news.
  */
 const LOW_NOUNS = {
   analyses: { one: "analysis", many: "analyses" },
   answers: { one: "full answer draft", many: "full answer drafts" },
-  practice: { one: "practice session", many: "practice sessions" },
+  practice: { one: "rapid prep session", many: "rapid prep sessions" },
+  grades: { one: "graded answer", many: "graded answers" },
 } as const;
 
 export function lowCountNotice(left: {
   analyses: number | null;
   answers: number | null;
   practice: number | null;
+  grades: number | null;
 }): { key: keyof typeof LOW_NOUNS; empty: boolean; text: string } | null {
-  for (const key of ["analyses", "answers", "practice"] as const) {
+  for (const key of ["analyses", "answers", "practice", "grades"] as const) {
     const n = left[key];
     if (n === null || n > 1) continue;
     const noun = LOW_NOUNS[key];

@@ -511,152 +511,42 @@
   }
 
   /* ---------------------------------------------------------------------------
-     Tab cards — the analysis surfaces
+     The analysis's section nav and "Up next" — the journey through one analysis
+     (app/(app)/analysis/[id]/section-nav.tsx, analysis-journey.tsx)
 
-     Distinct from `.seg` on purpose. `.seg` is a filter inside one surface (the
-     prep families); this is navigation between surfaces, and it carries a count
-     per tab. Cards rather than an underline: each one is a destination with an
-     icon, a name and a count, and the row wraps into two when space is tight
-     instead of scrolling sideways with the last tab cut off.
+     The global mobile tab bar stays on inside an analysis; the sections live in
+     the nav below. Both read lib/domain/analysis-nav.ts.
   --------------------------------------------------------------------------- */
 
-  .tab-bar {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-    gap: 18px;
-  }
-  .tab-bar a {
-    display: block;
-    text-decoration: none;
-    color: inherit;
-  }
-  .tab-bar button {
-    display: flex;
-    width: 100%;
-    min-height: 142px;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
-    padding: 18px 20px 22px;
-    border-radius: 22px;
-    background: var(--color-bg-raised);
-    text-align: left;
-    cursor: pointer;
-    transition: transform 180ms var(--ease-out-quint), background-color 180ms ease;
-  }
-  .tab-bar button:hover { transform: translateY(-2px); }
-  .tab-bar button[aria-selected="true"] { background: var(--color-sage-500); }
-  .tab-bar .tab-dot {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-pill);
-    background: var(--color-bg-tint);
-  }
-  .tab-bar button[aria-selected="true"] .tab-dot { background: var(--color-sage-300); }
-  .tab-bar .tab-label {
-    display: block;
-    font-size: 1.125rem;
-    font-weight: 800;
-  }
-  .tab-bar .tab-count {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.94rem;
-    color: var(--color-text-muted);
-  }
-
-  /* Tablet widths, where the analysis dock carries the sections: the cards
-     become a compact two-up grid rather than three rows of 142px slabs. Below
-     640px the phone strip further down takes over. */
-  @media (min-width: 641px) and (max-width: 860px) {
-    .tab-bar {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .tab-bar button {
-      min-height: 0;
-      flex-direction: row;
-      align-items: center;
-      gap: 10px;
-      padding: 12px;
-      border-radius: var(--radius-md);
-    }
-    .tab-bar .tab-dot { width: 32px; height: 32px; flex: none; }
-    .tab-bar .tab-label { font-size: 0.94rem; }
-    .tab-bar .tab-count { margin-top: 0; font-size: 0.8rem; }
-  }
-
-  /* ---------------------------------------------------------------------------
-     Analysis dock, section rail and "Up next" — the journey through one analysis
-     (app/(app)/analysis/[id]/analysis-dock.tsx, analysis-journey.tsx)
-
-     Inside a finished analysis the phone's bottom bar is the analysis's own
-     sections; the global bar steps aside while the dock is on the page. On a
-     wide screen a rail tucks under the sticky header once the tab cards have
-     scrolled away. Both read lib/domain/analysis-nav.ts.
-  --------------------------------------------------------------------------- */
-
-  @media (max-width: 860px) {
-    body:has(.analysis-dock) .tabbar:not(.analysis-dock) { display: none; }
-  }
-
-  .section-rail {
-    position: fixed;
-    left: 0;
-    right: 0;
+  /* The analysis's section nav (analysis-nav-sidebar). One aside, two forms:
+     below 1024px a sticky strip of chips under the site header; from 1024px a
+     sticky left sidebar. --nav-h is the site header's height, published by
+     section-nav.tsx. Reads lib/domain/analysis-nav.ts. */
+  .section-nav {
+    position: sticky;
+    top: var(--nav-h, 0px);
     z-index: 29;
     background: var(--color-bg);
     border-bottom: 1px solid var(--color-line);
-    transform: translateY(-110%);
-    opacity: 0;
-    pointer-events: none;
-    transition: transform 260ms var(--ease-out-quint), opacity 200ms ease;
-  }
-  .section-rail[data-shown="true"] {
-    transform: none;
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .section-rail-inner {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    max-width: 1320px;
-    margin: 0 auto;
+    /* Full bleed: cancels <main>'s side padding. */
+    margin-inline: calc(-1 * clamp(1.1rem, 6vw, 6rem));
     padding: 10px clamp(1.1rem, 6vw, 6rem);
   }
-  .section-rail-title {
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    max-width: 22ch;
-    border: 0;
-    background: transparent;
-    color: var(--color-text);
-    font: inherit;
-    font-weight: 800;
-    cursor: pointer;
-  }
-  .section-rail-chips {
+  .section-sidebar { display: none; }
+  .section-strip {
     display: flex;
-    flex: 1 1 auto;
-    gap: 6px;
-    min-width: 0;
+    gap: 8px;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
-  .section-chip {
+  .section-strip::-webkit-scrollbar { display: none; }
+  .strip-chip {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 6px;
-    min-height: 38px;
-    padding: 0 14px;
+    min-height: 40px;
+    padding: 0 16px;
     border: 1.5px solid var(--color-line);
     border-radius: var(--radius-pill);
     color: var(--color-text);
@@ -666,19 +556,100 @@
     text-decoration: none;
     transition: background-color 180ms ease, border-color 180ms ease;
   }
-  .section-chip:hover { border-color: var(--color-text); }
-  .section-chip-count { font-weight: 500; color: var(--color-text-muted); }
-  /* Seven chips and the title fit one row only on a wide screen; below that the
-     counts give way before the last chip scrolls out of sight. */
-  @media (max-width: 1440px) {
-    .section-chip-count { display: none; }
-  }
-  .section-chip[aria-current="page"] {
+  .strip-chip:hover { border-color: var(--color-text); }
+  .strip-chip-body { display: inline-flex; align-items: center; gap: 6px; }
+  .strip-chip-count { font-weight: 500; color: var(--color-text-muted); }
+  .strip-chip[aria-current="page"] {
     background: var(--color-text);
     border-color: var(--color-text);
-    color: var(--color-accent-500);
+    color: var(--color-bg-raised);
   }
-  .section-chip[aria-current="page"] .section-chip-count { color: var(--color-on-ink-muted); }
+  .strip-chip[aria-current="page"] .strip-chip-count { color: var(--color-on-ink-muted); }
+
+  .section-sidebar-score { display: flex; align-items: center; gap: 14px; }
+  .section-sidebar-buckets { display: grid; gap: 4px; margin: 0; font-size: 0.8125rem; }
+  .section-sidebar-buckets > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .section-sidebar-buckets dt { display: flex; align-items: center; gap: 6px; color: var(--color-text-muted); }
+  .section-sidebar-buckets dd { margin: 0; font-weight: 800; color: var(--color-text); }
+  .bucket-dot {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--color-text);
+  }
+  .bucket-dot-partial { background: var(--color-accent-500); border-color: var(--color-accent-500); }
+  .bucket-dot-absent { background: var(--color-sage-500); border-color: var(--color-sage-500); }
+  .section-sidebar-caption { margin: 8px 0 0; }
+  .section-sidebar-title {
+    margin: 6px 0 18px;
+    overflow: hidden;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .section-sidebar-group { margin-bottom: 14px; }
+  .section-sidebar-group .eyebrow { margin: 0 0 6px 14px; }
+  .section-sidebar-group ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .sidebar-item:hover { background: var(--color-bg-raised); }
+  .sidebar-item-body { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
+  .sidebar-count { margin-left: auto; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
+  .sidebar-item[aria-current="page"] { background: var(--color-text); color: var(--color-bg-raised); }
+  .sidebar-item[aria-current="page"] .sidebar-count { color: var(--color-on-ink-muted); }
+  .section-sidebar-foot {
+    display: grid;
+    gap: 2px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-line);
+  }
+  .sidebar-foot-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 180ms ease;
+  }
+  .sidebar-foot-link:hover { background: var(--color-bg-raised); color: var(--color-text); }
+
+  @media (min-width: 1024px) {
+    .analysis-shell {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: clamp(2rem, 3vw, 3.5rem);
+      align-items: start;
+    }
+    .section-nav {
+      top: calc(var(--nav-h, 0px) + 1.5rem);
+      align-self: start;
+      max-height: calc(100vh - var(--nav-h, 0px) - 3rem);
+      overflow-y: auto;
+      margin-inline: 0;
+      padding: 0;
+      background: none;
+      border-bottom: 0;
+    }
+    .section-sidebar { display: block; }
+    .section-strip { display: none; }
+  }
 
   .sheet-row[aria-current="page"] { color: var(--color-accent-700); }
 
@@ -715,17 +686,12 @@
   a.journey-next:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
   .journey-next[data-last="true"] { background: var(--color-sage-200); }
   @media (prefers-reduced-motion: reduce) {
-    .section-rail,
+    .strip-chip,
+    .sidebar-item,
+    .sidebar-foot-link,
     .journey-dot,
     .journey-next { transition: none; }
     a.journey-next:hover { transform: none; }
-  }
-  /* Three or four sections switched off (F31) must not leave an empty fifth
-     column, so the dock sizes to what it holds. */
-  .analysis-dock {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
   }
   .journey-next-icon {
     display: grid;
@@ -833,7 +799,8 @@
     transition: background-color 140ms ease;
   }
   .seg > button:hover { background: var(--color-hover); }
-  .seg > button[aria-selected="true"] {
+  .seg > button[aria-selected="true"],
+  .seg > button[aria-pressed="true"] {
     background: var(--color-text);
     color: var(--color-accent-500);
   }
@@ -865,7 +832,8 @@
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
-  .seg > button[aria-selected="true"] > .seg-count { background: var(--color-accent-500); }
+  .seg > button[aria-selected="true"] > .seg-count,
+  .seg > button[aria-pressed="true"] > .seg-count { background: var(--color-accent-500); }
 
   /* A table is the one layout that genuinely cannot reflow — five columns of
      related values stop meaning anything stacked. So it scrolls inside its own
@@ -1125,7 +1093,8 @@
   /* A tab that has been clicked but whose segment hasn't arrived. Fires from
      next/link's own pending state, so it is the real navigation, not a guess. */
   .seg > button[data-pending="true"],
-  .tab-bar button[data-pending="true"] { animation: breathe 1s ease-in-out infinite; }
+  .sidebar-item-body[data-pending="true"],
+  .strip-chip-body[data-pending="true"] { animation: breathe 1s ease-in-out infinite; }
 
   /* F28 — the portfolio promotion. A soft marigold-to-pink glow behind a card:
      a blurred gradient layer, not a box-shadow, so elevation stays the DS's
@@ -1283,7 +1252,8 @@
     .skeleton,
     .btn[data-busy="true"],
     .seg > button[data-pending="true"],
-    .tab-bar button[data-pending="true"] {
+    .sidebar-item-body[data-pending="true"],
+    .strip-chip-body[data-pending="true"] {
       animation: none;
     }
     .rise-in,
@@ -1566,32 +1536,6 @@
 
     .table th,
     .table td { padding: 0.75rem 0.9rem; }
-
-    /* Seven 142px cards stacked one per row were ~1,100px of scrolling before
-       any content. On a phone they become one swipeable strip of chips. */
-    .tab-bar {
-      display: flex;
-      gap: 8px;
-      padding-bottom: 4px;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scroll-snap-type: x proximity;
-      scrollbar-width: none;
-    }
-    .tab-bar::-webkit-scrollbar { display: none; }
-    .tab-bar a { flex: none; scroll-snap-align: start; }
-    .tab-bar button {
-      min-height: 0;
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 14px 8px 8px;
-      border-radius: var(--radius-pill);
-    }
-    .tab-bar button:hover { transform: none; }
-    .tab-bar .tab-dot { width: 28px; height: 28px; }
-    .tab-bar .tab-label { font-size: 0.875rem; white-space: nowrap; }
-    .tab-bar .tab-count { margin-top: 0; font-size: 0.75rem; white-space: nowrap; }
   }
 
   /* Clerk's user button carries the member's name beside the avatar; the header
@@ -1599,4 +1543,58 @@
   @media (max-width: 1180px) {
     .cl-userButtonOuterIdentifier { display: none; }
   }
+
+  /* F34 — interview practice. */
+  .seg > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    border-radius: var(--radius-pill);
+    padding: 0 1rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .seg > a:hover { background: var(--color-hover); }
+  .seg > a[aria-current="page"] {
+    background: var(--color-text);
+    color: var(--color-accent-500);
+  }
+
+  .blister { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    width: 28px;
+    height: 16px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--color-text);
+    background: transparent;
+    cursor: pointer;
+  }
+  .pill[data-rating="weak"],
+  .pill[data-swatch="weak"] { background: var(--color-sage-500); }
+  .pill[data-rating="shaky"],
+  .pill[data-swatch="shaky"] { background: var(--color-accent-200); }
+  .pill[data-rating="nailed"],
+  .pill[data-swatch="nailed"] { background: var(--color-accent-500); }
+
+  .heat { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
+  .heat-cell {
+    aspect-ratio: 1;
+    border-radius: calc(var(--radius-sm) / 4);
+    background: var(--color-chip);
+  }
+  .heat-cell[data-level="1"] { background: var(--color-accent-200); }
+  .heat-cell[data-level="2"] { background: var(--color-accent-400); }
+  .heat-cell[data-level="3"] { background: var(--color-accent-600); }
+
+  .practice-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+  @media (min-width: 1024px) {
+    .practice-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+  }
+  .practice-aside { position: sticky; top: 1rem; align-self: start; }
+
+  .timer-ring .track { stroke: var(--color-chip); }
+  .timer-ring .fill { stroke: var(--color-accent-500); }
 }

@@ -11,6 +11,7 @@ import type { BulletTailorInput } from "@/lib/ai/agents/bullet-tailor";
 import type { SummaryTailorInput } from "@/lib/ai/agents/summary-tailor";
 import type { QuestionWriterInput } from "@/lib/ai/agents/question-writer";
 import type { AnswerWriterInput } from "@/lib/ai/agents/answer-writer";
+import type { AnswerGraderInput } from "@/lib/ai/agents/answer-grader";
 import type { LearningPlannerInput } from "@/lib/ai/agents/learning-planner";
 import type { RevisionWriterInput } from "@/lib/ai/agents/revision-writer";
 import type { QuizWriterInput } from "@/lib/ai/agents/quiz-writer";
@@ -53,6 +54,8 @@ export const FIXTURES: {
   question_writer: QuestionWriterInput;
   answer_writer: AnswerWriterInput;
   answer_writer_gap: AnswerWriterInput;
+  answer_grader: AnswerGraderInput;
+  answer_grader_gap_frame: AnswerGraderInput;
   learning_planner: LearningPlannerInput;
   learning_planner_nobudget: LearningPlannerInput;
   revision_cards: RevisionWriterInput;
@@ -91,6 +94,28 @@ export const FIXTURES: {
     evidenceBullets: [],
     otherBullets: [b2],
     requirementText: null,
+  },
+  answer_grader: {
+    jobTitle: "Frontend Engineer",
+    company: "Acme",
+    seniority: "Senior",
+    question: { type: "technical", text: "How would you keep a React checkout fast?", whyTheyAsk: "Perf matters.", frame: ["Measure", "Split", "Cache"], redFlag: "Answers with a definition only" },
+    rubric: { points: ["Names a measurement", "Names a split point", "Names a cache layer"], source: "checkpoints" },
+    requirementText: "React at scale",
+    evidenceBullets: [b1],
+    otherBullets: [b2],
+    answerText: "I would measure first with the profiler, then split the bundle by route, and cache the product list at the edge.",
+  },
+  answer_grader_gap_frame: {
+    jobTitle: "Frontend Engineer",
+    company: "",
+    seniority: null,
+    question: { type: "gap", text: "Have you used GraphQL?", whyTheyAsk: "It is in the stack.", frame: ["Say so plainly", "Name the adjacent thing", "Say what you are doing"], redFlag: null },
+    rubric: { points: ["Say so plainly", "Name the adjacent thing", "Say what you are doing"], source: "frame" },
+    requirementText: null,
+    evidenceBullets: [],
+    otherBullets: [b2],
+    answerText: "I have not used GraphQL in production, but I have built REST APIs and I am working through a tutorial this month.",
   },
   learning_planner: {
     jobTitle: "Frontend Engineer",

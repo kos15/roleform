@@ -1,4 +1,4 @@
-import { it } from "vitest";
+import { expect, it } from "vitest";
 /**
  * The agent layer's pure decisions. Each block names the production change that would break it.
  */
@@ -12,6 +12,7 @@ import { bulletTailor } from "@/lib/ai/agents/bullet-tailor";
 import { summaryTailor } from "@/lib/ai/agents/summary-tailor";
 import { questionWriter } from "@/lib/ai/agents/question-writer";
 import { answerWriter } from "@/lib/ai/agents/answer-writer";
+import { answerGrader } from "@/lib/ai/agents/answer-grader";
 import { learningPlanner } from "@/lib/ai/agents/learning-planner";
 import { quizWriter } from "@/lib/ai/agents/quiz-writer";
 import { revisionWriter } from "@/lib/ai/agents/revision-writer";
@@ -128,11 +129,20 @@ it("ProfileReader ceiling doubles for reasoning and grows after a truncation", (
 }
 it("QuestionWriter verify demands exactly four likely questions and real bullet ids", async () => {
   const input = { jobTitle: "T", company: "", requirements: [], bullets: [{ id: "b1", text: "x" }], absentRequirements: [] } as never;
-  const q = (likely: boolean, ids: string[], type = "behavioural") => ({ type, likely, evidenceBulletIds: ids });
+  const q = (likely: boolean, ids: string[], type = "behavioural") => ({ type, likely, evidenceBulletIds: ids, checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" });
   const three = { questions: [q(true, ["b1"]), q(true, ["b1"]), q(true, ["b1"])] } as never;
   assert.match((await questionWriter.verify!(three, input)) ?? "", /Exactly four/);
   const invented = { questions: [q(true, ["b9"]), q(true, ["b1"]), q(true, ["b1"]), q(true, ["b1"])] } as never;
   assert.match((await questionWriter.verify!(invented, input)) ?? "", /do not exist: b9/);
+});
+it("QuestionWriter: 12K ceiling, and a checkpoint or red flag about the candidate is sent back", async () => {
+  assert.equal(questionWriter.maxOutputTokens, 12_000);
+  const input = { jobTitle: "T", company: "", requirements: [], bullets: [{ id: "b1", text: "x" }], absentRequirements: [] } as never;
+  const ok = { type: "technical", likely: true, evidenceBulletIds: ["b1"], checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" };
+  const four = (q: object) => ({ questions: [q, ok, ok, ok] }) as never;
+  assert.equal(await questionWriter.verify!(four(ok), input), null);
+  assert.match((await questionWriter.verify!(four({ ...ok, checkpoints: ["Describes the system you have built","Gives one number","States the result"] }), input)) ?? "", /about the answer/);
+  assert.match((await questionWriter.verify!(four({ ...ok, redFlag: "Overstates your experience with Kafka" }), input)) ?? "", /about the answer/);
 });
 it("AnswerWriter verify rejects a hook citing a bullet it was not shown", async () => {
   const input = { evidenceBullets: [{ id: "b1" }], otherBullets: [{ id: "b2" }] } as never;
@@ -152,9 +162,9 @@ it("RevisionWriter builds its schema from the run's topics and count", () => {
   const schema = factory({ role: { title: "T", seniority: null }, topics: [{ label: "SQL", necessity: "required", status: "absent" }], count: 1, minutes: 10 });
   assert.equal(schema.safeParse({ cards: [] }).success, false);
 });
-it("the roster holds all twelve agents, one per task", () => {
+it("the roster holds all thirteen agents, one per task", () => {
   assert.deepEqual(Object.keys(AGENTS).sort(), [
-    "analyze_jd", "code_review", "coding_challenge", "extract_profile", "interview_questions", "question_answer",
+    "analyze_jd", "answer_grade", "code_review", "coding_challenge", "extract_profile", "interview_questions", "question_answer",
     "quiz_round", "revision_cards", "synthesise_learning_plan", "tailor_bullet", "tailor_summary", "transcribe_document",
   ]);
 });
@@ -220,7 +230,7 @@ it("spending the guard retry leaves the checker's rewrite untouched (separate bu
 
 it("exactly the three claim-bearing agents carry a checker", () => {
   const withChecker = Object.values(AGENTS).filter((a) => "checker" in a && a.checker).map((a) => a.name).sort();
-  assert.deepEqual(withChecker, ["question_answer", "tailor_bullet", "tailor_summary"]);
+  assert.deepEqual(withChecker, ["answer_grade", "question_answer", "tailor_bullet", "tailor_summary"]);
 });
 it("the injection question is worded for the document it reads", () => {
   const posting = injectionRequest("text", "posting", "jev-latest");
@@ -285,3 +295,16 @@ it("M5: only the documented exceptions skip pii redaction", () => {
   assert.deepEqual(without, ["analyze_jd", "code_review", "extract_profile", "synthesise_learning_plan", "transcribe_document"]);
 });
 
+
+it("no_verdict rejects a score; other guards let it through", () => {
+  assert.notEqual(outputGuardProblem({ t: "Solid 8/10 answer." }, ["no_verdict"]), null);
+  assert.equal(outputGuardProblem({ t: "Solid 8/10 answer." }, ["no_urls", "tone_prep"]), null);
+});
+it("RevisionWriter still rejects a card about the candidate", async () =>
+  assert.match((await revisionWriter.verify!({ cards: [{ title: "T", topic: "SQL", answer: "In your role you have led migrations", pitfall: "p", keyPoints: ["k"] }] } as never,
+    { topics: [{ label: "SQL" }], count: 1 } as never)) ?? "", /talks about the candidate/));
+it("AnswerGrader: writer-fast, low effort, one retry, no_verdict among its guards", () => {
+  expect(answerGrader).toMatchObject({ name: "answer_grade", model: "writer-fast", reasoningEffort: "low", maxOutputTokens: 3_500, retries: 1, promptVersion: "answer-grade@1" });
+  assert.deepEqual(answerGrader.inputGuards, ["pii", "injection_regex", "protected"]);
+  assert.deepEqual(answerGrader.outputGuards, ["no_urls", "tone_prep", "no_verdict"]);
+});

@@ -12,6 +12,7 @@
  *   4. a skill_gap with half a roadmap fallback                 → RLE §9
  *   5. a severity outside 0–100                                 → RLE §5/§6
  *   6. a cross-user SELECT under RLS                            → N10
+ *   7. the F34 practice shapes and cap_grades — 14 CHECKs        → F34
  *
  * Guards 1 and 2 run against the database connection. Guard 3 MUST run through
  * an anon Supabase client, because the Prisma connection uses database
@@ -60,6 +61,27 @@ async function main() {
       (id, clerk_user_id, profile_id, jd_source, raw_text, content_hash)
       values ('00000000-0000-4000-8000-00000000cafe', 'smoke-user',
               '00000000-0000-4000-8000-00000000beef', 'paste', 'x', 'smoke-n2');`;
+
+  // F34: SEED_ANALYSIS plus one gap question, so a practice row fails on its own
+  // CHECK and not on the foreign key to the question.
+  const SEED_QUESTION = `${SEED_ANALYSIS}
+    insert into interview_questions
+      (id, clerk_user_id, analysis_id, ordinal, type, text, why_they_ask, frame)
+      values ('00000000-0000-4000-8000-0000000000aa', 'smoke-user',
+              '00000000-0000-4000-8000-00000000cafe', 0, 'gap',
+              'Tell me about Kafka', 'because', array['a','b','c']);`;
+  const QID = "'00000000-0000-4000-8000-0000000000aa'";
+  const AID = "'00000000-0000-4000-8000-00000000cafe'";
+  const attempt = (cols: string, vals: string) =>
+    `${SEED_QUESTION}
+      insert into practice_attempts (clerk_user_id, analysis_id, question_id, ${cols})
+      values ('smoke-user', ${AID}, ${QID}, ${vals})`;
+  const question = (cols: string, vals: string) =>
+    `${SEED_ANALYSIS}
+      insert into interview_questions
+        (clerk_user_id, analysis_id, ordinal, type, text, why_they_ask, frame, ${cols})
+        values ('smoke-user', ${AID}, 1, 'gap', 'Tell me about Kafka', 'because',
+                array['a','b','c'], ${vals})`;
 
   results.push(
     await expectRejection(
@@ -523,6 +545,105 @@ async function main() {
       "23514",
     ),
   );
+
+  /* ------------------------ 5g. F34 — practice shapes and the grades cap */
+
+  // One bad write per new CHECK. Each seeds its parent chain (SEED_QUESTION), so the
+  // CHECK is what refuses it and not a foreign key; each runs in a rolled-back
+  // transaction. No case for practice_attempts.ai_run_id: it has no CHECK, on purpose.
+  const f34: { name: string; statement: string }[] = [
+    {
+      name: "interview_questions_checkpoints — two checkpoints",
+      statement: question("checkpoints, follow_ups, red_flag", "array['a1111','b2222'], array['why? ok yes'], 'claims experience not shown'"),
+    },
+    {
+      name: "interview_questions_follow_ups — four follow-ups",
+      statement: question(
+        "checkpoints, follow_ups, red_flag",
+        "array['a1111','b2222','c3333'], array['f1 follow up','f2 follow up','f3 follow up','f4 follow up'], 'claims experience not shown'",
+      ),
+    },
+    {
+      name: "interview_questions_red_flag_len — a five-character red flag",
+      statement: question("checkpoints, follow_ups, red_flag", "array['a1111','b2222','c3333'], array['why? ok yes'], 'short'"),
+    },
+    {
+      name: "interview_questions_practice_shape — checkpoints without a red flag",
+      statement: question("checkpoints, follow_ups, red_flag", "array['a1111','b2222','c3333'], array['why? ok yes'], null"),
+    },
+    {
+      name: "question_practice_notes_len — notes of 2001 characters",
+      statement: `${SEED_QUESTION}
+        insert into question_practice (clerk_user_id, analysis_id, question_id, notes, updated_at)
+        values ('smoke-user', ${AID}, ${QID}, repeat('n', 2001), now())`,
+    },
+    {
+      name: "practice_attempts_ticks — two ticks",
+      statement: attempt("rating, checkpoints_ticked", "'weak', array[true,false]"),
+    },
+    {
+      name: "practice_attempts_ticks_rated — ticks with no rating",
+      statement: attempt(
+        "checkpoints_ticked, answer_text, grade, graded_at",
+        "array[true,false,true], 'x', '{}'::jsonb, now()",
+      ),
+    },
+    {
+      name: "practice_attempts_seconds — 3601 seconds",
+      statement: attempt("rating, seconds_used", "'weak', 3601"),
+    },
+    {
+      name: "practice_attempts_answer_len — an empty answer",
+      statement: attempt("answer_text, grade, graded_at", "'', '{}'::jsonb, now()"),
+    },
+    {
+      name: "practice_attempts_grade_shape — an answer with no grade",
+      statement: attempt("rating, answer_text", "'weak', 'x'"),
+    },
+    {
+      name: "practice_attempts_not_empty — neither a rating nor a grade",
+      statement: attempt("seconds_used", "10"),
+    },
+    {
+      name: "users_cap_grades — 201 graded answers",
+      statement: `insert into users (clerk_user_id, email_hash, cap_grades) values ('smoke-user-grades', 'x', 201)`,
+    },
+    {
+      name: "workspace_settings_cap_grades — 201 graded answers",
+      statement: `insert into workspace_settings (id, cap_grades, updated_at) values ('smoke-f34', 201, now())`,
+    },
+    {
+      name: "plan_configs_cap_grades — 201 graded answers",
+      statement: `delete from plan_configs where id = 'pro';
+        insert into plan_configs
+          (id, name, price_paise, unit, tagline, cta, cap_tokens, cap_analyses, cap_resumes,
+           cap_answers, cap_courses, cap_roadmaps, cap_job_searches, cap_grades, updated_at)
+        values ('pro', 'Smoke', 100, 'month', 'x', 'x', 1, 1, 1, 1, 1, 1, 1, 201, now())`,
+    },
+  ];
+  for (const c of f34) {
+    results.push(await expectRejection(sql, { ...c, rule: "F34" }, "23514"));
+  }
+
+  // The array columns are NOT NULL: a NULL would sail past every cardinality() CHECK
+  // above. 23502 not_null_violation.
+  const f34Nulls: { name: string; statement: string }[] = [
+    {
+      name: "interview_questions.checkpoints NOT NULL — NULL checkpoints with a red flag",
+      statement: question("checkpoints, follow_ups, red_flag", "null, array['why? ok yes'], 'claims experience not shown'"),
+    },
+    {
+      name: "interview_questions.follow_ups NOT NULL — NULL follow-ups",
+      statement: question("checkpoints, follow_ups, red_flag", "array['a1111','b2222','c3333'], null, 'claims experience not shown'"),
+    },
+    {
+      name: "practice_attempts.checkpoints_ticked NOT NULL — NULL ticks with a rating",
+      statement: attempt("rating, checkpoints_ticked", "'weak', null"),
+    },
+  ];
+  for (const c of f34Nulls) {
+    results.push(await expectRejection(sql, { ...c, rule: "F34" }, "23502"));
+  }
 
   /* ------------------------------------------ 6. N10 — RLS denies strangers */
   results.push(...(await rlsCheck()));

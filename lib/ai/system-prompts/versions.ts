@@ -8,11 +8,12 @@ export const PROMPT_VERSIONS = {
   analyzeJd: "analyze-jd@4",
   tailorBullets: "tailor-bullets@5",
   tailorSummary: "tailor-summary@5",
-  generateQuestions: "interview-questions@6",
+  generateQuestions: "interview-questions@7",
   answerQuestion: "question-answer@5",
   synthesisePlan: "learning-plan@4",
   revisionCards: "revision-cards@4",
   quizRound: "quiz-round@4",
   codingChallenge: "coding-challenge@4",
   codeReview: "code-review@3",
+  gradeAnswer: "answer-grade@1",
 } as const;

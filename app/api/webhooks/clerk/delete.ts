@@ -15,6 +15,7 @@ export async function deleteEverythingFor(clerkUserId: string): Promise<void> {
 
   await db.$transaction([
     // roadmaps/roadmap_items cascade from analyses (ON DELETE CASCADE);
+    // F34: question_practice and practice_attempts cascade from analyses → interview_questions;
     // saved_jobs/job_searches cascade from the user row below (ON DELETE
     // CASCADE on their own clerk_user_id FK) — neither needs its own
     // deleteMany here, the same way token_grants never has.

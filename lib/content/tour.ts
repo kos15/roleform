@@ -36,8 +36,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     key: "tabs",
-    title: "Three ways to use one analysis",
-    body: "Résumés, interview prep and a learning plan — all drawn from the same match, so they can never disagree with each other.",
+    title: "Every section, one click away",
+    body: "Résumés, your portfolio, interview prep, the learning plan and the rest — all drawn from the same match, so they can never disagree with each other.",
   },
   {
     key: "shelf",

@@ -56,7 +56,11 @@ export function scoreDash(score: number, circumference: number): string {
   return `${filled.toFixed(2)} ${(circumference - filled).toFixed(2)}`;
 }
 
-function bucketise(requirements: DomainRequirement[], coverage: DomainCoverageItem[]) {
+/** The three buckets, shared by the score, the results header and the sidebar. */
+export function coverageBuckets(
+  requirements: DomainRequirement[],
+  coverage: DomainCoverageItem[],
+): ScoreResult["buckets"] {
   const byId = new Map(coverage.map((c) => [c.requirementId, c]));
   const evidenced: DomainRequirement[] = [];
   const partial: DomainRequirement[] = [];
@@ -138,7 +142,7 @@ export function scoreAnalysis(
   requirements: DomainRequirement[],
   coverage: DomainCoverageItem[],
 ): ScoreResult {
-  const buckets = bucketise(requirements, coverage);
+  const buckets = coverageBuckets(requirements, coverage);
   const score = computeScore(requirements, coverage);
   const { verdict, note } = scoreVerdict(score, buckets);
   return { score, verdict, note, buckets };

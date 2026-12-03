@@ -8,7 +8,7 @@ import { expect, it } from "vitest";
  *
  *   all-evidenced → 100 · all-absent → 0 · mixed → the number you'd compute
  */
-import { computeCoverage, computeScore, scoreAnalysis } from "@/lib/domain/coverage";
+import { computeCoverage, computeScore, coverageBuckets, scoreAnalysis } from "@/lib/domain/coverage";
 import type { DomainBullet, DomainCoverageItem, DomainRequirement } from "@/lib/domain/types";
 
 const requirement = (
@@ -31,6 +31,19 @@ const covered = (id: string, status: DomainCoverageItem["status"]): DomainCovera
   status,
   evidenceBulletIds: status === "evidenced" ? ["blt-1"] : [],
   rationale: "",
+});
+
+it("buckets by coverage status, a requirement with no coverage row is absent", () => {
+  const rs = [
+    requirement("r1", "required", "a"),
+    requirement("r2", "preferred", "b"),
+    requirement("r3", "implied", "c"),
+    requirement("r4", "required", "d"),
+  ];
+  const b = coverageBuckets(rs, [covered("r1", "evidenced"), covered("r2", "partial"), covered("r3", "absent")]);
+  expect(b.evidenced.map((r) => r.id)).toEqual(["r1"]);
+  expect(b.partial.map((r) => r.id)).toEqual(["r2"]);
+  expect(b.absent.map((r) => r.id)).toEqual(["r3", "r4"]);
 });
 
 function check(label: string, actual: number, expected: number) {

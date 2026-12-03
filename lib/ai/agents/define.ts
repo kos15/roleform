@@ -39,6 +39,8 @@ export interface AgentDef<I, S extends z.ZodType> {
   /** What the input is, for the Jev injection check (`injection_jev`). */
   documentKind?: "posting" | "resume";
   outputGuards: GuardId[];
+  /** Keys holding the member's own words quoted back; `no_verdict` does not read them. */
+  quotedFields?: readonly string[];
   /** A rule the schema cannot express. Return the correction, or null. */
   verify?: (value: z.infer<S>, input: I) => string | null | Promise<string | null>;
   /**
@@ -96,7 +98,7 @@ export async function runAgent<I, S extends z.ZodType>(
     retries: agent.retries,
     files: agent.files?.(input),
     verify: async (value) => {
-      const guardProblem = outputGuardProblem(value, agent.outputGuards);
+      const guardProblem = outputGuardProblem(value, agent.outputGuards, { quotedFields: agent.quotedFields });
       if (guardProblem) return guardProblem;
       return (await agent.verify?.(value, input)) ?? null;
     },

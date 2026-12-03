@@ -46,7 +46,7 @@ and re-weighted."* Everything below is that sentence, enforced.
 
 **Out of scope (v1)** — named so they don't creep in
 
-- Cover letters · job scraping or auto-apply · recruiter/team accounts · mock interview practice with scoring · résumé marketplace · mobile apps · anything that writes experience the user did not state
+- Cover letters · job scraping or auto-apply · recruiter/team accounts · scored mock interviews (practice without a score shipped as F34) · résumé marketplace · mobile apps · anything that writes experience the user did not state
 
 ## 4. Users and jobs-to-be-done
 
@@ -255,7 +255,33 @@ interview_questions                    -- ★ FABRICATION GUARD #2
   type enum('behavioral','technical','situational','gap','culture','system_design')
   text, likely bool, why_they_ask text, frame text[]
   evidence_bullet_ids uuid[], source_requirement_id → jd_requirements null
+  checkpoints text[] NOT NULL default '{}', follow_ups text[] NOT NULL default '{}', red_flag text null   -- F34
   CHECK (type = 'gap' OR array_length(evidence_bullet_ids,1) > 0)
+  CHECK interview_questions_checkpoints:   cardinality(checkpoints) IN (0,3)
+  CHECK interview_questions_follow_ups:    cardinality(follow_ups) <= 3
+  CHECK interview_questions_red_flag_len:  red_flag IS NULL OR char_length(red_flag) BETWEEN 10 AND 240
+  CHECK interview_questions_practice_shape: (cardinality(checkpoints)=0) = (red_flag IS NULL)
+                                            AND (cardinality(checkpoints)=0) = (cardinality(follow_ups)=0)
+
+question_practice                      -- F34, one row per question: the member's star and notes. RLS (N10)
+  id, clerk_user_id, analysis_id → analyses (cascade), question_id → interview_questions UNIQUE (cascade),
+  starred bool default false, notes text default '', updated_at
+  CHECK question_practice_notes_len: char_length(notes) <= 2000
+
+practice_attempts                      -- F34, append-only, one row per rep. RLS (N10)
+  id, clerk_user_id, analysis_id → analyses (cascade), question_id → interview_questions (cascade),
+  rating enum('weak','shaky','nailed') null, checkpoints_ticked bool[] NOT NULL default '{}',
+  seconds_used int null, answer_text text null, grade jsonb null, graded_at timestamptz null,
+  ai_run_id → ai_runs (set null), created_at
+  CHECK practice_attempts_ticks:       cardinality(checkpoints_ticked) IN (0,3)
+  CHECK practice_attempts_ticks_rated: cardinality(checkpoints_ticked)=0 OR rating IS NOT NULL
+  CHECK practice_attempts_seconds:     seconds_used IS NULL OR seconds_used BETWEEN 0 AND 3600
+  CHECK practice_attempts_answer_len:  answer_text IS NULL OR char_length(answer_text) BETWEEN 1 AND 4000
+  CHECK practice_attempts_grade_shape: (answer_text IS NULL) = (grade IS NULL) AND (grade IS NULL) = (graded_at IS NULL)
+  CHECK practice_attempts_not_empty:   rating IS NOT NULL OR graded_at IS NOT NULL
+  -- no CHECK on ai_run_id: it is SET NULL, and a CHECK on it would break account deletion
+  -- the current rating of a question is its latest rated attempt; it is never stored twice
+  -- users, workspace_settings and plan_configs gain cap_grades int default 0, CHECK 0..200 (F34)
 
 question_answers                       -- worked answers, drafted on demand (F7.2)
   id, clerk_user_id, question_id → interview_questions UNIQUE, analysis_id
@@ -528,8 +554,7 @@ is a Clerk directory fetch, so it is read behind Suspense with the member's link
 no page, and no loading skeleton, waits on it.
 
 **Phones (≤640px).** Members reported the app read as a wall of text on a phone. Below 640px
-type and padding step down a size, the analysis tabs become one swipeable strip of chips instead of
-stacked cards, History is a list instead of a sideways-scrolling table, and `.more-copy` hides
+type and padding step down a size, the analysis sections are a sticky strip of chips under the header, History is a list instead of a sideways-scrolling table, and `.more-copy` hides
 secondary prose (standfirsts, the "why" under a control). Nothing load-bearing carries `.more-copy`:
 the score's buckets and coverage note (N4), a gap's honesty line, errors and refusals stay on every
 screen.
@@ -707,30 +732,29 @@ retired with the stage list, Oct 2026.)
 `Analysis complete · {jdSource}` with extracted JdMeta, the score ring, verdict, note, and three
 bucket cards with counts and tags.
 
-Below it, the three surfaces as an underline tab bar carrying a count each — `Résumés 11`,
-`Interview prep 12`, `Learning 4 gaps`. The Résumés tab also reads selected on
-`/analysis/[id]/preview/[templateId]`: a preview is a résumé opened, not a fourth place to be.
+The header and the three buckets sit at the top of **Résumés only**. Every section carries the
+analysis nav: a sticky left sidebar at ≥1024px (the ring with its three counts, N4; the role title;
+four groups of sections with a count each; Portfolio reads "Built" or "Not built"; New analysis and
+History at the foot), and below 1024px a sticky strip of chips with the active chip scrolled into
+view and the global bottom bar left in place. `Résumés` also reads selected on
+`/analysis/[id]/preview/[templateId]`: a preview is a résumé opened, not a place of its own.
 
-**The header and the tab bar exist only for a `ready` analysis.** So every tab, and the preview,
+**The header and the nav exist only for a `ready` analysis.** So every section, and the preview,
 redirects to `/analysis/[id]` while the run is anything else — otherwise the page renders with no
-score, no tabs and no way back. The counts are read before the tab is opened on purpose: a
+score, no nav and no way back. The counts are read before the section is opened on purpose: a
 surface that generated nothing is visible as empty from here rather than after a click (§11
-Reliability). Real links, so a tab is shareable and the back button behaves.
+Reliability). Real links, so a section is shareable and the back button behaves.
 
-**The journey (Oct 2026).** The sections are one ordered path — Résumés → Interview prep →
-Learning → Study plan → Roadmap → Rapid prep → Rounds — kept once in
+**The journey (Oct 2026, reordered Dec 2026).** The sections are one ordered path — Résumés →
+Portfolio → Interview prep → Rapid prep → Learning → Study plan → Roadmap → Rounds — kept once in
 `lib/domain/analysis-nav.ts` (order, labels, the count phrasing, path → section, prev/next) and read
 by every surface below, so they can't disagree about what comes next. Switched-off sections (F31)
-leave the path entirely.
+leave the path entirely, and a group left with no section loses its heading.
 
-- **Phone dock (≤860px).** Inside a finished analysis the bottom bar *is* the analysis: four section
-  slots plus More, the section you are on always in a slot (it takes the fourth when it is further
-  along). More carries the account row, then every section with its count, then the way back out (New analysis, Jobs,
-  History, Profile, Plans). The global bar is hidden while the dock is on the page and returns the
-  moment you leave.
-- **Desktop rail.** Once the tab cards scroll off the top, a rail of section chips slides in under the
-  sticky header; the role title on its left scrolls back to the match.
-- **Up next.** The foot of every section names the step ("Step 2 of 7"), a dot per section (each a
+- **Sidebar (≥1024px).** Sticky beside the content, scrolling on its own on a short screen.
+- **Chip strip (<1024px).** Sticky under the top bar; the global bottom bar stays, and inside an
+  analysis it highlights "New".
+- **Up next.** The foot of every section names the step ("Step 2 of 8"), a dot per section (each a
   link), and one card for the next section with its count and what it gets you; the last step offers
   a new analysis and History instead. Pitches carry no numbers (§5).
 
@@ -809,6 +833,8 @@ evidence.
 show even at zero, because their emptiness is itself information: a posting with no design round
 should say so rather than hide the tab. `system_design` is its own enum value, not a flavour of
 `technical` — a filter over a value that doesn't exist in the data is a filter that lies.
+
+**Practice (F34).** A Questions | Practice switch on this tab opens the practice screens; see F34.
 
 ### F7.2 — Worked answers
 
@@ -1287,21 +1313,25 @@ problem.
 ### F17 — Pricing
 
 Three plans, `free`, `pro` (₹499/month) and `ultra` (₹1,299/month), matching the `PlanTier` enum.
-**A plan IS its five caps.** Each row of the comparison table is a `QuotaKey` and the number beside
+**A plan IS its printed caps.** Each row of the comparison table is a `QuotaKey` and the number beside
 it is the number enforced at that cap's own seam (F15, F19) — there is no prose describing a limit
 in words, because a sentence and a constraint drift and the sentence is the one people read before
 paying.
 
 | | Free | Pro | Ultra |
 |---|---|---|---|
-| Token allowance | 60,000 / month | 800,000 / month | 3,000,000 / month |
+| Fair-use limit | Applies | Applies | Applies |
 | JD analyses | 3 / month | 40 / month | 150 / month |
-| Résumés rendered | 2 / analysis | 6 / analysis | 6 / analysis |
+| Résumés rendered | 2 / analysis | 11 / analysis | 11 / analysis |
 | Full answer drafts | 3 / month | 40 / month | 200 / month |
-| Course matches | 2 / gap | 4 / gap | 6 / gap |
+| Videos and docs | 1 / lane, per gap | 2 / lane, per gap | 3 / lane, per gap |
+| Roadmaps built | 1 / month | 40 / month | 150 / month |
+| Job searches | Off | 60 / month | 200 / month |
+| Rapid prep sessions | 3 / month | 40 / month | 150 / month |
+| Graded answers | Off | 30 / month | 150 / month |
 
-**One-off top-ups** (₹99 / 100,000 and ₹249 / 300,000) on paid plans only. They never renew and
-never expire — the plan allowance does not carry across a cycle, an unspent top-up does, which is
+**One-off top-ups** are extra-analysis packs (+5 for ₹99, +15 for ₹249; `TOPUPS`) on paid plans only.
+They never renew and never expire — the month's analyses do not carry across a cycle, an unspent pack does, which is
 the only thing that distinguishes the two. A pack that expired at the turnover would be a cap with
 worse terms sold at a higher price. Free cannot buy them, enforced in the action and not only in
 the UI: "you can top up forever" is how a free tier stops being a free tier.
@@ -1381,12 +1411,12 @@ The résumé templates remain exempt from the brand and render black on white (�
 > measures them). `loadPlans` never lets an admin-edited plan's ceiling fall below its counts' need.
 > The wall and every refusal read "You've reached this cycle's fair-use limit. It resets on <date>." —
 > no numbers. The header pill, the token panel and every "about N tokens" line are gone; the profile
-> shows a usage panel of counts; the low-count banner warns at one analysis, answer draft or practice
-> session left (`lowCountNotice`). **Top-ups are extra-analysis packs** (+5 ₹99, +15 ₹249) stored in
+> shows a usage panel of counts; the low-count banner warns at one analysis, answer draft, rapid prep
+> session or graded answer left (`lowCountNotice`). **Top-ups are extra-analysis packs** (+5 ₹99, +15 ₹249) stored in
 > `analysis_grants`, spent after the month's `cap_analyses` (an analysis paid from a pack is stamped
 > `analyses.from_bonus`); unspent token top-ups were converted at the pre-change run estimate,
 > rounded up (`pnpm topups:convert`), and legacy token-pack orders still credit tokens. Rapid prep
-> has its own count, **practice sessions** (`cap_practice`, 3/40/150): a deck, round or challenge the
+> has its own count, **rapid prep sessions** (`cap_practice`, 3/40/150; F34's graded answers are a separate count, `cap_grades`, and never touch this one): a deck, round or challenge the
 > model wrote counts one; retakes, bank problems and reviews are free. `pnpm test` (tests/structure/token-copy.test.ts) fails
 > if member-facing copy mentions tokens. Packs are offered — and their headroom lifts the ceiling —
 > only on an analysis wall; the wall the browser receives carries no balance, shortfall or estimate
@@ -1471,7 +1501,7 @@ top-up webhook credits nothing twice; the balance shown equals `SUM(input+output
 ### F20 — The walkthrough
 
 Six steps, from the design's `TOUR` array: the token meter, the posting input, the score ring, the
-coverage buckets, the tab bar, the draft shelf. A spotlight cut out of a scrim, and a card beside it
+coverage buckets, the section nav, the draft shelf. A spotlight cut out of a scrim, and a card beside it
 carrying a step counter, a title, two sentences and `Skip tour · Back · Next`.
 
 **A step is only shown if its anchor is on the page.** Each one names a `data-tour` key that a real
@@ -1763,7 +1793,7 @@ differently from any other.
 when the amount doesn't match the plan's price, answering 200 either way (the money moved; a
 person resolves the mismatch, PAY-4). `plan_purchases.reference` is the idempotency guarantee for
 this path (§6.2 invariant 9), the same shape as `token_grants.reference` for top-ups — a redelivery
-extends nothing twice. A successful purchase writes all seven caps and the new expiry.
+extends nothing twice. A successful purchase writes all nine caps (every `QuotaKey`, `capColumns`) and the new expiry.
 
 **Renewal is manual in v1** (no Razorpay Subscriptions, D11): the profile panel reads "Pro until 12
 Oct · Renew"; a renewal banner shows once, five days out, keyed on the expiry date; the pricing CTA
@@ -1924,7 +1954,8 @@ language (JavaScript · Python · Java · C++).
   time against the clock, hints and solution-viewing: *Interview-ready answer* · *Solid, with gaps*
   · *Keep practising*, each shown with the facts it rests on. Words, not a number (N4/N16).
 
-**Cost.** No count cap and no QuotaKey: every generation is metered by the token meter (D6, F19),
+**Cost.** Counted as **rapid prep sessions** (`practice` QuotaKey, `cap_practice`; a deck, round or
+challenge the model wrote counts one) and metered by the fair-use ceiling (D6, F19),
 with `SpendKind`s `revision` · `quiz` · `challenge` · `review` and estimates in `DRILL_ESTIMATES`.
 Bank challenges, retakes, test runs, hints and solutions cost nothing. One shared burst bucket
 (`LIMITS.drill`) covers every model call; test runs have their own (`LIMITS.drillRun`).
@@ -2264,7 +2295,7 @@ someone else leaves the first member's reminders off that phone.
 ### F31 — Admin controls: feature switches, editable plans, plan by hand
 
 **Feature switches.** `feature_switches` — one row per `FeatureKey` (`jobs`, `portfolio`, `rapid`,
-`roadmap`, `study`, `rounds`); a missing row is ON, and a read failure is ON (a switch closes a
+`roadmap`, `study`, `rounds`, `ai_checkers`, `answer_grading`); a missing row is ON, and a read failure is ON (a switch closes a
 surface on purpose; an outage is not a purpose). Site-wide, never per plan: per-plan access is still a
 cap (N22). Off means: the surface's pages call `requireFeaturePage` and 404; its nav link, analysis
 tab or promo card is not rendered; its write actions call `requireFeature` and refuse with
@@ -2359,6 +2390,110 @@ stuck until a manual reload. The marketing header's Sign in is the routed page, 
 `ClerkProvider` carries the fallback redirects and `afterSignOutUrl`.
 
 
+### F34 — Interview practice
+
+**Scope.** A **Questions | Practice** switch inside Interview prep (`/analysis/[id]/prep/practice`).
+The member rehearses the analysis's own questions, rates each one, and keeps a star and private
+notes. **Practice itself is free on every plan**: rating, notes, the timer and ticking checkpoints
+yourself make no model call and use no cap. The only paid surface is **Grade me**, one call per
+click, capped by `grades` (below). Nothing here writes to the profile (N3).
+
+**Data.** Two user-owned tables, RLS on both (N10), and three columns on `interview_questions`
+(§6.2). `question_practice` holds one row per question: star and notes. `practice_attempts` is
+append-only, one row per rep: the member's rating, three self-ticks, their own timer, and **only
+when graded** the typed answer, the grade JSON and the ai run. **The current rating of a question is
+its latest *rated* attempt** — it is never stored twice, and a graded-only attempt (rating null)
+never changes it. The heat map and streak derive from `practice_attempts.created_at`, so a re-rate
+keeps its day. Both tables cascade from `analyses → interview_questions`, so deleting an analysis or
+an account removes them. `checkpoints` (exactly 3), `follow_ups` (1–3) and `red_flag` are written by
+the existing question-writer call (`interview-questions@7`, `maxOutputTokens` 12,000) — no new call.
+The verify step rejects a checkpoint or red flag that scripts a candidate claim
+(`scriptsCandidateClaim`, `lib/domain/guardrails.ts`).
+
+**Old analyses fall back to the frame.** An analysis written before F34 has no checkpoints, follow-ups
+or red flag, and none is backfilled (no model call per old analysis; F2's `content_hash` reuse
+stands). `checkpointsFor` uses the question's three `frame` points as the rubric; follow-ups and the
+red flag are hidden.
+
+**Overview.** Counts only (N16). A blister pack per question type, one pill per question, coloured
+by its current rating; "9 of 12 nailed" per type and overall; **Weakest areas** (types by weak, then
+shaky count); an 8-week heat map (56 days, this analysis only) with a streak (consecutive practice
+days ending today, or yesterday while today is still empty). The heat map and streak use the **browser's
+IANA time zone**: the server and the first client render use UTC, and the member's zone is applied
+after mount, so a rep just after local midnight lands on the member's own day. Pure rules live in
+`lib/domain/practice.ts` (`practiceDays`, `streak`, `blisterByType`, `weakestAreas`).
+
+**The Grill.** A timed session (2 · 5 · 10 minutes) on one random question at a time, drawn from a
+pool the member filters: a question type or Starred, **Skip nailed**, **Weak & shaky only**. The
+member types an answer as they would say it in the room, or just thinks it through, then **Reveal
+framework**: why they ask, the answer framework, **Pull from** (N2 unchanged; a gap question keeps
+its honest-positioning copy), follow-ups, the red flag, and the question's three checkpoints as
+checkboxes the member ticks themselves. Then Weak / Shaky / Nailed, saved by `saveAttempt` with the
+ticks and the member's seconds. Ticks and rating are the member's own facts (N15 pattern); the grader
+never writes them. If the filter matches nothing, `startableFilter` resets it to the open pool, so a
+member is never stranded on a dead end. **Editing the answer after a grade starts a fresh attempt**:
+the old grade describes the old wording, so the grade card and attempt id are cleared.
+
+**Grade me.** One model call per click: agent `answer_grade` (`lib/ai/agents/answer-grader.ts`),
+`writer-fast`, reasoning effort `low`, `maxOutputTokens` 3,500, one retry, prompt `answer-grade@1`.
+The typed answer must be 50–4,000 characters. Input guards `pii`, `injection_regex`, `protected`;
+output guards `no_urls`, `tone_prep` and `no_verdict` (rejects "7/10", "8 out of 10", "hire",
+"no hire", "you'd pass", "ready for the interview", readiness percentages). The Jev answer-claims
+checker reads **the coaching prose only** (misses, fact corrections, tip) and never the typed answer;
+a reject reads "We couldn't grade this without suggesting something your profile doesn't show. Try
+again." The model is given the rubric (checkpoints, or the frame for an old question), the source
+requirement's text, the cited bullets with ids, at most 30 other live bullets ranked by overlap with the question and answer
+(`rankByOverlap`), and the typed answer in `<candidate_answer>` as data. No raw posting text.
+
+*Stored shape.* `StoredGradeSchema` = `AnswerGradeSchema` plus `rubric` and `rubricSource`:
+`checkpoints` (exactly 3, `{reading, met}` in rubric order), `hits`, `misses`, `factCorrections`,
+`unbackedClaims`, `followUp`, `tip`. Every key is required. The row is parsed with Zod on read and an
+unparseable grade is not rendered.
+
+*Quote-only unbacked claims.* A statement about the candidate's own experience that no bullet shows
+is returned as a **quote** of the member's words, and the UI renders a fixed sentence beside it
+(`UNBACKED_NOTE`: "Your profile does not show this. Say it only if it is true, and if it is, add it to
+your profile so every draft can use it."). The model has no field to script a replacement claim (N3,
+§3). `dropUnquoted` removes, never repairs, any `factCorrections.claim` or `unbackedClaims` entry
+that is not word for word in the answer; PII redaction can make a quote unmatchable, and it is then
+dropped. "Add it to your profile" is a link, never a write.
+
+*The no-number rule.* The grade schema has no number-typed field (a structural test forbids
+`ZodNumber`) and shows **"k of 3 checkpoints met"** — a count, never a score, a verdict or a hire
+signal (N4, N16).
+
+*Writing.* `gradeAttempt` reads `analysisId` from the server-read question row, never the client. An
+attempt already graded returns its stored grade and charges nothing. A grade is written once, by a
+create or by `updateMany … where graded_at is null`; if another tab won the race, our grade is
+discarded and the stored one is returned. A failed grade writes nothing. N3: the grader writes only
+`answer_text`, `grade`, `graded_at` and `ai_run_id` on its own attempt row.
+
+**Caps — `grades`, "Graded answers", per 30-day cycle.** Free **0** · Pro **30** · Ultra **150**
+(admin-editable; CHECK 0–200 on `users`, `workspace_settings`, `plan_configs`). Counted from
+`practice_attempts.graded_at` (`gradeWhere`), so a grade that fails to save costs nothing and
+deleting an analysis refunds it (accepted precedent; the token ceiling sums `ai_runs`, which
+survive). `checkGradeAllowance` settles the plan, refuses a suspended account, counts, then the
+fair-use ceiling is checked (`checkTokenAllowance(user, "grade")`). Rate limit 30 an hour. At a cap
+of 0 the Grill shows "Grading isn't on your plan. Practice — rating, notes, the timer and your own
+checkpoint ticks — stays free." with **See plans**, and the cap wall is rendered from the cap before
+any call. **Fair-use ceilings** (the internal `tokens` quota, N22) are sized so every printed
+count still binds first: Pro and Ultra were raised to 7,470,000 and 28,940,000 (Free unchanged at 530,000), with `GRADE_ESTIMATE`
+4,500 and a worst case of three times that per grade. Ultra sits near the 30M CHECK bound. The
+profile usage panel and the low-count banner name "graded answers". QuotaKey `practice` is rapid
+prep (F26); a `PracticeAttempt` never counts toward it.
+
+**The `answer_grading` switch (F31).** A site-wide switch, "Grade me (practice)". Off **hides Grade
+me** (the button is not rendered); practice, ratings, notes and past grades stay. `gradeAttempt`
+calls `requireFeature("answer_grading")` before any cost. Practice itself has no switch.
+
+**N7 storage.** The typed answer is kept **only when graded** (the `grade_shape` CHECK). A rating
+made without Grade me stores no text at all. The answer, notes and grade JSON never reach a log, an
+`AppError` message, a trace or the Jev request.
+
+**Out of scope.** "Answer the follow-up" (graded) — there is no rubric for a generated follow-up; the
+FAANG question bank (listed in PENDING.md); a scored mock interview (D3).
+
+
 ## 10. AI layer
 
 **Agents (Oct 2026, `docs/superpowers/specs/2026-10-21-agent-architecture-design.md`).** Every call
@@ -2373,7 +2508,8 @@ ceilings include reasoning tokens, which are metered like any other.
 | `analyze_jd` | `analyzeJd` | `JdAnalysisSchema` | writer-fast | 1 | — |
 | `tailor_bullet` | `tailorBullet` | `TailoredBulletSchema` | writer | 1, then fail open to original | Jev fabrication, 1 rewrite, then verbatim |
 | `tailor_summary` | `tailorSummary` | `TailorSummarySchema` | writer-fast | 1, then stock line | Jev fabrication, 1 rewrite, then stock line |
-| `interview_questions` | `generateQuestions` | `InterviewQuestionsSchema` | writer | 1 | — |
+| `interview_questions` | `generateQuestions` (`interview-questions@7`, F34 adds checkpoints, follow-ups, red flag) | `InterviewQuestionsSchema` | writer | 1 | — |
+| `answer_grade` (F34) | `gradeAnswer` (`answer-grade@1`) | `AnswerGradeSchema` | writer-fast, effort low | 1 | Jev answer claims on the coaching prose, 1 rewrite, then "Try again" |
 | `question_answer` | `generateAnswer` | `QuestionAnswerSchema` | writer-fast | 1 | Jev answer claims, 1 rewrite, then "Try again" |
 | `synthesise_learning_plan` | `synthesisePlan` | `LearningPlanSchema` | writer | 1, then degrade to no narrative | — (N12: one call per run) |
 | `revision_cards` (F26) | `generateRevisionDeck` | `revisionDeckSchema(topics, n)` | writer-fast | 1 | — |
@@ -2532,6 +2668,12 @@ saveJob(listingId)                    → SavedJob              // F22
 unsaveJob(listingId)                  → null                  // F22
 setSavedJobStatus({ listingId, status, appliedAt? })         // F22, CHECK requires appliedAt when 'applied'
 
+saveAttempt({ questionId, attemptId?, rating?, checkpointsTicked?, secondsUsed? }) → { attemptId }
+                                                            // F34, no model; the member's own columns only
+setQuestionPractice({ questionId, starred?, notes? })       // F34, upsert, no model
+gradeAttempt({ questionId, attemptId?, answerText })        // F34, meter 'grades'; → { attemptId, grade }
+                                                            //   answer_grading switch, rate-limited, one call
+
 buildRevisionDeck(analysisId, minutes)    → { minutes, cards }  // F26, cached per budget; meter 'revision'
 startQuizRound(analysisId, count, level)  → RoundView           // F26, no answers sent; meter 'quiz'
 submitQuizRound(roundId, picks)           → RoundResultView     // F26, graded server-side; once
@@ -2549,7 +2691,7 @@ submitChallenge(challengeId, code, browserRun) → AttemptView    // F26, meter 
 |---|---|---|---|
 | D1 | Multiple master profiles | No in v1 — the draft set covers most of the need | If users create duplicate accounts |
 | D2 | Cover letters | Defer. Same evidence engine, new renderer | Post-v1 |
-| D3 | Mock interview practice | Defer. Big surface, different product | Post-v1 |
+| D3 | Mock interview practice | Practice without a score shipped as F34 (rating, timer, Grade me in words). A scored mock interview stays deferred: big surface, different product, and a score is a number nobody can source (N4, N16) | Post-v1 |
 | D4 | Course catalog scale | ~150 curated entries covering the top 40 skills, manual | If gap coverage drops below 80% |
 | D5 | Embedding-based matching | Candidate generation only; never status assignment | Only if alias maintenance becomes the bottleneck |
 | D6 | Pricing | Three tiers metered in tokens, not feature gating | Settled at F19 |

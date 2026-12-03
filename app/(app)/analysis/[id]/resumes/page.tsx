@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import {
   getAnalysis,
+  getBulletTexts,
   getCoverage,
   getDrafts,
   getProfileById,
@@ -10,12 +11,14 @@ import {
 } from "@/lib/db/queries/analysis";
 import { unlistedSkills } from "@/lib/domain/skill-consent";
 import { backgroundRunning } from "@/lib/services/pipeline/background";
+import { readStageState } from "@/lib/services/pipeline/stages";
 import type { StoredResume } from "@/lib/ai/schemas/resume-json";
 import { templateById } from "@/lib/render/templates";
 import { AtsBadge, Card, EmptyState, Tag } from "@/components/ui";
 import { TemplateThumb } from "@/components/template-thumb";
 import { PortfolioPromo } from "@/components/portfolio-promo";
 import { db } from "@/lib/db";
+import { ResultsHeader } from "../results-header";
 import { DownloadAll } from "./download-all";
 import { SkillConsent } from "./skill-consent";
 import { featureEnabled } from "@/lib/services/features";
@@ -35,24 +38,64 @@ export default async function ResumesTab({ params }: { params: Promise<{ id: str
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  // A tab of a run that isn't finished renders without the header or the tab
-  // bar — the layout only draws those for a `ready` analysis — which left a
-  // page with no score, no tabs and no way back. The run's own screen is the
-  // right place to be until there is something to tab between.
-  const [analysis, drafts, portfolio] = await Promise.all([
+  // A section of a run that isn't finished renders without the section nav —
+  // the layout only draws it for a `ready` analysis — which left a page with
+  // no score, no nav and no way back. The run's own screen is the right place
+  // to be until there is something to navigate between.
+  const [analysis, drafts, portfolio, requirements, coverage] = await Promise.all([
     getAnalysis(userId, id),
     getDrafts(userId, id),
     db.portfolioSite.findUnique({ where: { clerkUserId: userId }, select: { status: true } }),
+    getRequirements(userId, id),
+    getCoverage(userId, id),
   ]);
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);
 
+  // F4: the full results header — the score beside its three buckets (N4) —
+  // leads Résumés only; every other section carries the sidebar's summary.
+  const evidenceIds = [...new Set(coverage.flatMap((c) => c.evidenceBulletIds))];
+  const bulletTexts = await getBulletTexts(userId, evidenceIds);
+  // G4: what stage ① actually did to the posting before it was ever read —
+  // truncated for length, or a requirement excluded under IN-6 — surfaced
+  // once, plainly, rather than left in a column nothing renders.
+  const stageState = readStageState(analysis.stageState);
+  const header = (
+    <>
+      <ResultsHeader
+        analysis={{
+          jdSource: analysis.jdSource,
+          jdFilename: analysis.jdFilename,
+          company: analysis.company,
+          title: analysis.title,
+          location: analysis.location,
+          seniority: analysis.seniority,
+          employmentType: analysis.employmentType,
+          score: Number(analysis.score ?? 0),
+          scoreVerdict: analysis.scoreVerdict ?? "",
+          scoreNote: analysis.scoreNote ?? "",
+          truncated: stageState.truncated,
+          protectedNotice: stageState.protectedNotice,
+          // F22 §3.5 — this run started as "Analyse" on a saved listing.
+          fromSavedJob: analysis.listingId !== null,
+        }}
+        requirements={requirements}
+        coverage={coverage}
+        bulletTexts={Object.fromEntries(bulletTexts)}
+      />
+      <div className="mb-[clamp(1.75rem,3vw,2.5rem)] mt-[clamp(2.75rem,5vw,4rem)] h-px bg-[var(--color-line)]" />
+    </>
+  );
+
   if (drafts.length === 0) {
     return (
-      <EmptyState title="The drafts didn't generate">
-        Your match and the other tabs are unaffected. A failure on one surface never takes the
-        rest of the analysis with it.
-      </EmptyState>
+      <>
+        {header}
+        <EmptyState title="The drafts didn't generate">
+          Your match and the other sections are unaffected. A failure on one surface never takes
+          the rest of the analysis with it.
+        </EmptyState>
+      </>
     );
   }
 
@@ -62,11 +105,7 @@ export default async function ResumesTab({ params }: { params: Promise<{ id: str
   // skill-consent.ts). Offered for the member to confirm; never added unasked.
   // Hidden while Prep and Learning are still writing, since a rebuild then
   // would race them for the same run.
-  const [profile, requirements, coverage] = await Promise.all([
-    getProfileById(userId, analysis.profileId),
-    getRequirements(userId, id),
-    getCoverage(userId, id),
-  ]);
+  const profile = await getProfileById(userId, analysis.profileId);
   const resume = profile?.resumeJson as unknown as StoredResume | undefined;
   const unlisted =
     resume && !backgroundRunning(analysis)
@@ -78,6 +117,7 @@ export default async function ResumesTab({ params }: { params: Promise<{ id: str
 
   return (
     <section>
+      {header}
       {/* The portfolio leads the tab: it is built from the same evidence as the
           drafts below, and it is the one thing here a member makes once. */}
       {(await featureEnabled("portfolio")) ? (

@@ -1,7 +1,7 @@
 import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
-import { practiceSessionWhere } from "@/lib/domain/entitlements";
+import { gradeWhere, practiceSessionWhere } from "@/lib/domain/entitlements";
 import { initialsOf, roleFromMetadata, type Role } from "@/lib/admin/role";
 import { cycleStart, type QuotaKey } from "@/lib/domain/quotas";
 import { formatTokens } from "@/lib/domain/tokens";
@@ -45,6 +45,7 @@ export interface MemberUsage {
   roadmaps: number;
   jobSearches: number;
   practice: number;
+  grades: number;
 }
 
 /**
@@ -142,6 +143,7 @@ export async function listMembers(): Promise<MemberList> {
       capRoadmaps: true,
       capJobSearches: true,
       capPractice: true,
+      capGrades: true,
     },
   });
 
@@ -173,6 +175,7 @@ export async function listMembers(): Promise<MemberList> {
         capRoadmaps: free.roadmaps,
         capJobSearches: free.jobSearches,
         capPractice: free.practice,
+        capGrades: free.grades,
       };
     }),
   );
@@ -236,6 +239,7 @@ export async function listMembers(): Promise<MemberList> {
         roadmaps: row.capRoadmaps,
         jobSearches: row.capJobSearches,
         practice: row.capPractice,
+        grades: row.capGrades,
       },
       used: usage[i],
       activity: activity[i],
@@ -383,7 +387,7 @@ async function usageFor(clerkUserId: string, since: Date): Promise<MemberUsage> 
   });
 
   const practiceWhere = practiceSessionWhere(clerkUserId, since);
-  const [tokens, analyses, answers, resumes, courses, roadmaps, jobSearches, decks, rounds, challenges] = await Promise.all([
+  const [tokens, analyses, answers, resumes, courses, roadmaps, jobSearches, decks, rounds, challenges, grades] = await Promise.all([
     db.aiRun.aggregate({
       where: { clerkUserId, createdAt: { gte: since } },
       _sum: { inputTokens: true, outputTokens: true },
@@ -404,6 +408,7 @@ async function usageFor(clerkUserId: string, since: Date): Promise<MemberUsage> 
     db.revisionDeck.count({ where: practiceWhere }),
     db.quizRound.count({ where: practiceWhere }),
     db.codingChallenge.count({ where: practiceWhere }),
+    db.practiceAttempt.count({ where: gradeWhere(clerkUserId, since) }),
   ]);
 
   return {
@@ -415,6 +420,7 @@ async function usageFor(clerkUserId: string, since: Date): Promise<MemberUsage> 
     roadmaps,
     jobSearches,
     practice: decks + rounds + challenges,
+    grades,
   };
 }
 

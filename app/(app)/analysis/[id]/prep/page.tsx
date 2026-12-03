@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui";
 import { ResumeStageButton, SectionPending } from "@/components/background-pending";
 import { backgroundRunning } from "@/lib/services/pipeline/background";
 import { NextRoundStrip } from "@/components/next-round-strip";
+import { PrepSwitch } from "./prep-switch";
 import { QuestionList } from "./question-list";
 import type { QuestionType } from "./types";
 
@@ -74,6 +75,7 @@ export default async function PrepTab({
 
   return (
     <>
+      <PrepSwitch analysisId={id} current="questions" />
       <NextRoundStrip clerkUserId={userId} analysisId={id} />
       <QuestionList
         initialTab={focus}

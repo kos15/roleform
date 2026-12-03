@@ -50,6 +50,7 @@ const CapsShape = z.object({
   roadmaps: z.number().int(),
   jobSearches: z.number().int(),
   practice: z.number().int(),
+  grades: z.number().int(),
 });
 
 const CapsSchema = z.object({

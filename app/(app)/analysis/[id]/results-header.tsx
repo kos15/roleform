@@ -7,7 +7,7 @@ import { Tag } from "@/components/ui";
 import { InfoNote } from "@/components/info-note";
 import { TemplatePaper } from "@/components/template-thumb";
 import { templateById } from "@/lib/render/templates";
-import { scoreDash } from "@/lib/domain/coverage";
+import { coverageBuckets, scoreDash } from "@/lib/domain/coverage";
 import type { DomainCoverageItem, DomainRequirement } from "@/lib/domain/types";
 
 /**
@@ -50,11 +50,7 @@ export function ResultsHeader({
   bulletTexts: Record<string, string>;
 }) {
   const byId = new Map(coverage.map((c) => [c.requirementId, c]));
-  const buckets = {
-    evidenced: requirements.filter((r) => byId.get(r.id)?.status === "evidenced"),
-    partial: requirements.filter((r) => byId.get(r.id)?.status === "partial"),
-    absent: requirements.filter((r) => (byId.get(r.id)?.status ?? "absent") === "absent"),
-  };
+  const buckets = coverageBuckets(requirements, coverage);
 
   const meta = [
     { key: "company", value: analysis.company, icon: Building2 },

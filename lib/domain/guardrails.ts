@@ -268,6 +268,37 @@ export function scanTone(
   return { ok: violations.length === 0, violations };
 }
 
+/* ------------------------------------------------- GR-7 · no verdict on an answer */
+
+/**
+ * Practice feedback says what an answer did and did not do, in words. A score,
+ * a rating out of N, a pass/fail call, a hire/no-hire call or a readiness
+ * verdict is a number or a prediction nobody can source (N4, N16 applied).
+ */
+const VERDICTS: Array<{ name: string; test: RegExp }> = [
+  { name: "score", test: /\b\d{1,3}\s*\/\s*(?:10|100)\b|\b\d{1,3}\s+out\s+of\s+(?:10|100)\b(?!\s+[a-z])/i },
+  { name: "hire", test: /\b(?:strong|lean|clear|definite)\s+(?:no[\s-]?)?hire\b|\bno[\s-]?hire\b|\bhire\s*\/\s*no[\s-]?hire\b|\bwould\s+hire\s+(?:you|this candidate)\b|\bverdict\s*:\s*(?:no[\s-]?)?hire\b|^\s*(?:no[\s-]?)?hire\s*[.!]?\s*$/im },
+  { name: "pass", test: /\byou(?:'d|’d| would| will|'ll|’ll)\s+(?:likely\s+|probably\s+|easily\s+)?(?:pass|fail)\b(?=\s*(?:[.,;!?]|$|\s+(?:this|the|that|your)\s+(?:round|interview|screen|loop)\b))|\bI(?:'d|’d| would)\s+(?:pass|fail)\s+(?:it|this|that)\b(?=\s*(?:[.,;!?]|$))/im },
+  { name: "readiness", test: /\bready for (?:the|this|your|an?) (?:interview|round)\b|\b\d{1,3}\s?%\s*(?:ready|readiness|prepared)\b|\binterview[\s-]ready\b/i },
+];
+
+export function scanVerdict(text: string): { ok: boolean; violations: string[] } {
+  const violations = VERDICTS.filter((v) => v.test.test(text)).map((v) => v.name);
+  return { ok: violations.length === 0, violations };
+}
+
+/**
+ * §3 on generated teaching text: it talks about the subject or the answer,
+ * never scripts a claim about the candidate's own history. Shared by the
+ * revision cards and the practice agents.
+ */
+const SECOND_PERSON_CLAIM =
+  /\b(your (experience|résumé|resume|background|previous role|last role|team at)|you (have|'ve) (led|built|shipped|worked|managed|used)|in your role)\b/i;
+
+export function scriptsCandidateClaim(text: string): boolean {
+  return SECOND_PERSON_CLAIM.test(text);
+}
+
 /* -------------------------------------------------------- COST · the ceiling */
 
 /**

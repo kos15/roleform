@@ -113,7 +113,7 @@ export async function getDraft(clerkUserId: string, draftId: string) {
  */
 export async function getTabCounts(clerkUserId: string, analysisId: string) {
   const where = { clerkUserId, analysisId };
-  const [resumes, questions, gaps, roadmap, decks, rounds, challenges, nextRound] = await Promise.all([
+  const [resumes, questions, gaps, roadmap, decks, rounds, challenges, nextRound, site] = await Promise.all([
     db.resumeDraft.count({ where }),
     db.interviewQuestion.count({ where }),
     db.skillGap.count({ where }),
@@ -126,6 +126,8 @@ export async function getTabCounts(clerkUserId: string, analysisId: string) {
       orderBy: { scheduledAt: "asc" },
       select: { scheduledAt: true, timeZone: true },
     }),
+    // F28: one build per account, not per analysis.
+    db.portfolioSite.findUnique({ where: { clerkUserId }, select: { status: true } }),
   ]);
   // null before a roadmap is built (F21) — the tab reads "—", not "0 of 0".
   const roadmapProgress = roadmap
@@ -140,7 +142,15 @@ export async function getTabCounts(clerkUserId: string, analysisId: string) {
         month: "short",
       }).format(nextRound.scheduledAt)
     : null;
-  return { resumes, questions, gaps, roadmapProgress, drills: decks + rounds + challenges, nextRound: next };
+  return {
+    resumes,
+    questions,
+    gaps,
+    roadmapProgress,
+    drills: decks + rounds + challenges,
+    nextRound: next,
+    portfolioBuilt: site?.status === "ready",
+  };
 }
 
 export async function getTailoredBullets(clerkUserId: string, draftId: string) {

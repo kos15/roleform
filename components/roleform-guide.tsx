@@ -72,8 +72,8 @@ function anchor(key: string | undefined): HTMLElement | null {
 
 /** Space the bottom tab bar takes on a phone, so the panda stands above it. */
 function dockOffset() {
-  // Inside an analysis there are two bars in the DOM — the global one, hidden,
-  // and the analysis dock — so the panda stands on whichever is showing.
+  // One global tab bar serves every page, analyses included; measure it only
+  // while it is displayed (it is hidden above the phone breakpoint).
   const bar = [...document.querySelectorAll<HTMLElement>(".tabbar")].find(
     (el) => getComputedStyle(el).display !== "none",
   );

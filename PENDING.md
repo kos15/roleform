@@ -74,11 +74,99 @@ the struck list is the record. New work gets its line *before* its first failing
 - [x] ~~Phone: inside a finished analysis the bottom bar carries that analysis's sections (current one always in a slot) + a More sheet with the rest and the way back out~~ — 2026-10-30
 - [x] ~~Desktop: a sticky compact section rail once the tab cards scroll away~~ — 2026-10-30
 - [x] ~~"Up next" step card at the foot of every section (Step n of m, back / next)~~ — 2026-10-30
-- [ ] Dock sheet lacks the Admin row and Status / How it works / Contact the global sheet carries — neji
+- [x] ~~Dock sheet lacks the Admin row and Status / How it works / Contact the global sheet carries — neji~~ — 2026-12-03 (moot: dock removed, analysis-nav-sidebar Task 4)
 - [ ] Journey dots are 10px links — pad to a 24px hit area (WCAG 2.5.8) or make them non-interactive — neji
 - [ ] Sheets (dock and `MobileTabBar`) don't move/trap/restore focus despite `aria-modal` — share one fix — neji
-- [ ] Test the dock sheet's contents (Elsewhere, Jobs gating, More highlight) and `dockOffset`; split dock tests into `analysis-dock.test.tsx` — neji
+- [x] ~~Test the dock sheet's contents (Elsewhere, Jobs gating, More highlight) and `dockOffset`; split dock tests into `analysis-dock.test.tsx` — neji~~ — 2026-12-03 (moot: dock removed, analysis-nav-sidebar Task 4)
 - [ ] Rapid prep's "3 drills" label is hard-coded and now shows on Up next — phrase from the drill bank or drop the number — neji
+
+## Analysis navigation sidebar — `docs/superpowers/plans/2026-12-03-analysis-nav-sidebar.md`
+
+- [x] ~~Task 1: Portfolio joins the journey; sections grouped Apply · Prepare · Close gaps · Track (`lib/domain/analysis-nav.ts`)~~ — 2026-12-03
+- [x] ~~Task 2: `coverageBuckets` — one bucketing shared by the score, the results header and the sidebar~~ — 2026-12-03
+- [ ] Portfolio label reads "Not built" while a build is running and "Built" on every analysis (per-account site) — consider "Building…" — neji
+- [x] ~~portfolio/page.tsx doc comment says it is reached only from the Résumés promo card — fix in Task 5 — neji~~ — 2026-12-03
+- [x] ~~Task 3: section sidebar (≥1024px) and sticky chip strip (<1024px) — `section-nav.tsx`~~ — 2026-12-03
+- [ ] Focus ring clipped inside the sidebar (overflow-y) and chip strip (overflow-x) scroll containers — pad the container or inset the outline — neji
+- [ ] Score ring aria-label says "72 percent of requirements are evidenced" but the score is weighted with half credit; reword in section-nav.tsx and results-header.tsx (N4 honesty) — neji
+- [ ] section-nav tests: assert aria-current sits on the learning chip in the strip and in SectionNav, not just the count — neji
+- [ ] `<aside>` around the section nav is an unlabelled complementary landmark; consider a plain div — neji
+- [ ] `--nav-h` falls back to 0 before the header is measured; use a static fallback near the header height — neji
+- [x] ~~Task 4: layout swap — sidebar/chips in; tab cards, phone dock and desktop rail out; results header on Résumés only; global tab bar back inside analyses~~ — 2026-12-03
+- [ ] Test that the Résumés zero-drafts branch still renders the results header — neji
+- [ ] layout.tsx `pt-[clamp(1.5rem,3vw,0rem)]` is just `pt-6 lg:pt-0` — simplify — neji
+- [x] ~~Task 5: specs F0/F4 and the tour's "tabs" step describe the sidebar~~ — 2026-12-03
+- [ ] specs.md ~line 530 runs past the ~100-column wrap — re-wrap — neji
+
+## F34 Interview practice + Grade me — `docs/superpowers/plans/2026-12-03-interview-practice.md`
+
+- [x] ~~Task 1: pure practice domain (`lib/domain/practice.ts`) — ratings, blister, weakest areas, 56-day heat map + streak, pool, quote filter, input schemas; `rankByOverlap` moves to `lib/domain/ordering.ts`~~ — 2026-12-03
+- [ ] ordering.test "no usable query terms" doesn't exercise the early return — neji
+- [ ] practice.ts `dayKey` duplicates reminders.ts's private `dayKey` — export one — neji
+- [ ] streak caps at the 56-day window (day 70 reads 56) — note in copy or widen the window — neji
+- [ ] `dropUnquoted` matches very short fragments ("led" in "ledger") — add a minimum quote length — neji
+- [x] ~~`currentRatings` tie on identical createdAt depends on input order — order by id in the query — neji~~ — 2026-12-03 (query orders by createdAt, id)
+- [x] ~~Task 2: schema + migration `20261203000000_interview_practice` (question_practice, practice_attempts, question checkpoints/follow-ups/red flag, cap_grades, `answer_grading` switch), RLS, 14 smoke cases~~ — 2026-12-03
+- [ ] If `prisma migrate dev` reports drift on the NOT NULL array columns (checkpoints, follow_ups, checkpoints_ticked), switch to CHECK `IS NOT NULL` — neji
+- [ ] Pre-existing N2 hole: `interview_questions.evidence_bullet_ids` and `coverage_items.evidence_bullet_ids` are nullable, so the evidence-or-gap CHECK passes on NULL — separate migration `SET NOT NULL` after confirming no NULL rows — neji
+- [x] ~~Task 3: `grades` quota (0/30/150), fair-use ceilings 7.47M/28.94M, `checkGradeAllowance`, PAY-6 sites, "Rapid prep sessions" relabel~~ — 2026-12-03
+- [ ] updateMemberCaps / updateWorkspaceDefaults snap tokens to 30M without refusing counts the ceiling can't cover — apply the same `ceilingFits` refusal + tests — neji
+- [ ] Stale "practice sessions" doc comments (low-balance-banner.tsx, low-balance-notice.tsx, tokens.ts) — neji
+- [ ] `checkCap` selects `capPractice` and never uses it — neji
+- [ ] tests/domain/quotas.test.ts imports `LIMITS` from services — move that test to tests/services/ — neji
+- [x] ~~Task 4: guardrails — `scanVerdict` (`no_verdict` guard) and `scriptsCandidateClaim`~~ — 2026-12-03
+- [x] ~~Task 6: run `no_verdict` on coaching fields only (misses, corrections, followUp, tip) — not on the member's quoted `factCorrections[].claim` / `unbackedClaims`; test that a quoted "no hire" passes — neji~~ — 2026-12-03 (done in 3023aff)
+- [x] ~~Task 6 eval: include bare "Hire." / "Verdict: hire." and near-misses scanVerdict lets through ("4/5 answer", "85 percent", "ready for the onsite", "ace this round", "would get the offer", "8 out of 10 overall") — neji~~ — 2026-12-03 (done in 3023aff)
+- [ ] scanVerdict slash form flags counts ("1/10 of traffic") — revisit if the eval shows retries — neji
+- [x] ~~Task 5: question writer @7 — checkpoints, follow-ups, red flag; persisted via `toQuestionRows`~~ — 2026-12-03
+- [ ] interview-questions schema test: write the 9-char follow-up as a plain literal — neji
+- [x] ~~Task 6: `answer_grade` agent, schema, prompt @1, service, Jev checker, eval fixtures~~ — 2026-12-03
+- [ ] quotedFields skips by key name at any depth (guards.ts proseOf) — key on paths (factCorrections.*.claim) so a future nested coaching `claim` can't escape no_verdict — neji
+- [ ] tone_prep still reads quoted fields — a member's own words quoted back cost the grader a corrective retry — neji
+- [ ] scanVerdict `score` flags ordinary technical prose ("Name the 10/10 rule for timeouts.") — neji
+- [ ] grader `hits` and `checkpoints[].reading` aren't sent to the Jev checker — consider adding hits in answer-grade@2 — neji
+- [ ] answer-grader eval set has 14 cases (plan said 12; grade-13/14 are bare-verdict bait) — update gate wording — neji
+- [ ] dropUnquoted restores a member's own literal ‹ › as < > in a kept quote (display only) — neji
+- [x] ~~Task 7: practice queries + actions (`saveAttempt`, `setQuestionPractice`, `gradeAttempt`)~~ — 2026-12-03
+- [ ] gradeAttempt: only `too_small` on answerText should say "Write at least 50 characters"; other parse failures need generic copy — neji
+- [ ] gradeAttempt: a graded attempt whose stored grade no longer parses is a dead end (`schema_invalid` forever) — point copy at "start a new attempt" — neji
+- [ ] saveAttempt with only attemptId runs an empty update — require at least one field — neji
+- [ ] Tests: saveAttempt/setQuestionPractice on someone else's question write nothing; saveAttempt update count 0 → not_found — neji
+- [x] ~~Task 8: Practice overview — blister pack, weakest areas, 8-week heat map + streak~~ — 2026-12-03
+- [x] ~~Task 9: Grill — timer, reveal, self-ticks, rating, Grade me, notes + star; Questions | Practice switch~~ — 2026-12-03
+- [x] ~~Task 9 must replace practice/page.tsx's hard-coded timeZone "UTC" with the browser's IANA zone before the route is linked~~ — 2026-12-03
+- [x] ~~Heat map: role="img" + summary aria-label on .heat (per-day history is colour + mouse-only title); level 0 vs 1 contrast~~ — 2026-12-03
+- [x] ~~Heat map/footer plural: "1 reps" -> "1 rep"~~ — 2026-12-03
+- [x] ~~Pills render as dead focusable buttons when no onOpen — span role="img" instead~~ — 2026-12-03
+- [ ] Weak vs shaky pill colours close in lightness — add a non-colour cue — neji
+- [x] ~~practice/page.tsx: `q.type as never` -> `as QuestionType`~~ — 2026-12-03
+- [ ] TYPE_LABEL duplicated in practice/types.ts and question-list.tsx LABEL — one home — neji
+- [ ] Streak counts grade-only attempts but empty copy says "rate one answer" — align — neji
+- [ ] Rename generic `.pill`; drop dead `.legend` class — neji
+- [x] ~~Test: overview passes timeZone through to practiceDays (Asia/Kolkata case)~~ — 2026-12-03
+- [ ] Grill: hint "Write 1 more characters" → singular — neji
+- [ ] Grill: editing after a rated+graded take clears grade but not rating/ticks — clear them too — neji
+- [ ] Grill: "Nothing matches those filters" note is unreachable/stale after startableFilter — drop or reword — neji
+- [ ] Grill: `now` from useState(new Date()) can mismatch on hydration across UTC midnight — pass from server — neji
+- [ ] Grill: setRunning inside setLeft updater; no announcement at 0 — stop in an effect, announce — neji
+- [ ] Grill: ticks changed after rating aren't saved — neji
+- [ ] Grade me: map schema_invalid to "Grading didn't work this time — try again." — neji
+- [ ] GradeControl refused-state .note layout (message + See plans inline, no gap) — neji
+- [ ] No DOM test env: cross-disable, clear-on-edit, fallback reset are untested — consider a DOM env — neji
+- [x] ~~Task 10: specs F34, §3, D3, §6.2, §10, §14~~ — 2026-12-03
+- [ ] lib/services/plans/catalog.ts:73 capColumns docstring says "seven" columns; it writes nine. Same "seven" in the comment in app/api/webhooks/razorpay/route.ts — neji
+- [ ] specs.md stale history: F15 (~1191 "Four caps", 0–6) and D6 row ("metered in tokens") — neji
+- [ ] Task 11 (NEEDS THE USER'S OK): CLAUDE.md §13 vocabulary — `QuestionPractice`, `PracticeAttempt` (`PracticeRating`), "graded answer"
+- [ ] Gate: `pnpm check:constraints` against a database with the F34 migration applied (14 new CHECK cases)
+- [ ] Gate: `pnpm eval answer-grader` (≥10 gap cases + the injection case) — needs OpenAI + TypeSafe keys
+- [ ] Gate (PR-6): measure interview-questions@7 vs @6 token delta with `pnpm tokens:calibrate`; delete `lib/ai/system-prompts/archive/interview-questions-v6.ts` one release later
+- [ ] Deferred: "Answer the follow-up" (graded) — no rubric exists for a generated follow-up
+
+## Interview practice — Part B (plan to follow)
+
+- [x] ~~Practice mode inside Interview prep (self-rating, overview, timed grill) — plan pending hokage decision~~ — 2026-12-03 (superseded by F34 plan)
+- [x] ~~"Grade me" — one model call per click, quota-gated (N22)~~ — 2026-12-03 (superseded by F34 plan)
+- [ ] Deferred: seed the reference FAANG question bank (179 questions) as a curated skill-matched bank — authorship unconfirmed, links would need the Course catalog (N8), helps tech roles only
 
 ## Carried over
 

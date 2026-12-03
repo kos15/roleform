@@ -46,7 +46,7 @@ export const PLANS: Plan[] = [
     pricePaise: 0,
     unit: "forever",
     tagline: "Tailor against a real posting and see your gaps.",
-    caps: { tokens: 530_000, analyses: 3, resumes: 2, answers: 3, courses: 1, roadmaps: 1, jobSearches: 0, practice: 3 },
+    caps: { tokens: 530_000, analyses: 3, resumes: 2, answers: 3, courses: 1, roadmaps: 1, jobSearches: 0, practice: 3, grades: 0 },
     cta: "Start free",
   },
   {
@@ -56,7 +56,7 @@ export const PLANS: Plan[] = [
     pricePaise: 49_900,
     unit: "per month",
     tagline: "For an active search: every template, answers, roadmaps and job search.",
-    caps: { tokens: 6_960_000, analyses: 40, resumes: 11, answers: 40, courses: 2, roadmaps: 40, jobSearches: 60, practice: 40 },
+    caps: { tokens: 7_470_000, analyses: 40, resumes: 11, answers: 40, courses: 2, roadmaps: 40, jobSearches: 60, practice: 40, grades: 30 },
     cta: "Go Pro",
     featured: true,
   },
@@ -67,7 +67,7 @@ export const PLANS: Plan[] = [
     pricePaise: 129_900,
     unit: "per month",
     tagline: "For coaches and career centres running many searches.",
-    caps: { tokens: 26_400_000, analyses: 150, resumes: 11, answers: 200, courses: 3, roadmaps: 150, jobSearches: 200, practice: 150 },
+    caps: { tokens: 28_940_000, analyses: 150, resumes: 11, answers: 200, courses: 3, roadmaps: 150, jobSearches: 200, practice: 150, grades: 150 },
     cta: "Go Ultra",
   },
 ];
@@ -177,6 +177,8 @@ const NOTES: Record<QuotaKey, string> = {
   roadmaps: "A roadmap you have built stays readable and tickable at any cap.",
   jobSearches: "Saved jobs and their statuses stay at any cap, including Off.",
   practice: "Decks and rounds you have built stay usable at any cap; reviewing a challenge you started is free.",
+  grades:
+    "Practice itself — ratings, notes, the timer, your own checkpoint ticks — is free at every cap, including Off. Grades you've had stay readable.",
 };
 
 /** The printed rows. The internal fair-use ceiling is never one of them (N22). */

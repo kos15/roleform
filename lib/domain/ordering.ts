@@ -70,3 +70,36 @@ export function orderSkills(profileSkills: string[], requirements: DomainRequire
     return a.localeCompare(b);
   });
 }
+
+function termsOf(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length > 3),
+  );
+}
+
+/**
+ * Ranks items by term overlap with a query and keeps the top `max`. Not by a
+ * model — a cheap pure sort. With no usable query terms, input order is kept.
+ */
+export function rankByOverlap<T extends { text: string }>(
+  query: string,
+  items: T[],
+  max: number,
+): T[] {
+  const qTerms = termsOf(query);
+  if (qTerms.size === 0) return items.slice(0, max);
+  return [...items]
+    .map((item) => {
+      const terms = termsOf(item.text);
+      let shared = 0;
+      for (const t of terms) if (qTerms.has(t)) shared++;
+      return { item, score: terms.size === 0 ? 0 : shared / terms.size };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max)
+    .map((r) => r.item);
+}

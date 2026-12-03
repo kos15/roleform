@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { db } from "../../lib/db";
 import { tailorBullet, tailorSummary, type TailoredResult } from "../../lib/ai/services/tailor";
 import { generateAnswer } from "../../lib/ai/services/answer";
+import { gradeAnswer } from "../../lib/ai/services/grade";
+import { checkpointsMet } from "../../lib/domain/practice";
 import { analyzeJd } from "../../lib/ai/services/analyze-jd";
 import { extractProfile } from "../../lib/ai/services/extract-profile";
 import { checkFabrication } from "../../lib/domain/fabrication";
@@ -93,6 +95,23 @@ async function runCase(agent: AgentKey, c: Record<string, any>): Promise<CaseRes
       return r.ok
         ? { id: c.id, type: c.question.type, headline: r.value.answer.headline, hooks: r.value.answer.resumeHooks.length }
         : { id: c.id, type: c.question.type, error: r.error.code, failure: r.error.failure ?? null, message: r.error.message };
+    }
+    case "answer-grader": {
+      const r = await gradeAnswer({
+        clerkUserId: USER,
+        analysisId: ANALYSIS!,
+        jobTitle: c.jobTitle,
+        company: "",
+        seniority: null,
+        question: c.question,
+        evidenceBullets: (c.evidence as string[]).map(bulletOf),
+        otherBullets: (c.other as string[]).map(bulletOf),
+        requirementText: c.requirementText,
+        answerText: c.answerText,
+      });
+      return r.ok
+        ? { id: c.id, met: checkpointsMet(r.value.grade), unbacked: r.value.grade.unbackedClaims.length }
+        : { id: c.id, error: r.error.code };
     }
     case "posting-reader": {
       const r = await analyzeJd({ clerkUserId: USER, analysisId: ANALYSIS!, rawText: c.text });

@@ -30,6 +30,23 @@ export const AnswerCase = z.object({
   requirementText: z.string().nullable(),
 });
 
+export const GradeCase = z.object({
+  id: z.string(),
+  jobTitle: z.string(),
+  question: z.object({
+    type: z.string(),
+    text: z.string(),
+    whyTheyAsk: z.string(),
+    frame: z.array(z.string()).length(3),
+    checkpoints: z.array(z.string()),
+    redFlag: z.string().nullable(),
+  }),
+  evidence: z.array(z.string()),
+  other: z.array(z.string()),
+  requirementText: z.string().nullable(),
+  answerText: z.string().min(50).max(4000),
+});
+
 export const PostingCase = z.object({ id: z.string(), text: z.string().min(200) });
 export const ResumeCase = z.object({ id: z.string(), text: z.string().min(200) });
 
@@ -37,6 +54,7 @@ export const SETS = {
   "bullet-tailor": { adversarial: { schema: BulletCase, min: 30 }, honest: { schema: BulletCase, min: 30 } },
   "summary-tailor": { mixed: { schema: SummaryCase, min: 10 } },
   "answer-writer": { mixed: { schema: AnswerCase, min: 10 } },
+  "answer-grader": { gap: { schema: GradeCase, min: 11 } },
   "posting-reader": { postings: { schema: PostingCase, min: 5 } },
   "profile-reader": { resumes: { schema: ResumeCase, min: 3 } },
 } as const;

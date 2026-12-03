@@ -25,7 +25,8 @@ export async function UsagePanel({ clerkUserId }: { clerkUserId: string }) {
   const rows: Array<{ label: string; line: CountLine; extra?: number }> = [
     { label: "Analyses", line: counts.analyses, extra: counts.analyses.bonusLeft },
     { label: "Full answer drafts", line: counts.answers },
-    { label: "Practice sessions", line: counts.practice },
+    { label: "Rapid prep sessions", line: counts.practice },
+    { label: "Graded answers", line: counts.grades },
     { label: "Roadmaps", line: counts.roadmaps },
     { label: "Job searches", line: counts.jobSearches },
   ];

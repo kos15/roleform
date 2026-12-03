@@ -2,6 +2,7 @@ import "server-only";
 import { InterviewQuestionsSchema } from "../schemas/interview-questions";
 import { PROMPT_VERSIONS, SYSTEM } from "../system-prompts";
 import type { DomainBullet, DomainRequirement } from "@/lib/domain/types";
+import { scriptsCandidateClaim } from "@/lib/domain/guardrails";
 import { defineAgent } from "./define";
 import * as prompt from "../prompts/question-writer";
 
@@ -27,7 +28,7 @@ export const questionWriter = defineAgent({
   staticContext: prompt.staticContext,
   dynamicContext: prompt.dynamicContext,
   reasoningEffort: "low",
-  maxOutputTokens: 9_000,
+  maxOutputTokens: 12_000,
   retries: 1,
   inputGuards: ["pii", "protected"],
   // GR-4: "prep" scope — a question can honestly ask about a weakness.
@@ -45,6 +46,10 @@ export const questionWriter = defineAgent({
     }
     const likely = value.questions.filter((q) => q.likely).length;
     if (likely !== 4) problems.push(`Exactly four questions must have likely = true; you marked ${likely}.`);
+    const scripted = value.questions.filter((q) => [...q.checkpoints, q.redFlag].some(scriptsCandidateClaim));
+    if (scripted.length > 0) {
+      problems.push(`${scripted.length} question(s) have a checkpoint or red flag that talks about the candidate. Write both about the answer ("Names the trade-off"), never about the candidate's own experience.`);
+    }
     return problems.length > 0 ? problems.join(" ") : null;
   },
 });

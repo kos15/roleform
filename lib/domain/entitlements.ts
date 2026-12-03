@@ -121,6 +121,11 @@ export function practiceSessionWhere(clerkUserId: string, since: Date) {
   return { clerkUserId, createdAt: { gte: since }, aiRunId: { not: null } };
 }
 
+/** What counts as one graded answer (F34): an attempt the model graded this cycle. */
+export function gradeWhere(clerkUserId: string, since: Date) {
+  return { clerkUserId, gradedAt: { gte: since } };
+}
+
 /**
  * Whether one more analysis can start, and where it is paid from. The plan's
  * monthly cap is spent first; past it, an unspent extra analysis from a pack

@@ -2,14 +2,14 @@ import "server-only";
 import { runAgent } from "../agents/define";
 import { answerWriter } from "../agents/answer-writer";
 import type { QuestionAnswerOut } from "../schemas/question-answer";
+import { rankByOverlap } from "@/lib/domain/ordering";
 import type { DomainBullet, Result } from "@/lib/domain/types";
 
 /**
  * Ranks the rest of the profile by term overlap with the question, and takes
- * the top MAX. Not by a model — a cheap pure sort, the same shape
- * `lib/domain/binding.ts#overlap` uses for the learning engine's proof-of-
- * learning loop, kept local here since it ranks a different pair of things
- * (a question against a bullet, not a requirement against one).
+ * the top MAX (`rankByOverlap`, lib/domain/ordering.ts). Not by a model — a
+ * cheap pure sort, the same shape `lib/domain/binding.ts#overlap` uses for the
+ * learning engine's proof-of-learning loop.
  *
  * Before this, every uncited bullet on the profile was sent on every worked
  * answer (up to 40), most of them with nothing to do with the question asked
@@ -19,31 +19,6 @@ import type { DomainBullet, Result } from "@/lib/domain/types";
  * on the profile at all.
  */
 const MAX_OTHER_BULLETS = 12;
-
-function rankByOverlap(question: string, bullets: DomainBullet[]): DomainBullet[] {
-  const qTerms = termsOf(question);
-  if (qTerms.size === 0) return bullets.slice(0, MAX_OTHER_BULLETS);
-  return [...bullets]
-    .map((bullet) => {
-      const bTerms = termsOf(bullet.text);
-      let shared = 0;
-      for (const t of bTerms) if (qTerms.has(t)) shared++;
-      return { bullet, score: bTerms.size === 0 ? 0 : shared / bTerms.size };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_OTHER_BULLETS)
-    .map((r) => r.bullet);
-}
-
-function termsOf(text: string): Set<string> {
-  return new Set(
-    text
-      .toLowerCase()
-      .replace(/[^a-z0-9 ]+/g, " ")
-      .split(/\s+/)
-      .filter((w) => w.length > 3),
-  );
-}
 
 /**
  * A full worked answer for one question (F7.2).
@@ -76,7 +51,7 @@ export async function generateAnswer(args: {
   otherBullets: DomainBullet[];
   requirementText: string | null;
 }): Promise<Result<{ answer: QuestionAnswerOut; aiRunId: string }>> {
-  const rankedOther = rankByOverlap(args.question.text, args.otherBullets);
+  const rankedOther = rankByOverlap(args.question.text, args.otherBullets, MAX_OTHER_BULLETS);
   const allowed = new Set([...args.evidenceBullets, ...rankedOther].map((b) => b.id));
 
   const outcome = await runAgent(

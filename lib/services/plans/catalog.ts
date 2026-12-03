@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { PLANS, formatPrice, planAbove, type Plan, type PlanId } from "@/lib/content/pricing";
-import type { QuotaKey } from "@/lib/domain/quotas";
+import { QUOTA_BY_KEY, type QuotaKey } from "@/lib/domain/quotas";
 import { withFairUseFloor } from "@/lib/domain/tokens";
 
 /**
@@ -41,12 +41,13 @@ export const loadPlans = cache(async (): Promise<Plan[]> => {
       caps: {
         // An admin can move the counts; the hidden ceiling follows them so a
         // printed count always binds first (N22, fair use).
-        tokens: withFairUseFloor({
+        tokens: Math.min(QUOTA_BY_KEY.tokens.max, withFairUseFloor({
           tokens: row.capTokens,
           analyses: row.capAnalyses,
           answers: row.capAnswers,
           practice: row.capPractice,
-        }).tokens,
+          grades: row.capGrades,
+        }).tokens),
         analyses: row.capAnalyses,
         resumes: row.capResumes,
         answers: row.capAnswers,
@@ -54,6 +55,7 @@ export const loadPlans = cache(async (): Promise<Plan[]> => {
         roadmaps: row.capRoadmaps,
         jobSearches: row.capJobSearches,
         practice: row.capPractice,
+        grades: row.capGrades,
       },
     };
   });
@@ -79,5 +81,6 @@ export function capColumns(caps: Record<QuotaKey, number>) {
     capRoadmaps: caps.roadmaps,
     capJobSearches: caps.jobSearches,
     capPractice: caps.practice,
+    capGrades: caps.grades,
   };
 }

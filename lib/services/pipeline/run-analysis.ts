@@ -7,6 +7,7 @@ import { buildLearningPlan } from "@/lib/services/learning/build-plan";
 import { computeCoverage, scoreAnalysis } from "@/lib/domain/coverage";
 import { orderSkills, rankBullets } from "@/lib/domain/ordering";
 import { summariseChanges } from "@/lib/domain/diff";
+import { toQuestionRows } from "@/lib/domain/questions";
 import { canonicalSkill } from "@/lib/catalog/skills";
 import { draftCount } from "@/lib/domain/entitlements";
 import { PROTECTED_NOTICE, TokenAccumulator, scanProtected } from "@/lib/domain/guardrails";
@@ -958,18 +959,7 @@ async function writeQuestions(args: {
   if (!result.ok) throw new Error(result.error.code);
 
   const byText = new Map(args.requirements.map((r) => [r.text, r.id]));
-  const rows = result.value.questions.map((q, i) => ({
-    clerkUserId: args.clerkUserId,
-    analysisId: args.analysisId,
-    ordinal: i,
-    type: q.type,
-    text: q.text,
-    likely: q.likely,
-    whyTheyAsk: q.whyTheyAsk,
-    frame: q.frame,
-    evidenceBulletIds: q.evidenceBulletIds,
-    sourceRequirementId: byText.get(q.sourceRequirementText) ?? null,
-  }));
+  const rows = toQuestionRows({ clerkUserId: args.clerkUserId, analysisId: args.analysisId, questions: result.value.questions, requirementIdByText: byText });
   if (rows.length > 0) await db.interviewQuestion.createMany({ data: rows });
 }
 
