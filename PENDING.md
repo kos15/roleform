@@ -132,8 +132,18 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] gradeAttempt: a graded attempt whose stored grade no longer parses is a dead end (`schema_invalid` forever) — point copy at "start a new attempt" — neji
 - [ ] saveAttempt with only attemptId runs an empty update — require at least one field — neji
 - [ ] Tests: saveAttempt/setQuestionPractice on someone else's question write nothing; saveAttempt update count 0 → not_found — neji
-- [ ] Task 8: Practice overview — blister pack, weakest areas, 8-week heat map + streak
+- [x] ~~Task 8: Practice overview — blister pack, weakest areas, 8-week heat map + streak~~ — 2026-12-03
 - [ ] Task 9: Grill — timer, reveal, self-ticks, rating, Grade me, notes + star; Questions | Practice switch
+- [ ] Task 9 must replace practice/page.tsx's hard-coded timeZone "UTC" with the browser's IANA zone before the route is linked — neji
+- [ ] Heat map: role="img" + summary aria-label on .heat (per-day history is colour + mouse-only title); level 0 vs 1 contrast — neji
+- [ ] Heat map/footer plural: "1 reps" -> "1 rep" — neji
+- [ ] Pills render as dead focusable buttons when no onOpen — span role="img" instead — neji
+- [ ] Weak vs shaky pill colours close in lightness — add a non-colour cue — neji
+- [ ] practice/page.tsx: `q.type as never` -> `as QuestionType` — neji
+- [ ] TYPE_LABEL duplicated in practice/types.ts and question-list.tsx LABEL — one home — neji
+- [ ] Streak counts grade-only attempts but empty copy says "rate one answer" — align — neji
+- [ ] Rename generic `.pill`; drop dead `.legend` class — neji
+- [ ] Test: overview passes timeZone through to practiceDays (Asia/Kolkata case) — neji
 - [ ] Task 10: specs F34, §3, D3, §6.2, §10, §14
 - [ ] Task 11 (NEEDS THE USER'S OK): CLAUDE.md §13 vocabulary — `QuestionPractice`, `PracticeAttempt` (`PracticeRating`), "graded answer"
 - [ ] Gate: `pnpm check:constraints` against a database with the F34 migration applied (14 new CHECK cases)
