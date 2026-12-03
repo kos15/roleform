@@ -80,6 +80,20 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] Test the dock sheet's contents (Elsewhere, Jobs gating, More highlight) and `dockOffset`; split dock tests into `analysis-dock.test.tsx` — neji
 - [ ] Rapid prep's "3 drills" label is hard-coded and now shows on Up next — phrase from the drill bank or drop the number — neji
 
+## Analysis navigation sidebar — `docs/superpowers/plans/2026-12-03-analysis-nav-sidebar.md`
+
+- [ ] Task 1: Portfolio joins the journey; sections grouped Apply · Prepare · Close gaps · Track (`lib/domain/analysis-nav.ts`)
+- [ ] Task 2: `coverageBuckets` — one bucketing shared by the score, the results header and the sidebar
+- [ ] Task 3: section sidebar (≥1024px) and sticky chip strip (<1024px) — `section-nav.tsx`
+- [ ] Task 4: layout swap — sidebar/chips in; tab cards, phone dock and desktop rail out; results header on Résumés only; global tab bar back inside analyses
+- [ ] Task 5: specs F0/F4 and the tour's "tabs" step describe the sidebar
+
+## Interview practice — Part B (plan to follow)
+
+- [ ] Practice mode inside Interview prep (self-rating, overview, timed grill) — plan pending hokage decision
+- [ ] "Grade me" — one model call per click, quota-gated (N22)
+- [ ] Deferred: seed the reference FAANG question bank (179 questions) as a curated skill-matched bank — authorship unconfirmed, links would need the Course catalog (N8), helps tech roles only
+
 ## Carried over
 
 Audited 2026-10-26 against `git log` and disk. Earlier plans' finished tasks are ticked in their
