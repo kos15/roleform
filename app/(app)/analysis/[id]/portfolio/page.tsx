@@ -13,7 +13,8 @@ import { PortfolioStudio } from "./portfolio-studio";
 import { requireFeaturePage } from "@/lib/services/features";
 
 /**
- * F28 — portfolio site, reached from the promo card on the Resumes tab.
+ * F28 — portfolio site. A section of the analysis nav (sidebar and chip strip),
+ * and also reached from the promo card on the Resumes tab.
  *
  * Two ways out, one set of answers: copy a curated prompt (free, no model
  * call, as many times as they like) or build the page here (one metered call,

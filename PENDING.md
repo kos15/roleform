@@ -85,7 +85,7 @@ the struck list is the record. New work gets its line *before* its first failing
 - [x] ~~Task 1: Portfolio joins the journey; sections grouped Apply · Prepare · Close gaps · Track (`lib/domain/analysis-nav.ts`)~~ — 2026-12-03
 - [x] ~~Task 2: `coverageBuckets` — one bucketing shared by the score, the results header and the sidebar~~ — 2026-12-03
 - [ ] Portfolio label reads "Not built" while a build is running and "Built" on every analysis (per-account site) — consider "Building…" — neji
-- [ ] portfolio/page.tsx doc comment says it is reached only from the Résumés promo card — fix in Task 5 — neji
+- [x] ~~portfolio/page.tsx doc comment says it is reached only from the Résumés promo card — fix in Task 5 — neji~~ — 2026-12-03
 - [x] ~~Task 3: section sidebar (≥1024px) and sticky chip strip (<1024px) — `section-nav.tsx`~~ — 2026-12-03
 - [ ] Focus ring clipped inside the sidebar (overflow-y) and chip strip (overflow-x) scroll containers — pad the container or inset the outline — neji
 - [ ] Score ring aria-label says "72 percent of requirements are evidenced" but the score is weighted with half credit; reword in section-nav.tsx and results-header.tsx (N4 honesty) — neji
@@ -95,7 +95,8 @@ the struck list is the record. New work gets its line *before* its first failing
 - [x] ~~Task 4: layout swap — sidebar/chips in; tab cards, phone dock and desktop rail out; results header on Résumés only; global tab bar back inside analyses~~ — 2026-12-03
 - [ ] Test that the Résumés zero-drafts branch still renders the results header — neji
 - [ ] layout.tsx `pt-[clamp(1.5rem,3vw,0rem)]` is just `pt-6 lg:pt-0` — simplify — neji
-- [ ] Task 5: specs F0/F4 and the tour's "tabs" step describe the sidebar
+- [x] ~~Task 5: specs F0/F4 and the tour's "tabs" step describe the sidebar~~ — 2026-12-03
+- [ ] specs.md ~line 530 runs past the ~100-column wrap — re-wrap — neji
 
 ## Interview practice — Part B (plan to follow)
 

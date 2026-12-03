@@ -130,7 +130,7 @@ At the cap the tab shows the cap wall (§4.3), with the plan as the first exit.
 
 ### 2.6 UI
 
-- Tab bar gains `Roadmap 3/12` (count of done over total; `—` before it is built). Mobile tab bar unchanged; it is a tab within the analysis.
+- The analysis nav (sidebar ≥1024px, chip strip below) gains `Roadmap 3/12` (count of done over total; `—` before it is built). It is a section within the analysis.
 - Sections as headings, steps as rows: checkbox, label, the hint, a link into the tab the step lives on (`/prep#q-…`, `/learning#step-…`, `/preview/[template]`).
 - Empty state before building: what the roadmap is, the cap line ("1 roadmap per cycle on Free · 1 left"), the button.
 - `data-tour="roadmap"` for a seventh walkthrough step.

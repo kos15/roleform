@@ -528,8 +528,7 @@ is a Clerk directory fetch, so it is read behind Suspense with the member's link
 no page, and no loading skeleton, waits on it.
 
 **Phones (≤640px).** Members reported the app read as a wall of text on a phone. Below 640px
-type and padding step down a size, the analysis tabs become one swipeable strip of chips instead of
-stacked cards, History is a list instead of a sideways-scrolling table, and `.more-copy` hides
+type and padding step down a size, the analysis sections are a sticky strip of chips under the header, History is a list instead of a sideways-scrolling table, and `.more-copy` hides
 secondary prose (standfirsts, the "why" under a control). Nothing load-bearing carries `.more-copy`:
 the score's buckets and coverage note (N4), a gap's honesty line, errors and refusals stay on every
 screen.
@@ -707,30 +706,29 @@ retired with the stage list, Oct 2026.)
 `Analysis complete · {jdSource}` with extracted JdMeta, the score ring, verdict, note, and three
 bucket cards with counts and tags.
 
-Below it, the three surfaces as an underline tab bar carrying a count each — `Résumés 11`,
-`Interview prep 12`, `Learning 4 gaps`. The Résumés tab also reads selected on
-`/analysis/[id]/preview/[templateId]`: a preview is a résumé opened, not a fourth place to be.
+The header and the three buckets sit at the top of **Résumés only**. Every section carries the
+analysis nav: a sticky left sidebar at ≥1024px (the ring with its three counts, N4; the role title;
+four groups of sections with a count each; Portfolio reads "Built" or "Not built"; New analysis and
+History at the foot), and below 1024px a sticky strip of chips with the active chip scrolled into
+view and the global bottom bar left in place. `Résumés` also reads selected on
+`/analysis/[id]/preview/[templateId]`: a preview is a résumé opened, not a place of its own.
 
-**The header and the tab bar exist only for a `ready` analysis.** So every tab, and the preview,
+**The header and the nav exist only for a `ready` analysis.** So every section, and the preview,
 redirects to `/analysis/[id]` while the run is anything else — otherwise the page renders with no
-score, no tabs and no way back. The counts are read before the tab is opened on purpose: a
+score, no nav and no way back. The counts are read before the section is opened on purpose: a
 surface that generated nothing is visible as empty from here rather than after a click (§11
-Reliability). Real links, so a tab is shareable and the back button behaves.
+Reliability). Real links, so a section is shareable and the back button behaves.
 
-**The journey (Oct 2026).** The sections are one ordered path — Résumés → Interview prep →
-Learning → Study plan → Roadmap → Rapid prep → Rounds — kept once in
+**The journey (Oct 2026, reordered Dec 2026).** The sections are one ordered path — Résumés →
+Portfolio → Interview prep → Rapid prep → Learning → Study plan → Roadmap → Rounds — kept once in
 `lib/domain/analysis-nav.ts` (order, labels, the count phrasing, path → section, prev/next) and read
 by every surface below, so they can't disagree about what comes next. Switched-off sections (F31)
-leave the path entirely.
+leave the path entirely, and a group left with no section loses its heading.
 
-- **Phone dock (≤860px).** Inside a finished analysis the bottom bar *is* the analysis: four section
-  slots plus More, the section you are on always in a slot (it takes the fourth when it is further
-  along). More carries the account row, then every section with its count, then the way back out (New analysis, Jobs,
-  History, Profile, Plans). The global bar is hidden while the dock is on the page and returns the
-  moment you leave.
-- **Desktop rail.** Once the tab cards scroll off the top, a rail of section chips slides in under the
-  sticky header; the role title on its left scrolls back to the match.
-- **Up next.** The foot of every section names the step ("Step 2 of 7"), a dot per section (each a
+- **Sidebar (≥1024px).** Sticky beside the content, scrolling on its own on a short screen.
+- **Chip strip (<1024px).** Sticky under the top bar; the global bottom bar stays, and inside an
+  analysis it highlights "New".
+- **Up next.** The foot of every section names the step ("Step 2 of 8"), a dot per section (each a
   link), and one card for the next section with its count and what it gets you; the last step offers
   a new analysis and History instead. Pitches carry no numbers (§5).
 
@@ -1471,7 +1469,7 @@ top-up webhook credits nothing twice; the balance shown equals `SUM(input+output
 ### F20 — The walkthrough
 
 Six steps, from the design's `TOUR` array: the token meter, the posting input, the score ring, the
-coverage buckets, the tab bar, the draft shelf. A spotlight cut out of a scrim, and a card beside it
+coverage buckets, the section nav, the draft shelf. A spotlight cut out of a scrim, and a card beside it
 carrying a step counter, a title, two sentences and `Skip tour · Back · Next`.
 
 **A step is only shown if its anchor is on the page.** Each one names a `data-tour` key that a real
