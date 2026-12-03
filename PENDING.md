@@ -106,7 +106,9 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] streak caps at the 56-day window (day 70 reads 56) — note in copy or widen the window — neji
 - [ ] `dropUnquoted` matches very short fragments ("led" in "ledger") — add a minimum quote length — neji
 - [ ] `currentRatings` tie on identical createdAt depends on input order — order by id in the query — neji
-- [ ] Task 2: schema + migration `20261203000000_interview_practice` (question_practice, practice_attempts, question checkpoints/follow-ups/red flag, cap_grades, `answer_grading` switch), RLS, 14 smoke cases
+- [x] ~~Task 2: schema + migration `20261203000000_interview_practice` (question_practice, practice_attempts, question checkpoints/follow-ups/red flag, cap_grades, `answer_grading` switch), RLS, 14 smoke cases~~ — 2026-12-03
+- [ ] If `prisma migrate dev` reports drift on the NOT NULL array columns (checkpoints, follow_ups, checkpoints_ticked), switch to CHECK `IS NOT NULL` — neji
+- [ ] Pre-existing N2 hole: `interview_questions.evidence_bullet_ids` and `coverage_items.evidence_bullet_ids` are nullable, so the evidence-or-gap CHECK passes on NULL — separate migration `SET NOT NULL` after confirming no NULL rows — neji
 - [ ] Task 3: `grades` quota (0/30/150), fair-use ceilings 7.47M/28.94M, `checkGradeAllowance`, PAY-6 sites, "Rapid prep sessions" relabel
 - [ ] Task 4: guardrails — `scanVerdict` (`no_verdict` guard) and `scriptsCandidateClaim`
 - [ ] Task 5: question writer @7 — checkpoints, follow-ups, red flag; persisted via `toQuestionRows`

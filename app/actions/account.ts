@@ -29,6 +29,7 @@ export async function deleteAccount(): Promise<Result<{ objectsDeleted: number }
     (await removePrefix(BUCKET_RESUMES, clerkUserId));
 
   await db.$transaction([
+    // F34: question_practice and practice_attempts cascade from analyses → interview_questions.
     // analyses cascade into requirements, coverage, drafts, tailored bullets,
     // questions, gaps and roadmaps (ON DELETE CASCADE). saved_jobs and
     // job_searches cascade from the user row below the same way token_grants

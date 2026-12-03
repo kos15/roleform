@@ -68,7 +68,10 @@ declare
     -- The sender reads the reminders over the Prisma connection, like F29's.
     'study_plans',
     'study_progress',
-    'study_reminders'
+    'study_reminders',
+    -- F34: interview practice — ratings, notes, typed answers and grades are the member's alone.
+    'question_practice',
+    'practice_attempts'
   ];
   key_column text;
 begin

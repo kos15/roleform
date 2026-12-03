@@ -359,6 +359,7 @@ model User {
   /// "who can search" is decided.
   capJobSearches Int @default(0) @map("cap_job_searches") // per cycle
   capPractice    Int @default(3) @map("cap_practice") // per cycle: deck builds + quiz rounds + challenges
+  capGrades      Int @default(0) @map("cap_grades") // per cycle: Grade me in interview practice (F34)
 
   /// When a paid plan lapses (F23). Null on Free — CHECKed by hand in the
   /// migration: (plan = 'free') = (plan_expires_at IS NULL). Extended, never
@@ -483,6 +484,7 @@ model WorkspaceSettings {
   capRoadmaps    Int @default(1) @map("cap_roadmaps")
   capJobSearches Int @default(0) @map("cap_job_searches")
   capPractice    Int @default(3) @map("cap_practice")
+  capGrades      Int @default(0) @map("cap_grades")
 
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -503,6 +505,8 @@ enum FeatureKey {
   /// The Jev checkers on tailoring and answers (agent design §6.5). Off = the
   /// deterministic guards alone, exactly as before the checkers existed.
   ai_checkers
+  /// F34: the graded-answer call in interview practice. Off hides Grade me only.
+  answer_grading
 
   @@map("feature_key")
 }
@@ -540,6 +544,7 @@ model PlanConfig {
   capRoadmaps    Int @map("cap_roadmaps")
   capJobSearches Int @map("cap_job_searches")
   capPractice    Int @default(3) @map("cap_practice")
+  capGrades      Int @default(0) @map("cap_grades")
 
   updatedBy String?  @map("updated_by")
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -817,6 +822,8 @@ model Analysis {
   portfolioSites     PortfolioSite[]
   interviewRounds    InterviewRound[]
   studyPlan          StudyPlan?
+  questionPractice   QuestionPractice[]
+  practiceAttempts   PracticeAttempt[]
 
   // F2: identical JD text reuses the prior analysis — no second charge.
   @@unique([clerkUserId, contentHash], map: "analyses_user_content_hash")
@@ -962,10 +969,17 @@ model InterviewQuestion {
   frame               String[]
   evidenceBulletIds   String[]     @default([]) @map("evidence_bullet_ids") @db.Uuid
   sourceRequirementId String?      @map("source_requirement_id") @db.Uuid
+  /// F34: three things a strong answer observably does. Empty on a question
+  /// written before F34 — CHECKed 0 or 3 by hand in the migration.
+  checkpoints         String[]     @default([])
+  followUps           String[]     @default([]) @map("follow_ups")
+  redFlag             String?      @map("red_flag")
 
-  analysis          Analysis        @relation(fields: [analysisId], references: [id], onDelete: Cascade)
-  sourceRequirement JdRequirement?  @relation(fields: [sourceRequirementId], references: [id], onDelete: SetNull)
+  analysis          Analysis          @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  sourceRequirement JdRequirement?    @relation(fields: [sourceRequirementId], references: [id], onDelete: SetNull)
   answer            QuestionAnswer?
+  practice          QuestionPractice?
+  practiceAttempts  PracticeAttempt[]
   /// Gaps whose material makes this question answerable (RLE §1).
   boundGaps         SkillGap[]
   learningSteps     LearningStep[]
@@ -978,6 +992,65 @@ model InterviewQuestion {
 
   @@index([analysisId], map: "interview_questions_analysis_idx")
   @@map("interview_questions")
+}
+
+/**
+ * ------------------------------------------------ interview practice (F34)
+ */
+
+/// A member's own rating of one rehearsal. Written only by `saveAttempt`; the
+/// grader never sets it (N3, N15 pattern).
+enum PracticeRating {
+  weak
+  shaky
+  nailed
+
+  @@map("practice_rating")
+}
+
+/// The member's star and notes on one question. One row per question.
+/// CHECK `question_practice_notes_len` (≤ 2000) is added by hand in the migration.
+model QuestionPractice {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clerkUserId String   @map("clerk_user_id")
+  analysisId  String   @map("analysis_id") @db.Uuid
+  questionId  String   @unique(map: "question_practice_question") @map("question_id") @db.Uuid
+  starred     Boolean  @default(false)
+  notes       String   @default("")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  analysis Analysis          @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  question InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId], map: "question_practice_analysis_idx")
+  @@map("question_practice")
+}
+
+/// One rehearsal, append-only: a rating, a graded answer, or both. The typed
+/// answer is kept only when graded (N7). Shape CHECKs are added by hand in the
+/// migration; there is deliberately none on `ai_run_id` (SET NULL must work).
+model PracticeAttempt {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clerkUserId       String          @map("clerk_user_id")
+  analysisId        String          @map("analysis_id") @db.Uuid
+  questionId        String          @map("question_id") @db.Uuid
+  rating            PracticeRating?
+  checkpointsTicked Boolean[]       @default([]) @map("checkpoints_ticked")
+  secondsUsed       Int?            @map("seconds_used")
+  answerText        String?         @map("answer_text")
+  grade             Json?
+  gradedAt          DateTime?       @map("graded_at") @db.Timestamptz
+  aiRunId           String?         @map("ai_run_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  analysis Analysis          @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  question InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  aiRun    AiRun?            @relation(fields: [aiRunId], references: [id], onDelete: SetNull)
+
+  @@index([questionId, createdAt], map: "practice_attempts_question_idx")
+  @@index([analysisId, createdAt], map: "practice_attempts_analysis_idx")
+  @@index([clerkUserId, gradedAt], map: "practice_attempts_user_graded_idx")
+  @@map("practice_attempts")
 }
 
 /**
@@ -1482,20 +1555,20 @@ model Export {
  */
 
 model AiRun {
-  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  clerkUserId   String   @map("clerk_user_id")
-  analysisId    String?  @map("analysis_id") @db.Uuid
-  purpose       String
-  model         String
-  promptVersion String   @map("prompt_version")
-  inputTokens   Int      @default(0) @map("input_tokens")
-  outputTokens  Int      @default(0) @map("output_tokens")
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clerkUserId       String   @map("clerk_user_id")
+  analysisId        String?  @map("analysis_id") @db.Uuid
+  purpose           String
+  model             String
+  promptVersion     String   @map("prompt_version")
+  inputTokens       Int      @default(0) @map("input_tokens")
+  outputTokens      Int      @default(0) @map("output_tokens")
   /// The part of input_tokens served from the provider's prompt cache (agent design §6.6).
-  cachedInputTokens Int  @default(0) @map("cached_input_tokens")
-  latencyMs     Int      @default(0) @map("latency_ms")
-  schemaValid   Boolean  @map("schema_valid")
-  retryCount    Int      @default(0) @map("retry_count")
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  cachedInputTokens Int      @default(0) @map("cached_input_tokens")
+  latencyMs         Int      @default(0) @map("latency_ms")
+  schemaValid       Boolean  @map("schema_valid")
+  retryCount        Int      @default(0) @map("retry_count")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   tailoredBullets  TailoredBullet[]
   questionAnswers  QuestionAnswer[]
@@ -1505,6 +1578,7 @@ model AiRun {
   codingChallenges CodingChallenge[]
   codeAttempts     CodeAttempt[]
   portfolioSites   PortfolioSite[]
+  practiceAttempts PracticeAttempt[]
 
   @@index([clerkUserId, createdAt], map: "ai_runs_user_created_idx")
   @@map("ai_runs")
