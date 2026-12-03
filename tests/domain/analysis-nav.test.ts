@@ -1,12 +1,11 @@
 /**
- * The analysis journey: one ordered list of sections that the tab cards, the
- * phone dock, the desktop rail and the "Up next" card all read.
+ * The analysis journey: one ordered list of sections that the sidebar,
+ * the chip strip and the "Up next" card all read.
  */
 import { describe, expect, it } from "vitest";
 import {
   ANALYSIS_GROUPS,
   ANALYSIS_SECTIONS,
-  dockSplit,
   groupedSections,
   journeyStep,
   sectionCountLabels,
@@ -17,7 +16,7 @@ import {
 const slugs = (s: { slug: string }[]) => s.map((x) => x.slug);
 
 describe("ANALYSIS_SECTIONS", () => {
-  it("runs in journey order: tailor, rehearse, learn, plan, track", () => {
+  it("runs in journey order: tailor, portfolio, rehearse, learn, plan, track", () => {
     expect(slugs([...ANALYSIS_SECTIONS])).toEqual([
       "resumes",
       "portfolio",
@@ -44,10 +43,9 @@ describe("ANALYSIS_SECTIONS", () => {
 
   it("names the groups", () => expect(ANALYSIS_GROUPS.map((g) => g.label)).toEqual(["Apply", "Prepare", "Close gaps", "Track"]));
 
-  it("gives every section a label, a short label that fits a dock slot, and a pitch", () => {
+  it("gives every section a label and a pitch", () => {
     for (const s of ANALYSIS_SECTIONS) {
       expect(s.label.length).toBeGreaterThan(0);
-      expect(s.short.length).toBeLessThanOrEqual(9);
       expect(s.pitch.length).toBeGreaterThan(0);
     }
   });
@@ -124,24 +122,6 @@ describe("journeyStep", () => {
   it("is null for a hidden or unknown section", () => {
     expect(journeyStep("roadmap", ["roadmap"])).toBeNull();
     expect(journeyStep(null, [])).toBeNull();
-  });
-});
-
-describe("dockSplit", () => {
-  const all = visibleSections([]);
-  it("puts the first four in the dock and the rest behind More", () => {
-    const { dock, more } = dockSplit(all, "prep");
-    expect(slugs(dock)).toEqual(["resumes", "portfolio", "prep", "rapid"]);
-    expect(slugs(more)).toEqual(["learning", "schedule", "roadmap", "rounds"]);
-  });
-  it("swaps the current section into the last slot so where you are is always visible", () => {
-    const { dock, more } = dockSplit(all, "rounds");
-    expect(slugs(dock)).toEqual(["resumes", "portfolio", "prep", "rounds"]);
-    expect(slugs(more)).toEqual(["rapid", "learning", "schedule", "roadmap"]);
-  });
-  it("leaves More empty when everything fits", () => {
-    const few = visibleSections(["schedule", "roadmap", "rapid", "portfolio"]);
-    expect(dockSplit(few, null).more).toEqual([]);
   });
 });
 

@@ -74,10 +74,10 @@ the struck list is the record. New work gets its line *before* its first failing
 - [x] ~~Phone: inside a finished analysis the bottom bar carries that analysis's sections (current one always in a slot) + a More sheet with the rest and the way back out~~ — 2026-10-30
 - [x] ~~Desktop: a sticky compact section rail once the tab cards scroll away~~ — 2026-10-30
 - [x] ~~"Up next" step card at the foot of every section (Step n of m, back / next)~~ — 2026-10-30
-- [ ] Dock sheet lacks the Admin row and Status / How it works / Contact the global sheet carries — neji
+- [x] ~~Dock sheet lacks the Admin row and Status / How it works / Contact the global sheet carries — neji~~ — 2026-12-03 (moot: dock removed, analysis-nav-sidebar Task 4)
 - [ ] Journey dots are 10px links — pad to a 24px hit area (WCAG 2.5.8) or make them non-interactive — neji
 - [ ] Sheets (dock and `MobileTabBar`) don't move/trap/restore focus despite `aria-modal` — share one fix — neji
-- [ ] Test the dock sheet's contents (Elsewhere, Jobs gating, More highlight) and `dockOffset`; split dock tests into `analysis-dock.test.tsx` — neji
+- [x] ~~Test the dock sheet's contents (Elsewhere, Jobs gating, More highlight) and `dockOffset`; split dock tests into `analysis-dock.test.tsx` — neji~~ — 2026-12-03 (moot: dock removed, analysis-nav-sidebar Task 4)
 - [ ] Rapid prep's "3 drills" label is hard-coded and now shows on Up next — phrase from the drill bank or drop the number — neji
 
 ## Analysis navigation sidebar — `docs/superpowers/plans/2026-12-03-analysis-nav-sidebar.md`
@@ -92,7 +92,9 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] section-nav tests: assert aria-current sits on the learning chip in the strip and in SectionNav, not just the count — neji
 - [ ] `<aside>` around the section nav is an unlabelled complementary landmark; consider a plain div — neji
 - [ ] `--nav-h` falls back to 0 before the header is measured; use a static fallback near the header height — neji
-- [ ] Task 4: layout swap — sidebar/chips in; tab cards, phone dock and desktop rail out; results header on Résumés only; global tab bar back inside analyses
+- [x] ~~Task 4: layout swap — sidebar/chips in; tab cards, phone dock and desktop rail out; results header on Résumés only; global tab bar back inside analyses~~ — 2026-12-03
+- [ ] Test that the Résumés zero-drafts branch still renders the results header — neji
+- [ ] layout.tsx `pt-[clamp(1.5rem,3vw,0rem)]` is just `pt-6 lg:pt-0` — simplify — neji
 - [ ] Task 5: specs F0/F4 and the tour's "tabs" step describe the sidebar
 
 ## Interview practice — Part B (plan to follow)
