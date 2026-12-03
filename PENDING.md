@@ -100,7 +100,12 @@ the struck list is the record. New work gets its line *before* its first failing
 
 ## F34 Interview practice + Grade me — `docs/superpowers/plans/2026-12-03-interview-practice.md`
 
-- [ ] Task 1: pure practice domain (`lib/domain/practice.ts`) — ratings, blister, weakest areas, 56-day heat map + streak, pool, quote filter, input schemas; `rankByOverlap` moves to `lib/domain/ordering.ts`
+- [x] ~~Task 1: pure practice domain (`lib/domain/practice.ts`) — ratings, blister, weakest areas, 56-day heat map + streak, pool, quote filter, input schemas; `rankByOverlap` moves to `lib/domain/ordering.ts`~~ — 2026-12-03
+- [ ] ordering.test "no usable query terms" doesn't exercise the early return — neji
+- [ ] practice.ts `dayKey` duplicates reminders.ts's private `dayKey` — export one — neji
+- [ ] streak caps at the 56-day window (day 70 reads 56) — note in copy or widen the window — neji
+- [ ] `dropUnquoted` matches very short fragments ("led" in "ledger") — add a minimum quote length — neji
+- [ ] `currentRatings` tie on identical createdAt depends on input order — order by id in the query — neji
 - [ ] Task 2: schema + migration `20261203000000_interview_practice` (question_practice, practice_attempts, question checkpoints/follow-ups/red flag, cap_grades, `answer_grading` switch), RLS, 14 smoke cases
 - [ ] Task 3: `grades` quota (0/30/150), fair-use ceilings 7.47M/28.94M, `checkGradeAllowance`, PAY-6 sites, "Rapid prep sessions" relabel
 - [ ] Task 4: guardrails — `scanVerdict` (`no_verdict` guard) and `scriptsCandidateClaim`
