@@ -680,6 +680,139 @@
   }
   .section-chip[aria-current="page"] .section-chip-count { color: var(--color-on-ink-muted); }
 
+  /* The analysis's section nav (analysis-nav-sidebar). One aside, two forms:
+     below 1024px a sticky strip of chips under the site header; from 1024px a
+     sticky left sidebar. --nav-h is the site header's height, published by
+     section-nav.tsx. Reads lib/domain/analysis-nav.ts. */
+  .section-nav {
+    position: sticky;
+    top: var(--nav-h, 0px);
+    z-index: 29;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-line);
+    /* Full bleed: cancels <main>'s side padding. */
+    margin-inline: calc(-1 * clamp(1.1rem, 6vw, 6rem));
+    padding: 10px clamp(1.1rem, 6vw, 6rem);
+  }
+  .section-sidebar { display: none; }
+  .section-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .section-strip::-webkit-scrollbar { display: none; }
+  .strip-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 180ms ease, border-color 180ms ease;
+  }
+  .strip-chip:hover { border-color: var(--color-text); }
+  .strip-chip-body { display: inline-flex; align-items: center; gap: 6px; }
+  .strip-chip-count { font-weight: 500; color: var(--color-text-muted); }
+  .strip-chip[aria-current="page"] {
+    background: var(--color-text);
+    border-color: var(--color-text);
+    color: var(--color-bg-raised);
+  }
+  .strip-chip[aria-current="page"] .strip-chip-count { color: var(--color-on-ink-muted); }
+
+  .section-sidebar-score { display: flex; align-items: center; gap: 14px; }
+  .section-sidebar-buckets { display: grid; gap: 4px; margin: 0; font-size: 0.8125rem; }
+  .section-sidebar-buckets > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .section-sidebar-buckets dt { display: flex; align-items: center; gap: 6px; color: var(--color-text-muted); }
+  .section-sidebar-buckets dd { margin: 0; font-weight: 800; color: var(--color-text); }
+  .bucket-dot {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--color-text);
+  }
+  .bucket-dot-partial { background: var(--color-accent-500); border-color: var(--color-accent-500); }
+  .bucket-dot-absent { background: var(--color-sage-500); border-color: var(--color-sage-500); }
+  .section-sidebar-caption { margin: 8px 0 0; }
+  .section-sidebar-title {
+    margin: 6px 0 18px;
+    overflow: hidden;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .section-sidebar-group { margin-bottom: 14px; }
+  .section-sidebar-group .eyebrow { margin: 0 0 6px 14px; }
+  .section-sidebar-group ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .sidebar-item:hover { background: var(--color-bg-raised); }
+  .sidebar-item-body { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
+  .sidebar-count { margin-left: auto; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
+  .sidebar-item[aria-current="page"] { background: var(--color-text); color: var(--color-bg-raised); }
+  .sidebar-item[aria-current="page"] .sidebar-count { color: var(--color-on-ink-muted); }
+  .section-sidebar-foot {
+    display: grid;
+    gap: 2px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-line);
+  }
+  .sidebar-foot-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 180ms ease;
+  }
+  .sidebar-foot-link:hover { background: var(--color-bg-raised); color: var(--color-text); }
+
+  @media (min-width: 1024px) {
+    .analysis-shell {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: clamp(2rem, 3vw, 3.5rem);
+      align-items: start;
+    }
+    .section-nav {
+      top: calc(var(--nav-h, 0px) + 1.5rem);
+      align-self: start;
+      max-height: calc(100vh - var(--nav-h, 0px) - 3rem);
+      overflow-y: auto;
+      margin-inline: 0;
+      padding: 0;
+      background: none;
+      border-bottom: 0;
+    }
+    .section-sidebar { display: block; }
+    .section-strip { display: none; }
+  }
+
   .sheet-row[aria-current="page"] { color: var(--color-accent-700); }
 
   .journey-dots {
@@ -716,6 +849,9 @@
   .journey-next[data-last="true"] { background: var(--color-sage-200); }
   @media (prefers-reduced-motion: reduce) {
     .section-rail,
+    .strip-chip,
+    .sidebar-item,
+    .sidebar-foot-link,
     .journey-dot,
     .journey-next { transition: none; }
     a.journey-next:hover { transform: none; }
@@ -1125,7 +1261,9 @@
   /* A tab that has been clicked but whose segment hasn't arrived. Fires from
      next/link's own pending state, so it is the real navigation, not a guess. */
   .seg > button[data-pending="true"],
-  .tab-bar button[data-pending="true"] { animation: breathe 1s ease-in-out infinite; }
+  .tab-bar button[data-pending="true"],
+  .sidebar-item-body[data-pending="true"],
+  .strip-chip-body[data-pending="true"] { animation: breathe 1s ease-in-out infinite; }
 
   /* F28 — the portfolio promotion. A soft marigold-to-pink glow behind a card:
      a blurred gradient layer, not a box-shadow, so elevation stays the DS's
@@ -1283,7 +1421,9 @@
     .skeleton,
     .btn[data-busy="true"],
     .seg > button[data-pending="true"],
-    .tab-bar button[data-pending="true"] {
+    .tab-bar button[data-pending="true"],
+    .sidebar-item-body[data-pending="true"],
+    .strip-chip-body[data-pending="true"] {
       animation: none;
     }
     .rise-in,

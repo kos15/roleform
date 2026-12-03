@@ -86,7 +86,12 @@ the struck list is the record. New work gets its line *before* its first failing
 - [x] ~~Task 2: `coverageBuckets` — one bucketing shared by the score, the results header and the sidebar~~ — 2026-12-03
 - [ ] Portfolio label reads "Not built" while a build is running and "Built" on every analysis (per-account site) — consider "Building…" — neji
 - [ ] portfolio/page.tsx doc comment says it is reached only from the Résumés promo card — fix in Task 5 — neji
-- [ ] Task 3: section sidebar (≥1024px) and sticky chip strip (<1024px) — `section-nav.tsx`
+- [x] ~~Task 3: section sidebar (≥1024px) and sticky chip strip (<1024px) — `section-nav.tsx`~~ — 2026-12-03
+- [ ] Focus ring clipped inside the sidebar (overflow-y) and chip strip (overflow-x) scroll containers — pad the container or inset the outline — neji
+- [ ] Score ring aria-label says "72 percent of requirements are evidenced" but the score is weighted with half credit; reword in section-nav.tsx and results-header.tsx (N4 honesty) — neji
+- [ ] section-nav tests: assert aria-current sits on the learning chip in the strip and in SectionNav, not just the count — neji
+- [ ] `<aside>` around the section nav is an unlabelled complementary landmark; consider a plain div — neji
+- [ ] `--nav-h` falls back to 0 before the header is measured; use a static fallback near the header height — neji
 - [ ] Task 4: layout swap — sidebar/chips in; tab cards, phone dock and desktop rail out; results header on Résumés only; global tab bar back inside analyses
 - [ ] Task 5: specs F0/F4 and the tour's "tabs" step describe the sidebar
 
