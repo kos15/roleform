@@ -15,6 +15,7 @@ import type { SectionSlug } from "@/lib/domain/analysis-nav";
 
 const labels: Record<SectionSlug, string> = {
   resumes: "11",
+  portfolio: "Not built",
   prep: "14",
   learning: "3 gaps",
   schedule: "Set a date",
@@ -42,7 +43,7 @@ describe("PhoneDock", () => {
   it("carries four sections and More, marking where you are", () => {
     const html = render("prep");
     has(html, 'class="tabbar analysis-dock"');
-    for (const s of ["/analysis/a1/resumes", "/analysis/a1/prep", "/analysis/a1/learning", "/analysis/a1/schedule"]) has(html, s);
+    for (const s of ["/analysis/a1/resumes", "/analysis/a1/portfolio", "/analysis/a1/prep", "/analysis/a1/rapid"]) has(html, s);
     lacks(html, "/analysis/a1/rounds");
     has(html, "More");
     assert.equal(count(html, 'aria-current="page"'), 1);
@@ -51,7 +52,7 @@ describe("PhoneDock", () => {
   it("gives the section you are on a slot even when it is far along", () => {
     const html = render("rounds");
     has(html, "/analysis/a1/rounds");
-    lacks(html, "/analysis/a1/schedule");
+    lacks(html, "/analysis/a1/rapid");
   });
 
   it("drops switched-off sections", () => {
@@ -68,7 +69,7 @@ describe("SectionRail", () => {
     has(html, "3 gaps");
     has(html, "Staff Engineer");
     lacks(html, "/analysis/a1/rapid");
-    assert.equal(count(html, 'href="/analysis/a1/'), 6);
+    assert.equal(count(html, 'href="/analysis/a1/'), 7);
   });
 });
 
@@ -78,15 +79,15 @@ describe("JourneyCard", () => {
 
   it("names the step and offers the next section with its count", () => {
     const html = render("resumes");
-    has(html, "Step 1 of 7");
-    has(html, 'href="/analysis/a1/prep"');
-    has(html, "Up next · 14");
-    has(html, "Interview prep");
+    has(html, "Step 1 of 8");
+    has(html, 'href="/analysis/a1/portfolio"');
+    has(html, "Up next · Not built");
+    has(html, "Portfolio");
     lacks(html, "Back to");
   });
 
   it("offers the way back from a middle step", () => {
-    has(render("learning"), "Back to Interview prep");
+    has(render("learning"), "Back to Rapid prep");
   });
 
   it("closes the path at the last step with a new analysis and History", () => {

@@ -4,8 +4,10 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  ANALYSIS_GROUPS,
   ANALYSIS_SECTIONS,
   dockSplit,
+  groupedSections,
   journeyStep,
   sectionCountLabels,
   sectionFromPath,
@@ -18,14 +20,29 @@ describe("ANALYSIS_SECTIONS", () => {
   it("runs in journey order: tailor, rehearse, learn, plan, track", () => {
     expect(slugs([...ANALYSIS_SECTIONS])).toEqual([
       "resumes",
+      "portfolio",
       "prep",
+      "rapid",
       "learning",
       "schedule",
       "roadmap",
-      "rapid",
       "rounds",
     ]);
   });
+
+  it("puts every section in a group, groups contiguous", () =>
+    expect(ANALYSIS_SECTIONS.map((s) => s.group)).toEqual([
+      "apply",
+      "apply",
+      "prepare",
+      "prepare",
+      "gaps",
+      "gaps",
+      "gaps",
+      "track",
+    ]));
+
+  it("names the groups", () => expect(ANALYSIS_GROUPS.map((g) => g.label)).toEqual(["Apply", "Prepare", "Close gaps", "Track"]));
 
   it("gives every section a label, a short label that fits a dock slot, and a pitch", () => {
     for (const s of ANALYSIS_SECTIONS) {
@@ -40,10 +57,25 @@ describe("ANALYSIS_SECTIONS", () => {
   });
 });
 
+describe("groupedSections", () => {
+  it("lists every group in order with its sections", () =>
+    expect(groupedSections([]).map((g) => [g.key, slugs(g.sections)])).toEqual([
+      ["apply", ["resumes", "portfolio"]],
+      ["prepare", ["prep", "rapid"]],
+      ["gaps", ["learning", "schedule", "roadmap"]],
+      ["track", ["rounds"]],
+    ]));
+  it("drops a group whose sections are all switched off (F31)", () =>
+    expect(groupedSections(["rounds"]).map((g) => g.key)).toEqual(["apply", "prepare", "gaps"]));
+  it("drops a single hidden section from its group", () =>
+    expect(slugs(groupedSections(["portfolio"])[0].sections)).toEqual(["resumes"]));
+});
+
 describe("visibleSections", () => {
   it("drops sections switched off site-wide (F31)", () => {
     expect(slugs(visibleSections(["roadmap", "rapid"]))).toEqual([
       "resumes",
+      "portfolio",
       "prep",
       "learning",
       "schedule",
@@ -64,8 +96,10 @@ describe("sectionFromPath", () => {
   it("treats a rapid sub-page as rapid", () => {
     expect(sectionFromPath(`/analysis/${id}/rapid/quiz`, id)).toBe("rapid");
   });
-  it("is null off the sections — the portfolio, the run screen, another analysis", () => {
-    expect(sectionFromPath(`/analysis/${id}/portfolio`, id)).toBeNull();
+  it("reads the portfolio as its own section", () => {
+    expect(sectionFromPath(`/analysis/${id}/portfolio`, id)).toBe("portfolio");
+  });
+  it("is null off the sections — the run screen, another analysis", () => {
     expect(sectionFromPath(`/analysis/${id}`, id)).toBeNull();
     expect(sectionFromPath(`/analysis/other/prep`, id)).toBeNull();
   });
@@ -74,9 +108,9 @@ describe("sectionFromPath", () => {
 describe("journeyStep", () => {
   it("numbers the step and names its neighbours", () => {
     const step = journeyStep("prep", []);
-    expect(step).toMatchObject({ index: 2, total: 7 });
-    expect(step?.prev?.slug).toBe("resumes");
-    expect(step?.next?.slug).toBe("learning");
+    expect(step).toMatchObject({ index: 3, total: 8 });
+    expect(step?.prev?.slug).toBe("portfolio");
+    expect(step?.next?.slug).toBe("rapid");
   });
   it("has no previous at the start and no next at the end", () => {
     expect(journeyStep("resumes", [])?.prev).toBeNull();
@@ -84,8 +118,8 @@ describe("journeyStep", () => {
   });
   it("skips hidden sections when counting and linking", () => {
     const step = journeyStep("learning", ["schedule", "roadmap"]);
-    expect(step).toMatchObject({ index: 3, total: 5 });
-    expect(step?.next?.slug).toBe("rapid");
+    expect(step).toMatchObject({ index: 5, total: 6 });
+    expect(step?.next?.slug).toBe("rounds");
   });
   it("is null for a hidden or unknown section", () => {
     expect(journeyStep("roadmap", ["roadmap"])).toBeNull();
@@ -97,16 +131,16 @@ describe("dockSplit", () => {
   const all = visibleSections([]);
   it("puts the first four in the dock and the rest behind More", () => {
     const { dock, more } = dockSplit(all, "prep");
-    expect(slugs(dock)).toEqual(["resumes", "prep", "learning", "schedule"]);
-    expect(slugs(more)).toEqual(["roadmap", "rapid", "rounds"]);
+    expect(slugs(dock)).toEqual(["resumes", "portfolio", "prep", "rapid"]);
+    expect(slugs(more)).toEqual(["learning", "schedule", "roadmap", "rounds"]);
   });
   it("swaps the current section into the last slot so where you are is always visible", () => {
     const { dock, more } = dockSplit(all, "rounds");
-    expect(slugs(dock)).toEqual(["resumes", "prep", "learning", "rounds"]);
-    expect(slugs(more)).toEqual(["schedule", "roadmap", "rapid"]);
+    expect(slugs(dock)).toEqual(["resumes", "portfolio", "prep", "rounds"]);
+    expect(slugs(more)).toEqual(["rapid", "learning", "schedule", "roadmap"]);
   });
   it("leaves More empty when everything fits", () => {
-    const few = visibleSections(["schedule", "roadmap", "rapid"]);
+    const few = visibleSections(["schedule", "roadmap", "rapid", "portfolio"]);
     expect(dockSplit(few, null).more).toEqual([]);
   });
 });
@@ -120,10 +154,12 @@ describe("sectionCountLabels", () => {
     drills: 0,
     nextRound: null,
     study: "Set a date",
+    portfolioBuilt: false,
   };
   it("phrases each section's count", () => {
     expect(sectionCountLabels(counts, false)).toEqual({
       resumes: "11",
+      portfolio: "Not built",
       prep: "0",
       learning: "1 gap",
       schedule: "Set a date",
@@ -132,6 +168,8 @@ describe("sectionCountLabels", () => {
       rounds: "Add one",
     });
   });
+  it("says Built once the portfolio exists", () =>
+    expect(sectionCountLabels({ ...counts, portfolioBuilt: true }, false).portfolio).toBe("Built"));
   it("says Preparing… rather than a zero while the stage still writes", () => {
     const labels = sectionCountLabels({ ...counts, gaps: 0 }, true);
     expect(labels.prep).toBe("Preparing…");

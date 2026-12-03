@@ -53,6 +53,7 @@ export default async function AnalysisLayout({
   ]);
   // F31: a switched-off surface loses its tab as well as its page.
   const hidden = [
+    !features.portfolio && "portfolio",
     !features.study && "schedule",
     !features.roadmap && "roadmap",
     !features.rapid && "rapid",

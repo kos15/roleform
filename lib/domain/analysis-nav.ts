@@ -13,11 +13,14 @@
  * rows by `sectionCountLabels`, never written into copy.
  */
 
-export type SectionSlug = "resumes" | "prep" | "learning" | "schedule" | "roadmap" | "rapid" | "rounds";
+export type SectionSlug = "resumes" | "portfolio" | "prep" | "rapid" | "learning" | "schedule" | "roadmap" | "rounds";
+
+export type SectionGroup = "apply" | "prepare" | "gaps" | "track";
 
 export interface SectionDef {
   slug: SectionSlug;
-  /** The tab card's name. */
+  group: SectionGroup;
+  /** The section's name. */
   label: string;
   /** A phone dock slot — five across a 360px screen, so nine characters at most. */
   short: string;
@@ -25,14 +28,22 @@ export interface SectionDef {
   pitch: string;
 }
 
+export const ANALYSIS_GROUPS: readonly { key: SectionGroup; label: string }[] = [
+  { key: "apply", label: "Apply" },
+  { key: "prepare", label: "Prepare" },
+  { key: "gaps", label: "Close gaps" },
+  { key: "track", label: "Track" },
+];
+
 export const ANALYSIS_SECTIONS: readonly SectionDef[] = [
-  { slug: "resumes", label: "Résumés", short: "Résumés", pitch: "Drafts retargeted at this posting from your own bullets — nothing invented." },
-  { slug: "prep", label: "Interview prep", short: "Prep", pitch: "The questions this posting invites, each with an answer framework and the bullets to pull from." },
-  { slug: "learning", label: "Learning", short: "Learning", pitch: "What the posting asks that your profile can't evidence yet, and vetted courses that close it." },
-  { slug: "schedule", label: "Study plan", short: "Study", pitch: "Fit the learning into the days you have before the interview." },
-  { slug: "roadmap", label: "Roadmap", short: "Roadmap", pitch: "Questions and courses compiled into one checklist you tick through." },
-  { slug: "rapid", label: "Rapid prep", short: "Rapid", pitch: "Revision cards, a quick quiz and coding drills for the night before." },
-  { slug: "rounds", label: "Rounds", short: "Rounds", pitch: "Log each interview round and get a reminder before it starts." },
+  { slug: "resumes", group: "apply", label: "Résumés", short: "Résumés", pitch: "Drafts retargeted at this posting from your own bullets — nothing invented." },
+  { slug: "portfolio", group: "apply", label: "Portfolio", short: "Portfolio", pitch: "The same evidence as a one-page website — copy a free prompt, or build it here once." },
+  { slug: "prep", group: "prepare", label: "Interview prep", short: "Prep", pitch: "The questions this posting invites, each with an answer framework and the bullets to pull from." },
+  { slug: "rapid", group: "prepare", label: "Rapid prep", short: "Rapid", pitch: "Revision cards, a quick quiz and coding drills for the night before." },
+  { slug: "learning", group: "gaps", label: "Learning", short: "Learning", pitch: "What the posting asks that your profile can't evidence yet, and vetted courses that close it." },
+  { slug: "schedule", group: "gaps", label: "Study plan", short: "Study", pitch: "Fit the learning into the days you have before the interview." },
+  { slug: "roadmap", group: "gaps", label: "Roadmap", short: "Roadmap", pitch: "Questions and courses compiled into one checklist you tick through." },
+  { slug: "rounds", group: "track", label: "Rounds", short: "Rounds", pitch: "Log each interview round and get a reminder before it starts." },
 ];
 
 /** F31: a switched-off surface leaves the journey entirely. */
@@ -40,10 +51,20 @@ export function visibleSections(hidden: readonly string[]): SectionDef[] {
   return ANALYSIS_SECTIONS.filter((s) => !hidden.includes(s.slug));
 }
 
+/** The sections in their groups, in order; a group with nothing visible is dropped (F31). */
+export function groupedSections(
+  hidden: readonly string[],
+): { key: SectionGroup; label: string; sections: SectionDef[] }[] {
+  const visible = visibleSections(hidden);
+  return ANALYSIS_GROUPS.map((g) => ({ ...g, sections: visible.filter((s) => s.group === g.key) })).filter(
+    (g) => g.sections.length > 0,
+  );
+}
+
 /**
  * Which section a path is in. A preview is a résumé opened, and a rapid
- * sub-page is still rapid prep; anything else under the analysis (the
- * portfolio, the run screen) is not a step on the path.
+ * sub-page is still rapid prep; anything else under the analysis (the run
+ * screen) is not a step on the path.
  */
 export function sectionFromPath(pathname: string, analysisId: string): SectionSlug | null {
   const base = `/analysis/${analysisId}/`;
@@ -103,6 +124,8 @@ export interface SectionCounts {
   nextRound: string | null;
   /** F30: "6 sessions", "2h short" or "Set a date" — already phrased. */
   study: string;
+  /** F28: this account's portfolio build has finished. */
+  portfolioBuilt: boolean;
 }
 
 /**
@@ -114,6 +137,7 @@ export function sectionCountLabels(counts: SectionCounts, generating: boolean): 
   const PENDING = "Preparing…";
   return {
     resumes: String(counts.resumes),
+    portfolio: counts.portfolioBuilt ? "Built" : "Not built",
     prep: generating && counts.questions === 0 ? PENDING : String(counts.questions),
     learning: generating && counts.gaps === 0 ? PENDING : `${counts.gaps} gap${counts.gaps === 1 ? "" : "s"}`,
     schedule: counts.study,

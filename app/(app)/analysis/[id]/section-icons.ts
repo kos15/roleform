@@ -3,6 +3,7 @@ import {
   CalendarDays,
   FileText,
   GraduationCap,
+  Globe,
   ListChecks,
   MessageSquareText,
   Zap,
@@ -13,6 +14,7 @@ import type { SectionSlug } from "@/lib/domain/analysis-nav";
 /** One icon per section, shared by the tab cards, the dock and the rail. */
 export const SECTION_ICONS: Record<SectionSlug, LucideIcon> = {
   resumes: FileText,
+  portfolio: Globe,
   prep: MessageSquareText,
   learning: GraduationCap,
   schedule: CalendarDays,
