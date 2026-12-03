@@ -61,13 +61,18 @@ export function applyInputGuards(text: string, guards: GuardId[]): GuardedInput 
   return { text: out, flags };
 }
 
-/** Every string a model wrote, joined, so prose checks see the whole output. */
-function proseOf(value: unknown): string {
+/**
+ * Every string a model wrote, joined, so prose checks see the whole output.
+ * `skip` names object keys whose subtree is left out.
+ */
+function proseOf(value: unknown, skip: readonly string[] = []): string {
   const parts: string[] = [];
   const walk = (v: unknown) => {
     if (typeof v === "string") parts.push(v);
     else if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    else if (v && typeof v === "object") {
+      for (const [k, child] of Object.entries(v)) if (!skip.includes(k)) walk(child);
+    }
   };
   walk(value);
   return parts.join("\n");
@@ -76,8 +81,15 @@ function proseOf(value: unknown): string {
 /**
  * Output guards. Returns the correction to send back to the model, or null.
  * The correction names the rule, never the offending text.
+ * `quotedFields` are keys that hold the member's own words quoted back; the
+ * verdict scan skips them, because a quote of "no hire" is the member's text,
+ * not the model's judgement. The other guards still read everything.
  */
-export function outputGuardProblem(value: unknown, guards: GuardId[]): string | null {
+export function outputGuardProblem(
+  value: unknown,
+  guards: GuardId[],
+  opts: { quotedFields?: readonly string[] } = {},
+): string | null {
   if (guards.includes("no_urls") && findUrls(value).length > 0) {
     return "Remove every link you wrote. Never write a URL — every real link in this product comes from the curated catalog or a provider's own field.";
   }
@@ -88,7 +100,7 @@ export function outputGuardProblem(value: unknown, guards: GuardId[]): string | 
       return `Rewrite without ${tone.violations.join(", ")} language: never state odds, never compare the member to other candidates${scope === "full" ? ", never call a gap a weakness or deficiency" : ""}.`;
     }
   }
-  if (guards.includes("no_verdict") && !scanVerdict(proseOf(value)).ok) {
+  if (guards.includes("no_verdict") && !scanVerdict(proseOf(value, opts.quotedFields)).ok) {
     return "Remove every score, rating out of N, pass/fail, hire/no-hire and readiness verdict. Say what the answer did and did not do, in words.";
   }
   return null;

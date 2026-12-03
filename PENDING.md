@@ -120,7 +120,13 @@ the struck list is the record. New work gets its line *before* its first failing
 - [ ] scanVerdict slash form flags counts ("1/10 of traffic") — revisit if the eval shows retries — neji
 - [x] ~~Task 5: question writer @7 — checkpoints, follow-ups, red flag; persisted via `toQuestionRows`~~ — 2026-12-03
 - [ ] interview-questions schema test: write the 9-char follow-up as a plain literal — neji
-- [ ] Task 6: `answer_grade` agent, schema, prompt @1, service, Jev checker, eval fixtures
+- [x] ~~Task 6: `answer_grade` agent, schema, prompt @1, service, Jev checker, eval fixtures~~ — 2026-12-03
+- [ ] quotedFields skips by key name at any depth (guards.ts proseOf) — key on paths (factCorrections.*.claim) so a future nested coaching `claim` can't escape no_verdict — neji
+- [ ] tone_prep still reads quoted fields — a member's own words quoted back cost the grader a corrective retry — neji
+- [ ] scanVerdict `score` flags ordinary technical prose ("Name the 10/10 rule for timeouts.") — neji
+- [ ] grader `hits` and `checkpoints[].reading` aren't sent to the Jev checker — consider adding hits in answer-grade@2 — neji
+- [ ] answer-grader eval set has 14 cases (plan said 12; grade-13/14 are bare-verdict bait) — update gate wording — neji
+- [ ] dropUnquoted restores a member's own literal ‹ › as < > in a kept quote (display only) — neji
 - [ ] Task 7: practice queries + actions (`saveAttempt`, `setQuestionPractice`, `gradeAttempt`)
 - [ ] Task 8: Practice overview — blister pack, weakest areas, 8-week heat map + streak
 - [ ] Task 9: Grill — timer, reveal, self-ticks, rating, Grade me, notes + star; Questions | Practice switch

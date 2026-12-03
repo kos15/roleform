@@ -10,6 +10,12 @@ describe("verdict and candidate-claim guards", () => {
     expect(scanVerdict(t)).toEqual({ ok: true, violations: [] }));
   it.each([["You're interview-ready.","readiness"],["Lean no hire.","hire"],["hire/no hire","hire"]])("scanVerdict also flags %s", (t, v) =>
     expect(scanVerdict(t)).toEqual({ ok: false, violations: [v] }));
+  it.each([["Hire.","hire"],["Verdict: hire.","hire"],["Good start.\nNo hire\nTry again.","hire"],["I'd fail it.","pass"],["I would pass this.","pass"]])("scanVerdict flags the bare verdict %j", (t, v) =>
+    expect(scanVerdict(t)).toEqual({ ok: false, violations: [v] }));
+  it("a bare 'hire' inside a sentence about hiring is not a verdict", () =>
+    expect(scanVerdict("Hire a second engineer.\nThe new hire shadows you.")).toEqual({ ok: true, violations: [] }));
+  it.each(["I'd fail this test first to see it go red","Say: I would pass this through context instead of prop drilling.","Open with: I'd pass it as a prop and memoise the child.","Explain why I would fail that request fast with a 429."])("allows first-person coaching: %s", (t) =>
+    expect(scanVerdict(t)).toEqual({ ok: true, violations: [] }));
   it.each(["Say you'd fail over to the secondary region.","You'll pass the token in the Authorization header.","Mention the readiness probe and the liveness probe.",
     "Production readiness review comes before launch.","Explain how you decided whom to hire.","Talk about onboarding a new hire.","3 out of 10 replicas fail during the drill."])("allows ordinary coaching: %s", (t) =>
     expect(scanVerdict(t)).toEqual({ ok: true, violations: [] }));

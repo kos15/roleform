@@ -6,6 +6,7 @@ import { bulletTailor } from "./bullet-tailor";
 import { summaryTailor } from "./summary-tailor";
 import { questionWriter } from "./question-writer";
 import { answerWriter } from "./answer-writer";
+import { answerGrader } from "./answer-grader";
 import { learningPlanner } from "./learning-planner";
 import { revisionWriter } from "./revision-writer";
 import { quizWriter } from "./quiz-writer";
@@ -24,6 +25,7 @@ export const AGENTS = {
   [summaryTailor.name]: summaryTailor,
   [questionWriter.name]: questionWriter,
   [answerWriter.name]: answerWriter,
+  [answerGrader.name]: answerGrader,
   [learningPlanner.name]: learningPlanner,
   [revisionWriter.name]: revisionWriter,
   [quizWriter.name]: quizWriter,

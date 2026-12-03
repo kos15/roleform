@@ -277,8 +277,8 @@ export function scanTone(
  */
 const VERDICTS: Array<{ name: string; test: RegExp }> = [
   { name: "score", test: /\b\d{1,3}\s*\/\s*(?:10|100)\b|\b\d{1,3}\s+out\s+of\s+(?:10|100)\b(?!\s+[a-z])/i },
-  { name: "hire", test: /\b(?:strong|lean|clear|definite)\s+(?:no[\s-]?)?hire\b|\bno[\s-]?hire\b|\bhire\s*\/\s*no[\s-]?hire\b|\bwould\s+hire\s+(?:you|this candidate)\b/i },
-  { name: "pass", test: /\byou(?:'d|’d| would| will|'ll|’ll)\s+(?:likely\s+|probably\s+|easily\s+)?(?:pass|fail)\b(?=\s*(?:[.,;!?]|$|\s+(?:this|the|that|your)\s+(?:round|interview|screen|loop)\b))/i },
+  { name: "hire", test: /\b(?:strong|lean|clear|definite)\s+(?:no[\s-]?)?hire\b|\bno[\s-]?hire\b|\bhire\s*\/\s*no[\s-]?hire\b|\bwould\s+hire\s+(?:you|this candidate)\b|\bverdict\s*:\s*(?:no[\s-]?)?hire\b|^\s*(?:no[\s-]?)?hire\s*[.!]?\s*$/im },
+  { name: "pass", test: /\byou(?:'d|’d| would| will|'ll|’ll)\s+(?:likely\s+|probably\s+|easily\s+)?(?:pass|fail)\b(?=\s*(?:[.,;!?]|$|\s+(?:this|the|that|your)\s+(?:round|interview|screen|loop)\b))|\bI(?:'d|’d| would)\s+(?:pass|fail)\s+(?:it|this|that)\b(?=\s*(?:[.,;!?]|$))/im },
   { name: "readiness", test: /\bready for (?:the|this|your|an?) (?:interview|round)\b|\b\d{1,3}\s?%\s*(?:ready|readiness|prepared)\b|\binterview[\s-]ready\b/i },
 ];
 

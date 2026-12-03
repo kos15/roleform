@@ -85,6 +85,12 @@ it("drops a quote the answer does not contain — never repairs it", () => {
   expect(out.factCorrections.map((c) => c.claim)).toEqual(["Kafka guarantees exactly-once delivery by default"]);
   expect(out.unbackedClaims).toEqual(["I led a team of twelve"]); expect(out.tip).toBe("t");
 });
+it("quotes of neutralised brackets match the answer and come back with the member's own characters", () => {
+  const answer = "I'd use List<String> and x => x + 1 because a < b always holds here.";
+  const out = dropUnquoted({ factCorrections: [{ claim: "a ‹ b always holds", correction: "c" }], unbackedClaims: ["I'd use List‹String› and x =› x + 1"] }, answer);
+  expect(out.factCorrections.map((c) => c.claim)).toEqual(["a < b always holds"]);
+  expect(out.unbackedClaims).toEqual(["I'd use List<String> and x => x + 1"]);
+});
 it("checkpointsMet and the clock", () => {
   expect(checkpointsMet({ checkpoints: [{ met: true }, { met: false }, { met: true }] })).toBe(2);
   expect([0, 65, 600, -3].map(formatClock)).toEqual(["0:00","1:05","10:00","0:00"]);

@@ -201,6 +201,8 @@ function foldQuotes(s: string): string {
     .toLowerCase()
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
+    .replace(/‹/g, "<")
+    .replace(/›/g, ">")
     .replace(/\s+/g, " ");
 }
 
@@ -217,10 +219,12 @@ export function dropUnquoted<
     const q = normaliseQuote(quote);
     return q.length > 0 && haystack.includes(q);
   };
+  // The grader reads the answer with < > shown as ‹ ›; a surviving quote goes back to the member's own characters.
+  const restore = (q: string) => q.replace(/‹/g, "<").replace(/›/g, ">");
   return {
     ...grade,
-    factCorrections: grade.factCorrections.filter((c) => present(c.claim)),
-    unbackedClaims: grade.unbackedClaims.filter(present),
+    factCorrections: grade.factCorrections.filter((c) => present(c.claim)).map((c) => ({ ...c, claim: restore(c.claim) })),
+    unbackedClaims: grade.unbackedClaims.filter(present).map(restore),
   };
 }
 

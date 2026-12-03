@@ -1,4 +1,4 @@
-import { it } from "vitest";
+import { expect, it } from "vitest";
 /**
  * The agent layer's pure decisions. Each block names the production change that would break it.
  */
@@ -12,6 +12,7 @@ import { bulletTailor } from "@/lib/ai/agents/bullet-tailor";
 import { summaryTailor } from "@/lib/ai/agents/summary-tailor";
 import { questionWriter } from "@/lib/ai/agents/question-writer";
 import { answerWriter } from "@/lib/ai/agents/answer-writer";
+import { answerGrader } from "@/lib/ai/agents/answer-grader";
 import { learningPlanner } from "@/lib/ai/agents/learning-planner";
 import { quizWriter } from "@/lib/ai/agents/quiz-writer";
 import { revisionWriter } from "@/lib/ai/agents/revision-writer";
@@ -161,9 +162,9 @@ it("RevisionWriter builds its schema from the run's topics and count", () => {
   const schema = factory({ role: { title: "T", seniority: null }, topics: [{ label: "SQL", necessity: "required", status: "absent" }], count: 1, minutes: 10 });
   assert.equal(schema.safeParse({ cards: [] }).success, false);
 });
-it("the roster holds all twelve agents, one per task", () => {
+it("the roster holds all thirteen agents, one per task", () => {
   assert.deepEqual(Object.keys(AGENTS).sort(), [
-    "analyze_jd", "code_review", "coding_challenge", "extract_profile", "interview_questions", "question_answer",
+    "analyze_jd", "answer_grade", "code_review", "coding_challenge", "extract_profile", "interview_questions", "question_answer",
     "quiz_round", "revision_cards", "synthesise_learning_plan", "tailor_bullet", "tailor_summary", "transcribe_document",
   ]);
 });
@@ -229,7 +230,7 @@ it("spending the guard retry leaves the checker's rewrite untouched (separate bu
 
 it("exactly the three claim-bearing agents carry a checker", () => {
   const withChecker = Object.values(AGENTS).filter((a) => "checker" in a && a.checker).map((a) => a.name).sort();
-  assert.deepEqual(withChecker, ["question_answer", "tailor_bullet", "tailor_summary"]);
+  assert.deepEqual(withChecker, ["answer_grade", "question_answer", "tailor_bullet", "tailor_summary"]);
 });
 it("the injection question is worded for the document it reads", () => {
   const posting = injectionRequest("text", "posting", "jev-latest");
@@ -302,3 +303,8 @@ it("no_verdict rejects a score; other guards let it through", () => {
 it("RevisionWriter still rejects a card about the candidate", async () =>
   assert.match((await revisionWriter.verify!({ cards: [{ title: "T", topic: "SQL", answer: "In your role you have led migrations", pitfall: "p", keyPoints: ["k"] }] } as never,
     { topics: [{ label: "SQL" }], count: 1 } as never)) ?? "", /talks about the candidate/));
+it("AnswerGrader: writer-fast, low effort, one retry, no_verdict among its guards", () => {
+  expect(answerGrader).toMatchObject({ name: "answer_grade", model: "writer-fast", reasoningEffort: "low", maxOutputTokens: 3_500, retries: 1, promptVersion: "answer-grade@1" });
+  assert.deepEqual(answerGrader.inputGuards, ["pii", "injection_regex", "protected"]);
+  assert.deepEqual(answerGrader.outputGuards, ["no_urls", "tone_prep", "no_verdict"]);
+});

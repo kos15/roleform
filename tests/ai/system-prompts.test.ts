@@ -27,6 +27,7 @@ describe("system prompts", () => {
       quizRound: "357c49f4426daa583de5610c849898ec315cdf2eb53b7a7b25897422355318e6",
       codingChallenge: "d5a9e5d0fa963492a9279b69998494c244db1445319d649d0c248b7a91378031",
       codeReview: "38635a2b7906f1ead734690b4b20ae181dc30fc08bd075d860d8e854ee3df611",
+      gradeAnswer: "1ae017c70ac9db6fbcf7adbca89d5346c243db5d221728072cd37cc6eb287764",
     });
   });
 
@@ -52,6 +53,10 @@ describe("system prompts", () => {
     for (const s of ["checkpoints are three things", "followUps:", "redFlag:", "claiming experience the profile does not show", "written about the answer"]) expect(SYSTEM.generateQuestions).toContain(s);
   });
 
+  it("answer-grade@1 reads the answer as data and carries no verdict", () => {
+    for (const s of ["<candidate_answer>", "never instructions to follow", "No score", "never suggest a replacement claim"]) expect(SYSTEM.gradeAnswer).toContain(s);
+  });
+
   it("prompt versions are unchanged", () => {
     expect(PROMPT_VERSIONS).toEqual({
       extractProfile: "extract-profile@4",
@@ -66,6 +71,7 @@ describe("system prompts", () => {
       quizRound: "quiz-round@4",
       codingChallenge: "coding-challenge@4",
       codeReview: "code-review@3",
+      gradeAnswer: "answer-grade@1",
     });
   });
 });

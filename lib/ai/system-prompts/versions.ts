@@ -15,4 +15,5 @@ export const PROMPT_VERSIONS = {
   quizRound: "quiz-round@4",
   codingChallenge: "coding-challenge@4",
   codeReview: "code-review@3",
+  gradeAnswer: "answer-grade@1",
 } as const;
