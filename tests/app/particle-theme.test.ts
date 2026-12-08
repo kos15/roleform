@@ -65,4 +65,16 @@ describe("particle theme", () => {
     expect(claude).toContain("## 9. Design system — `particle`");
     expect(claude).not.toContain("Design system — `marigold`");
   });
+  it("opens a context rail as a third column only at 1440px and wider", () => {
+    const at = css.indexOf("@media (min-width: 1440px)");
+    expect(at).toBeGreaterThan(-1);
+    const wide = css.slice(at, css.indexOf(".context-rail-end", at));
+    expect(wide).toMatch(/grid-template-columns:\s*256px minmax\(0, 1fr\) 288px/);
+    expect(wide).toContain(".context-rail { display: flex;");
+    // The rail must not squeeze the section: the shell widens past the 1320px
+    // page cap, up to 1560px, instead of carving the rail out of it.
+    expect(wide).toContain("margin-inline: calc(50% - min(780px, 50vw - 40px));");
+    // Below 1440 the rail takes no space at all: pages look as they did.
+    expect(css).toMatch(/\.context-rail \{[^}]*display: none;/);
+  });
 });
