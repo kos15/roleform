@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { guardedSession, RUN_DEADLINE_MS, type WorkerLike } from "@/lib/drill/db-guard";
+import { guardedSession, OPEN_DEADLINE_MS, RUN_DEADLINE_MS, type WorkerLike } from "@/lib/drill/db-guard";
 import type { DbProblem } from "@/lib/drill/db-bank";
 
 /**
@@ -17,6 +17,7 @@ type Msg = { id: number; op: "open" | "run" | "check"; problem?: DbProblem; src?
 class FakeWorker implements WorkerLike {
   static spawned: FakeWorker[] = [];
   onmessage: ((e: { data: unknown }) => void) | null = null;
+  onerror: ((e: unknown) => void) | null = null;
   received: Msg[] = [];
   terminated = false;
   constructor(private reply: (m: Msg) => unknown | "hang") {
@@ -98,5 +99,60 @@ describe("guardedSession", () => {
     const s = await guardedSession(PROBLEM, () => new FakeWorker(answer()));
     await s.close();
     expect(FakeWorker.spawned[0].terminated).toBe(true);
+  });
+
+  it("close during a slow run spawns nothing afterwards — no orphan worker (neji)", async () => {
+    const s = await guardedSession(PROBLEM, () => new FakeWorker(answer("loop")));
+    void s.run("loop");
+    await s.close();
+    await vi.advanceTimersByTimeAsync(3 * RUN_DEADLINE_MS);
+    expect(FakeWorker.spawned).toHaveLength(1);
+  });
+
+  it("a worker that never answers 'open' fails within the open deadline instead of hanging (neji)", async () => {
+    const opening = guardedSession(PROBLEM, () => new FakeWorker(() => "hang"));
+    const settled = opening.then(() => "opened", () => "failed");
+    await vi.advanceTimersByTimeAsync(OPEN_DEADLINE_MS + 1);
+    expect(await settled).toBe("failed");
+  });
+
+  it("a worker that crashes mid-run reports a failed run, not a hang (neji)", async () => {
+    const s = await guardedSession(PROBLEM, () => new FakeWorker(answer("loop")));
+    const pending = s.run("loop");
+    await vi.advanceTimersByTimeAsync(0); // the run reaches the worker
+    FakeWorker.spawned[0].onerror?.(new Event("error"));
+    const r = await pending;
+    expect(r.ok).toBe(false);
+  });
+
+  it("if the reopen after a stop fails, the next run tries a fresh worker once more (neji)", async () => {
+    let n = 0;
+    const s = await guardedSession(PROBLEM, () => {
+      n++;
+      if (n === 2) {
+        const w = new FakeWorker(() => "hang");
+        w.postMessage = (m: Msg) => {
+          w.received.push(m);
+          queueMicrotask(() => w.onmessage?.({ data: { id: m.id, ok: false, error: "wasm 404" } }));
+        };
+        return w;
+      }
+      return new FakeWorker(answer("loop"));
+    });
+    const pending = s.run("loop");
+    await vi.advanceTimersByTimeAsync(RUN_DEADLINE_MS + 1);
+    await pending;
+    await expect(s.run("select 1")).resolves.toEqual(OK);
+    expect(FakeWorker.spawned).toHaveLength(3);
+  });
+
+  it("a late reply from a terminated worker is ignored", async () => {
+    const s = await guardedSession(PROBLEM, () => new FakeWorker(answer("loop")));
+    const pending = s.run("loop");
+    await vi.advanceTimersByTimeAsync(RUN_DEADLINE_MS + 1);
+    await pending;
+    const old = FakeWorker.spawned[0];
+    old.onmessage?.({ data: { id: old.received[1].id, ok: true, value: OK } });
+    await expect(s.run("select 1")).resolves.toEqual(OK);
   });
 });

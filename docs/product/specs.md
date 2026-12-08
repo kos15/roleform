@@ -1984,7 +1984,10 @@ The engines run in a Web Worker (`lib/drill/db-worker.ts`) behind a per-run dead
 (`lib/drill/db-guard.ts`: 5 s a run, 10 s a check, which runs the reference too). PGlite is
 single-threaded wasm, so PostgreSQL's `statement_timeout` never fires; a runaway query — a
 recursive CTE with no end condition — is stopped by terminating the worker, a fresh one reopens the
-drill, and the member reads "Stopped after 5 seconds …" instead of a frozen tab.
+drill, and the member reads "Stopped after 5 seconds …" (10 for a check) instead of a frozen tab.
+Nothing in the guard can hang either: opening has a 30 s deadline (the wasm download), a worker that
+crashes or fails to load fails its pending calls, a failed reopen is retried once on the next run,
+and closing a drill disarms every timer so no orphan worker is spawned.
 Every SQL run sits in a transaction that is always rolled back (transaction control, including the
 END / ABORT synonyms, is refused with a reason, and a savepoint guard rebuilds the engine if a run
 escapes anyway), every Mongo run gets a fresh copy, so a DELETE never leaks into the next run. The

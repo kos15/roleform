@@ -9,21 +9,28 @@ import type { DbSession } from "@/lib/drill/db-runner";
  * never fires: a recursive CTE without an end condition — a realistic mistake
  * on the reporting-line drill — would spin forever and freeze the tab. So the
  * engine lives in a Web Worker (`db-worker.ts`) and this proxy, on the main
- * thread, gives every run a deadline. When one is missed the worker is
+ * thread, gives every call a deadline. When a run misses one the worker is
  * terminated (the only way to stop wasm mid-loop), a fresh worker reopens the
  * same drill, and the member gets the reason in words.
+ *
+ * Nothing here can hang: opening has a deadline too (the wasm download), a
+ * worker that crashes or fails to load (`error` event) fails its pending
+ * calls, a failed reopen is retried once on the next run, and `close()`
+ * disarms every timer so a closed session never spawns another worker.
  *
  * Takes the worker factory as an argument so the logic is testable without a
  * browser (`tests/drill/db-guard.test.ts`).
  */
 
 export const RUN_DEADLINE_MS = 5_000;
+export const OPEN_DEADLINE_MS = 30_000;
 
 /** The slice of `Worker` this proxy uses. */
 export interface WorkerLike {
   postMessage(message: unknown): void;
   terminate(): void;
   onmessage: ((event: { data: unknown }) => void) | null;
+  onerror: ((event: unknown) => void) | null;
 }
 
 type Unsent = { op: "open"; problem: DbProblem } | { op: "run"; src: string } | { op: "check"; src: string };
@@ -35,67 +42,103 @@ export type WorkerReply = { id: number; ok: true; value: unknown } | { id: numbe
 class Overrun extends Error {}
 
 const stopped = (ms: number) =>
-  `Stopped after ${Math.round(ms / 1000)} seconds — the query was still running. A recursive query needs a condition that ends it. The tables have been reset.`;
+  `Stopped after ${Math.round(ms / 1000)} seconds — the query was still running. A query that never ends is often a recursive one with no stop condition. The drill has been reopened with fresh tables.`;
+
+const CRASHED = "The practice engine stopped unexpectedly. Run again to restart it, or reopen this drill.";
+
+interface Pending {
+  resolve: (v: unknown) => void;
+  reject: (e: unknown) => void;
+  timer?: ReturnType<typeof setTimeout>;
+}
 
 export async function guardedSession(
   problem: DbProblem,
   spawn: () => WorkerLike,
   deadlineMs: number = RUN_DEADLINE_MS,
+  openDeadlineMs: number = OPEN_DEADLINE_MS,
 ): Promise<DbSession> {
   let worker: WorkerLike;
   let nextId = 1;
-  const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();
+  let closed = false;
+  const pending = new Map<number, Pending>();
   let ready: Promise<unknown>;
 
-  const send = (msg: Unsent, deadline?: number): Promise<unknown> =>
+  const failAll = (error: unknown) => {
+    for (const p of pending.values()) {
+      clearTimeout(p.timer);
+      p.reject(error);
+    }
+    pending.clear();
+  };
+
+  /** Posts one request. On a missed deadline: `restart` for a run, just fail for an open. */
+  const send = (msg: Unsent, deadline: number, onOverrun: "restart" | "fail"): Promise<unknown> =>
     new Promise((resolve, reject) => {
       const id = nextId++;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      pending.set(id, {
-        resolve: (v) => {
-          clearTimeout(timer);
-          resolve(v);
-        },
-        reject: (e) => {
-          clearTimeout(timer);
-          reject(e);
-        },
-      });
-      if (deadline !== undefined) {
-        timer = setTimeout(() => {
-          pending.delete(id);
-          reject(new Overrun());
-          restart();
-        }, deadline);
-      }
+      const entry: Pending = { resolve, reject };
+      entry.timer = setTimeout(() => {
+        if (closed || !pending.has(id)) return;
+        pending.delete(id);
+        reject(new Overrun());
+        if (onOverrun === "restart") restart();
+        else worker.terminate();
+      }, deadline);
+      pending.set(id, entry);
       worker.postMessage({ ...msg, id });
     });
 
   const start = () => {
-    worker = spawn();
-    worker.onmessage = ({ data }) => {
+    const current = spawn();
+    worker = current;
+    current.onmessage = ({ data }) => {
+      if (current !== worker) return; // a late reply from a terminated worker
       const reply = data as WorkerReply;
       const p = pending.get(reply.id);
       if (!p) return;
       pending.delete(reply.id);
+      clearTimeout(p.timer);
       if (reply.ok) p.resolve(reply.value);
       else p.reject(new Error(reply.error));
     };
-    ready = send({ op: "open", problem });
-    // A reopen nobody is waiting on yet must not surface as an unhandled rejection;
-    // the next run awaits `ready` and reports the failure itself.
+    current.onerror = () => {
+      if (current !== worker) return;
+      current.terminate();
+      failAll(new Error(CRASHED));
+    };
+    ready = send({ op: "open", problem }, openDeadlineMs, "fail");
+    // A reopen nobody is waiting on yet must not surface as an unhandled
+    // rejection; the next run awaits `ready` and handles the failure.
     ready.catch(() => undefined);
   };
 
   const restart = () => {
+    if (closed) return;
     worker.terminate();
-    for (const p of pending.values()) p.reject(new Overrun());
-    pending.clear();
+    failAll(new Overrun());
     start();
   };
 
+  /** Waits for the drill to be open; if the last (re)open failed, tries one fresh worker. */
+  const whenOpen = async () => {
+    try {
+      await ready;
+    } catch {
+      if (closed) throw new Error("This drill is closed.");
+      worker.terminate();
+      start();
+      await ready;
+    }
+  };
+
   start();
-  await ready!;
+  try {
+    await ready!;
+  } catch (e) {
+    closed = true;
+    worker!.terminate();
+    throw e instanceof Overrun ? new Error("The practice engine took too long to load.") : e;
+  }
 
   // One run at a time, as in the in-process runner: a run queued behind a
   // stopped one goes to the fresh worker once it has reopened the drill.
@@ -106,13 +149,16 @@ export async function guardedSession(
     return next;
   };
 
+  const explain = (e: unknown, ms: number) =>
+    e instanceof Overrun ? stopped(ms) : e instanceof Error ? e.message : String(e);
+
   const run = (src: string) =>
     serial(async (): Promise<DbRun> => {
       try {
-        await ready;
-        return (await send({ op: "run", src }, deadlineMs)) as DbRun;
+        await whenOpen();
+        return (await send({ op: "run", src }, deadlineMs, "restart")) as DbRun;
       } catch (e) {
-        return { ok: false, error: e instanceof Overrun ? stopped(deadlineMs) : (e as Error).message };
+        return { ok: false, error: explain(e, deadlineMs) };
       }
     });
 
@@ -120,10 +166,10 @@ export async function guardedSession(
   const check = (src: string) =>
     serial(async (): Promise<{ run: DbRun; verdict: DbVerdict }> => {
       try {
-        await ready;
-        return (await send({ op: "check", src }, 2 * deadlineMs)) as { run: DbRun; verdict: DbVerdict };
+        await whenOpen();
+        return (await send({ op: "check", src }, 2 * deadlineMs, "restart")) as { run: DbRun; verdict: DbVerdict };
       } catch (e) {
-        const error = e instanceof Overrun ? stopped(2 * deadlineMs) : (e as Error).message;
+        const error = explain(e, 2 * deadlineMs);
         return { run: { ok: false, error }, verdict: { match: false, reason: error } };
       }
     });
@@ -132,8 +178,9 @@ export async function guardedSession(
     run,
     check,
     close: async () => {
+      closed = true;
       worker.terminate();
-      pending.clear();
+      failAll(new Error("This drill is closed."));
     },
   };
 }
