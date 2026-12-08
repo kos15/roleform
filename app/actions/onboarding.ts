@@ -298,7 +298,10 @@ export async function updateProfile(draft: unknown): Promise<Result<{ profileId:
   const parsed = StoredResumeSchema.safeParse(draft);
   if (!parsed.success) return err(appError("invalid_input", "That change didn't validate."));
 
-  const existing = await db.masterProfile.findFirst({ where: { clerkUserId: user.value } });
+  const existing = await db.masterProfile.findFirst({
+    where: { clerkUserId: user.value },
+    orderBy: { updatedAt: "desc" },
+  });
   if (!existing) return err(appError("not_found", "No profile yet."));
 
   // saveProfileEdit, not commitProfile: editing a profile is not importing one.

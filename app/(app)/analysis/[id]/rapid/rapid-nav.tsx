@@ -2,10 +2,10 @@
 
 import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Code2, Timer } from "lucide-react";
+import { BookOpen, Code2, Database, Timer } from "lucide-react";
 
 /**
- * The three modes in the DS segmented control. Buttons rather than links
+ * The four modes in the DS segmented control. Buttons rather than links
  * because `.seg` styles its direct button children; the route still changes,
  * so a mode is linkable and Back behaves. `data-pending` drives the same
  * breathe the tab bar uses while the next mode renders.
@@ -19,6 +19,7 @@ export function RapidNav({ analysisId }: { analysisId: string }) {
     { href: base, label: "Revise", icon: BookOpen },
     { href: `${base}/quiz`, label: "Rapid round", icon: Timer },
     { href: `${base}/code`, label: "Code", icon: Code2 },
+    { href: `${base}/db`, label: "Databases", icon: Database },
   ];
 
   return (

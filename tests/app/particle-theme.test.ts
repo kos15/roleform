@@ -20,7 +20,23 @@ describe("particle theme", () => {
 
   it("keeps a light theme behind data-theme, never the default", () => {
     expect(css).toMatch(/\[data-theme="light"\]\s*\{/);
-    expect(css).toContain("--color-bg: #ffffff");
+  });
+
+  const light = () => css.slice(css.indexOf(':root[data-theme="light"] {'), css.indexOf("}", css.indexOf(':root[data-theme="light"] {')));
+
+  it("blends white and orange in light: a warm ground under white cards (Dec 2026)", () => {
+    expect(light()).toContain("--color-bg: #fff8f3");
+    expect(light()).toContain("--color-bg-raised: #ffffff");
+    expect(light()).not.toContain("--color-bg: #ffffff");
+  });
+
+  it("sets the analysis side panel apart from the main column, with a wider gap", () => {
+    expect(css).toMatch(/--color-panel:/);
+    expect(light()).toMatch(/--color-panel: #fdebe0/);
+    const desktop = css.slice(css.indexOf(".analysis-shell {"), css.indexOf(".section-sidebar { display: block; }"));
+    expect(desktop).toContain("gap: clamp(2.75rem, 5vw, 5.5rem)");
+    expect(desktop).toContain("background: var(--color-panel)");
+    expect(desktop).toContain("border: 1px solid var(--color-panel-line)");
   });
 
   it("drops the marigold faces for Roboto and Caveat", () => {

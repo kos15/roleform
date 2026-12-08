@@ -203,7 +203,10 @@ run two auth systems), Supabase Edge Functions (the app is on Vercel — keep co
 Black-first, from the Particle DS and the Routine Tracker reference (Dec 2026): a black canvas,
 gray surfaces and hairlines for depth, white text, and one Claude-orange spark. **Dark is the
 default**; a light theme exists behind `data-theme="light"` (the header's theme chip, kept in
-`localStorage`, applied before paint by `THEME_SCRIPT`). Tokens live in `app/globals.css`.
+`localStorage`, applied before paint by `THEME_SCRIPT`). Light is warm, white blended with the
+spark: a peach-white ground (#fff8f3), white cards, peach sunken fills and warm graphite text.
+The analysis side panel is its own surface in both themes (`--color-panel`, peach in light), set
+well apart from the main column. Tokens live in `app/globals.css`.
 
 - Ground `--color-bg` #000 · raised `--color-bg-raised` #0a0a0a · sunken `--color-bg-sunken` #171717 · high `--color-bg-high` #262626 · text `--color-text` #fff · muted `--color-text-muted` #a3a3a3 · faint `--color-text-faint` #808080 · hairline `--color-line` (white 12%) · control edge `--color-line-strong` #5c5c5c · spark `--color-accent-500` #d97757
 - Ramps 100–900 are **roles, not hues**, so components read the same names in both themes: 100–300 tinted fills, 500 the fill, 600 numerals and focus, 700–900 walk toward the text colour. `sage-*` is the graphite ramp now — Particle has no second hue, no red, no green: a state is words plus an icon.
@@ -275,7 +278,7 @@ lib/
     status/
   shared/                    utils · email-hash · sample-jd — imported by client and server alike
   catalog/                   skills · courses · taxonomy · liveness
-  drill/                     F26 curated DSA bank · QuickJS sandbox
+  drill/                     F26 curated DSA bank · QuickJS sandbox · F26.4 database bank + in-browser runner
   render/                    ats-rules · pdf · docx · portfolio · zip
   supabase/
     client.ts                anon client bound to the Clerk session

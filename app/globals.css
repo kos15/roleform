@@ -22,6 +22,10 @@
   --color-bg-sunken: #171717;
   --color-bg-tint: #171717;
   --color-bg-high: #262626;
+  /* The analysis side panel: a surface of its own, set apart from the main column. */
+  --color-panel: #0d0d0d;
+  --color-panel-line: rgb(255 255 255 / 0.1);
+  --color-panel-hover: rgb(255 255 255 / 0.06);
   --color-text: #ffffff;
   --color-text-muted: #a3a3a3;
   --color-text-faint: #808080;
@@ -183,20 +187,26 @@
      Light theme — the same names, re-pointed. Dark is the default.
   ------------------------------------------------------------------------- */
   :root[data-theme="light"] {
+    /* Warm light (Dec 2026): white blended with the orange spark. A peach-white
+       ground, pure white cards on it, peach for sunken fills and the side panel,
+       warm graphite for text and hairlines. Orange stays the one saturated hue. */
     color-scheme: light;
-    --color-bg: #ffffff;
-    --color-bg-raised: #fafafa;
-    --color-bg-sunken: #f5f5f5;
-    --color-bg-tint: #f5f5f5;
-    --color-bg-high: #e5e5e5;
-    --color-text: #0a0a0a;
-    --color-text-muted: #525252;
-    --color-text-faint: #6b6b6b;
-    --color-line: rgb(0 0 0 / 0.1);
-    --color-line-strong: #8a8a8a;
-    --color-hover: rgb(0 0 0 / 0.05);
-    --color-chip: #e5e5e5;
-    --color-fill-3: #d4d4d4;
+    --color-bg: #fff8f3;
+    --color-bg-raised: #ffffff;
+    --color-bg-sunken: #fcefe7;
+    --color-bg-tint: #fbe6da;
+    --color-bg-high: #f6d9ca;
+    --color-panel: #fdebe0;
+    --color-panel-line: #f2cdb9;
+    --color-panel-hover: rgb(255 255 255 / 0.6);
+    --color-text: #1c120d;
+    --color-text-muted: #5e4a3f;
+    --color-text-faint: #7a6356;
+    --color-line: rgb(161 74 46 / 0.16);
+    --color-line-strong: #a3816d;
+    --color-hover: rgb(193 95 60 / 0.07);
+    --color-chip: #f8e1d4;
+    --color-fill-3: #efcbb8;
     --color-link-hover: #a14a2e;
     --color-scrim: rgb(0 0 0 / 0.4);
     --color-accent-100: #fbe8df;
@@ -210,15 +220,15 @@
     --color-accent-900: #4d2214;
     --color-accent-tint: rgb(193 95 60 / 0.12);
     --color-spot: rgb(193 95 60 / 0.1);
-    --color-sage-100: #fafafa;
-    --color-sage-200: #ededed;
-    --color-sage-300: #e0e0e0;
-    --color-sage-400: #bdbdbd;
-    --color-sage-500: #a3a3a3;
-    --color-sage-600: #737373;
-    --color-sage-700: #525252;
-    --color-sage-800: #404040;
-    --color-sage-900: #0a0a0a;
+    --color-sage-100: #fffaf6;
+    --color-sage-200: #f7ebe3;
+    --color-sage-300: #eddcd1;
+    --color-sage-400: #cbb4a6;
+    --color-sage-500: #a98f80;
+    --color-sage-600: #7d6557;
+    --color-sage-700: #5e4a3f;
+    --color-sage-800: #45352c;
+    --color-sage-900: #1c120d;
     --color-warn-100: #fbe8df;
     --color-warn-200: #f5cbb8;
     --color-warn-500: #c15f3c;
@@ -229,9 +239,9 @@
     --color-danger-700: #a14a2e;
     --color-on-ink-muted: #a3a3a3;
     --color-accent-on-ink: #d97757;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
-    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08);
-    --shadow-lg: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08);
+    --shadow-sm: 0 1px 2px rgb(122 55 34 / 0.08);
+    --shadow-md: 0 1px 2px rgb(122 55 34 / 0.08), 0 12px 32px rgb(122 55 34 / 0.1);
+    --shadow-lg: 0 1px 2px rgb(122 55 34 / 0.08), 0 12px 32px rgb(122 55 34 / 0.12);
   }
 
   /* An orange fill carries black ink, in both themes: anything drawn in the
@@ -901,19 +911,30 @@
   @media (min-width: 1024px) {
     .analysis-shell {
       display: grid;
-      grid-template-columns: 240px minmax(0, 1fr);
-      gap: clamp(2rem, 3vw, 3.5rem);
+      grid-template-columns: 256px minmax(0, 1fr);
+      gap: clamp(2.75rem, 5vw, 5.5rem);
       align-items: start;
     }
+    /* The side panel is a surface of its own (peach in light, a raised slab in
+       dark), so it reads apart from the main column rather than floating in it. */
     .section-nav {
       top: calc(var(--nav-h, 0px) + 1.5rem);
       align-self: start;
       max-height: calc(100vh - var(--nav-h, 0px) - 3rem);
       overflow-y: auto;
       margin-inline: 0;
-      padding: 0;
-      background: none;
-      border-bottom: 0;
+      padding: 18px 12px;
+      background: var(--color-panel);
+      border: 1px solid var(--color-panel-line);
+      border-radius: var(--radius-xl);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .section-nav .sidebar-item:not([aria-current="page"]):hover,
+      .section-nav .sidebar-foot-link:hover { background: var(--color-panel-hover); }
+    }
+    :root[data-theme="light"] .section-nav .sidebar-item[aria-current="page"] {
+      background: var(--color-bg-raised);
+      box-shadow: var(--shadow-sm);
     }
     .section-sidebar { display: block; }
     .section-strip { display: none; }
@@ -958,7 +979,7 @@
     background: var(--color-bg-raised);
     border: 1px solid var(--color-line);
   }
-  :root[data-theme="light"] .journey-next[data-last="true"] { --color-text: #0a0a0a; --color-text-muted: #525252; }
+  :root[data-theme="light"] .journey-next[data-last="true"] { --color-text: var(--color-sage-900); --color-text-muted: var(--color-sage-700); }
   @media (prefers-reduced-motion: reduce) {
     .strip-chip,
     .sidebar-item,

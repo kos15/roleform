@@ -575,7 +575,11 @@ hairlines, white text, one Claude-orange spark — with Roboto and Caveat asides
 default.** A theme chip in the header switches to the light theme; the choice is kept in this
 browser (`localStorage` `rf-theme`) and applied before first paint by `THEME_SCRIPT`, so there is
 no flash. Every colour is a token in `app/globals.css` (N9) and the light theme re-points the same
-names under `:root[data-theme="light"]`; base and DS rules live in cascade layers so a Tailwind
+names under `:root[data-theme="light"]`. Light is warm (Dec 2026): a peach-white ground, white
+cards on it, peach sunken fills, warm graphite text and hairlines, orange still the one saturated
+hue. From 1024px the analysis side panel is a surface of its own (`--color-panel`: peach in light,
+a raised slab in dark) with the selected section a white pill in light, and a wider gap
+(`clamp(2.75rem, 5vw, 5.5rem)`) to the main column. Base and DS rules live in cascade layers so a Tailwind
 utility can refine a DS default. The header is the reference's pill tab bar; the landing hero and
 closing call to action sit on the mouse-driven wave stage. `/appearance` still redirects to
 `/profile`.
@@ -1100,7 +1104,10 @@ coverage, links — because a completeness meter that ticks up when you fill in 
 be measuring the form, which is the same class of dishonesty as an "ATS score" (N4). The checks
 beside it are the same computation rendered as sentences, so the list always explains the ring.
 
-**Saving is not importing.** `commitProfile` replaces the profile and mints new bullet ids;
+**Saving is not importing.** `commitProfile` supersedes the résumé and mints new bullet ids — in
+place: the `master_profiles` row is kept (analyses reference it, `onDelete: Restrict`), every live
+bullet on it is retired, and the new bullets hang off the same id (re-importing used to delete the
+profile and failed with P2003 for anyone with an analysis, Dec 2026);
 `saveProfileEdit` matches on the paths in `x_roleform.bulletIds` and updates in place — existing
 path updates its row, new path inserts, removed path **retires** (`experience_bullets.retired_at`).
 Retiring is what lets someone drop a bullet without rewriting the history of an analysis that
@@ -1913,7 +1920,8 @@ constraint itself.
 
 ### F26 — Rapid prep
 
-A fifth tab, `/analysis/[id]/rapid`, with three drills on the posting's own topics. Nothing here
+A fifth tab, `/analysis/[id]/rapid`, with three drills on the posting's own topics and a fourth
+on databases. Nothing here
 is a claim about the candidate: cards, questions and problems are general knowledge, so there is
 no evidence relation to bind (contrast N1/N2). What is the user's own is their picks, their code
 and their clock, and those rows are RLS'd like every other user table (N10).
@@ -1959,6 +1967,31 @@ language (JavaScript · Python · Java · C++).
 - The overall verdict is `overallVerdict`, a pure function of the tests, both complexity ratings,
   time against the clock, hints and solution-viewing: *Interview-ready answer* · *Solid, with gaps*
   · *Keep practising*, each shown with the facts it rests on. Words, not a number (N4/N16).
+
+**4. Databases** (`/rapid/db`, F26.4, Dec 2026). Curated drills for MySQL · PostgreSQL · MongoDB ·
+Supabase, three per engine (easy · medium · hard), in `lib/drill/db-bank.ts`. They run in the
+member's own browser and nothing leaves it: PostgreSQL 17 in WebAssembly (PGlite, Apache-2.0) for
+the three SQL engines, mingo (MIT) for MongoDB. The screen says what each engine really is:
+- *MySQL* is emulated on PostgreSQL — backtick names and `LIMIT offset, count` are translated
+  (`translateMysql`), IFNULL · IF · DATEDIFF · CURDATE are defined; nothing else is claimed.
+- *Supabase* adds the `authenticated` / `anon` roles and `auth.uid()` / `auth.role()` /
+  `auth.jwt()`. The answer runs as the table owner (like the SQL editor); then each drill's
+  probes run as member A, member B, a signed-out visitor, and must agree with the reference —
+  the same rows, or a refusal where the reference was refused.
+- *MongoDB* commands are parsed (`parseMongoCommand`: `find` with sort / skip / limit,
+  `aggregate`, `countDocuments`), arguments read as JSON5 — never evaluated as code.
+Every SQL run sits in a transaction that is always rolled back (transaction control is refused
+with a reason), every Mongo run gets a fresh copy, so a DELETE never leaks into the next run. The
+answer is judged against the reference answer run on the same data (`judge`, pure, in
+`lib/domain/db-drill.ts`): SQL column names are ignored and values compared by position (Mongo
+field names do count — each statement names the shape), numbers and
+numeric text agree, row order counts only when the drill asks for one. The verdict is words —
+"Correct" / "Not yet" with the reason — never a score (N16). Hints come one at a time; the
+solution sits behind a confirm and shows the usual mistake beside it. `tests/drill/db-bank.test.ts`
+runs every reference (must pass), every named mistake (must fail) and every starter (must not
+already pass) on the real engines. **No model call, no row written, no quota** (N12/N13): the
+reference ships with the page because the check runs in the browser — this is practice, not an
+exam.
 
 **Cost.** Counted as **rapid prep sessions** (`practice` QuotaKey, `cap_practice`; a deck, round or
 challenge the model wrote counts one) and metered by the fair-use ceiling (D6, F19),
