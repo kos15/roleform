@@ -49,11 +49,12 @@ export function DbPractice({ bank }: { bank: DbProblem[] }) {
     setBusy("open");
     (async () => {
       try {
-        const { openDbSession } = await import("@/lib/drill/db-runner");
-        const s = await openDbSession(problem);
+        const { openBrowserSession } = await import("@/lib/drill/db-browser");
+        const s = await openBrowserSession(problem);
         if (cancelled) return void s.close();
         session.current = s;
-      } catch {
+      } catch (e) {
+        console.error("db drill engine failed to open", e);
         if (!cancelled) setLoadError("The practice engine didn't load. Check your connection and reopen this drill.");
       } finally {
         if (!cancelled) setBusy(null);

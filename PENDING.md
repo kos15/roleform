@@ -251,8 +251,10 @@ own files; what is still open is here.
 - [x] ~~Fix: re-importing a résumé failed in production (P2003 `analyses_profile_id_fkey`) — `commitProfile` deleted the profile; supersede it in place, retire old bullets (N1)~~ — 2026-12-08
 - [x] ~~Light theme: a warmer white-and-orange blend, a tinted analysis side panel set apart from the main column, and a wider sidebar–main gap~~ — 2026-12-08
 - [x] ~~F26.4 Database practice: a fourth rapid-prep mode (`/rapid/db`) with curated MySQL · PostgreSQL · MongoDB · Supabase drills, run in the browser (PGlite · mingo), zero tokens, no new table~~ — 2026-12-08
-- [ ] Minor: PGlite runs on the main thread with no timeout — a runaway recursive CTE freezes the tab; move to PGlite's worker mode with a per-run deadline — neji, F26.4 review
+- [x] ~~Minor: PGlite runs on the main thread with no timeout — a runaway recursive CTE freezes the tab; move to PGlite's worker mode with a per-run deadline — neji, F26.4 review~~ — 2026-12-08
+- [x] ~~F26.4: run the database drills in a Web Worker with a per-run deadline; a runaway query is stopped, the engine rebuilt, and the member told why (`statement_timeout` never fires in single-threaded PGlite)~~ — 2026-12-08
 - [ ] Minor: `--color-text-faint` is under 4.5:1 on light `--color-chip` / `--color-bg-high` / `--color-fill-3` (unchanged from the old palette) — neji, warm light review
 - [ ] Minor: CLAUDE.md §13 fixed vocabulary lacks `DbProblem` · `DbProbe` · `DbRun` · `DbVerdict`; §8 stack table lacks PGlite · mingo · json5 — neji, F26.4 review
 - [ ] Minor: `judge` treats any refusal as matching any refusal; match on SQLSTATE 42501 / row-level security if a drill ever needs to tell refusals apart — neji, F26.4 review
 - [ ] Click through `/analysis/[id]/rapid/db` and the light side panel on the production deploy (signed in) — PGlite under `next build --turbopack` verified only in `next dev`
+- [ ] Minor: worker messages in `db-guard.ts` / `db-worker.ts` are typed, not Zod-parsed — an internal same-origin channel, noted against N6/N18 for completeness — neji, worker-deadline review
