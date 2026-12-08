@@ -235,11 +235,11 @@ export function ResultsHeader({
   );
 }
 
-/** Card and pill paint per bucket: outline on paper, marigold, pink. */
+/** Card and pill paint per bucket: outline, the spark, graphite. Pill text is always the text token. */
 const BUCKET_TONE = {
-  evidenced: { card: "bg-[var(--color-bg-raised)]", pill: "border-[var(--color-text)] bg-transparent" },
-  partial: { card: "bg-[var(--color-accent-100)]", pill: "border-transparent bg-[var(--color-accent-500)]" },
-  absent: { card: "bg-[var(--color-sage-200)]", pill: "border-transparent bg-[var(--color-sage-500)]" },
+  evidenced: { card: "bg-[var(--color-bg-raised)]", pill: "border-[var(--color-text)] bg-transparent text-[var(--color-text)]" },
+  partial: { card: "bg-[var(--color-accent-100)]", pill: "border-transparent bg-[var(--color-accent-500)] text-[var(--color-text)]" },
+  absent: { card: "bg-[var(--color-sage-200)]", pill: "border-transparent bg-[var(--color-sage-300)] text-[var(--color-text)]" },
 } as const;
 
 function Bucket({

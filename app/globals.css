@@ -356,6 +356,7 @@
     inset: 0;
     background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), var(--color-spot), transparent 70%);
     border-radius: inherit;
+    mix-blend-mode: screen;
     opacity: 0;
     transition: opacity 240ms var(--ease-standard);
     pointer-events: none;
@@ -363,6 +364,8 @@
   @media (hover: hover) and (pointer: fine) {
     .card:hover::before { opacity: 1; }
   }
+  /* The glow tints the ground, not the text: screen on black, multiply on white. */
+  :root[data-theme="light"] .card::before { mix-blend-mode: multiply; }
 
   /* ---------------------------------------------------------------------------
      The wave stage — a black island in both themes (components/wave-stage.tsx).
@@ -1825,19 +1828,20 @@
   .seg > a {
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 32px;
     border-radius: var(--radius-pill);
-    padding: 0 1rem;
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: var(--color-text);
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    text-decoration: none;
     cursor: pointer;
-    transition: background-color 140ms ease;
+    transition: color 140ms var(--ease-standard);
   }
-  .seg > a:hover { background: var(--color-hover); }
+  .seg > a:hover { color: var(--color-text); }
   .seg > a[aria-current="page"] {
     background: var(--color-text);
-    color: var(--color-accent-500);
+    color: var(--color-bg);
   }
 
   .blister { display: flex; flex-wrap: wrap; gap: 6px; }
