@@ -62,7 +62,7 @@ export default async function AnalysisLayout({
   const labels = sectionCountLabels(counts, generating);
 
   return (
-    <div>
+    <div className="analysis-frame">
       <PromoMarquee />
       {generating ? <BackgroundRefresh /> : null}
       <div className="analysis-shell">
