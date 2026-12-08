@@ -153,20 +153,42 @@ export async function commitProfile(args: {
   const yearsExperience = estimateYears(resume);
 
   return db.$transaction(async (tx) => {
-    // Replacing a résumé supersedes the previous profile. Past analyses keep
-    // their snapshotted original_text, so nothing already generated changes.
-    await tx.masterProfile.deleteMany({ where: { clerkUserId: args.clerkUserId } });
-
-    const profile = await tx.masterProfile.create({
-      data: {
-        clerkUserId: args.clerkUserId,
-        resumeJson: resume as object,
-        sourceDocumentId: args.sourceDocumentId,
-        yearsExperience: String(yearsExperience),
-        skillCount: resume.skills.length,
-      },
+    // Replacing a résumé supersedes the previous one IN PLACE. It used to
+    // delete the profile, which failed in production (P2003) for every member
+    // with an analysis: `analyses.profile_id` and
+    // `tailored_bullets.source_bullet_id` are both onDelete Restrict (N1). So
+    // the row stays, its live bullets are retired (never deleted, so past
+    // drafts still resolve), and the new bullets hang off the same id.
+    const existing = await tx.masterProfile.findFirst({
+      where: { clerkUserId: args.clerkUserId },
+      orderBy: { updatedAt: "desc" },
       select: { id: true },
     });
+
+    const data = {
+      resumeJson: resume as object,
+      sourceDocumentId: args.sourceDocumentId,
+      yearsExperience: String(yearsExperience),
+      skillCount: resume.skills.length,
+    };
+
+    let profile: { id: string };
+    if (existing) {
+      await tx.experienceBullet.updateMany({
+        where: { clerkUserId: args.clerkUserId, profileId: existing.id, retiredAt: null },
+        data: { retiredAt: new Date() },
+      });
+      await tx.masterProfile.update({
+        where: { id: existing.id },
+        data: { ...data, updatedAt: new Date() },
+      });
+      profile = existing;
+    } else {
+      profile = await tx.masterProfile.create({
+        data: { clerkUserId: args.clerkUserId, ...data },
+        select: { id: true },
+      });
+    }
 
     const rows: Array<{
       id: string;
