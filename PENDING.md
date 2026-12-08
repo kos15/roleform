@@ -253,6 +253,10 @@ own files; what is still open is here.
 - [x] ~~F26.4 Database practice: a fourth rapid-prep mode (`/rapid/db`) with curated MySQL · PostgreSQL · MongoDB · Supabase drills, run in the browser (PGlite · mingo), zero tokens, no new table~~ — 2026-12-08
 - [x] ~~Minor: PGlite runs on the main thread with no timeout — a runaway recursive CTE freezes the tab; move to PGlite's worker mode with a per-run deadline — neji, F26.4 review~~ — 2026-12-08
 - [x] ~~F26.4: run the database drills in a Web Worker with a per-run deadline; a runaway query is stopped, the engine rebuilt, and the member told why (`statement_timeout` never fires in single-threaded PGlite)~~ — 2026-12-08
+- [x] ~~Context rail: a third analysis column at ≥1440px — Next step (roadmap n of m), the section's own block (drafts · answers · next course · quiz misses · next round), rows only, no model call (N12/N13), counts never percentages (N4/N16)~~ — 2026-12-08
+- [ ] Minor: the rail's reads run at every viewport though it shows only at ≥1440px — gate on a client width check or a lazy route if it ever shows in p95 — neji, context-rail review
+- [ ] Minor: at ≥1440px the analysis shell (up to 1560px) is wider than the 1320px header and promo marquee — look at it on production and align the header if it reads off — neji, context-rail review
+- [ ] Check the rail stays fresh after a tick, an answer or a finished quiz followed by a client-side tab change (the layout re-renders only on revalidate / router.refresh) — neji, context-rail review
 - [ ] Minor: `--color-text-faint` is under 4.5:1 on light `--color-chip` / `--color-bg-high` / `--color-fill-3` (unchanged from the old palette) — neji, warm light review
 - [ ] Minor: CLAUDE.md §13 fixed vocabulary lacks `DbProblem` · `DbProbe` · `DbRun` · `DbVerdict`; §8 stack table lacks PGlite · mingo · json5 — neji, F26.4 review
 - [ ] Minor: `judge` treats any refusal as matching any refusal; match on SQLSTATE 42501 / row-level security if a drill ever needs to tell refusals apart — neji, F26.4 review

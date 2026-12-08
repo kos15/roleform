@@ -206,7 +206,10 @@ default**; a light theme exists behind `data-theme="light"` (the header's theme 
 `localStorage`, applied before paint by `THEME_SCRIPT`). Light is warm, white blended with the
 spark: a peach-white ground (#fff8f3), white cards, peach sunken fills and warm graphite text.
 The analysis side panel is its own surface in both themes (`--color-panel`, peach in light), set
-well apart from the main column. Tokens live in `app/globals.css`.
+well apart from the main column. At ≥1440px a third column, the context rail
+(`app/(app)/analysis/[id]/context-rail.tsx`), keeps the analysis's own rows beside the section —
+rows only, no model call, counts never percentages; below 1440px it takes no space. Tokens live in
+`app/globals.css`.
 
 - Ground `--color-bg` #000 · raised `--color-bg-raised` #0a0a0a · sunken `--color-bg-sunken` #171717 · high `--color-bg-high` #262626 · text `--color-text` #fff · muted `--color-text-muted` #a3a3a3 · faint `--color-text-faint` #808080 · hairline `--color-line` (white 12%) · control edge `--color-line-strong` #5c5c5c · spark `--color-accent-500` #d97757
 - Ramps 100–900 are **roles, not hues**, so components read the same names in both themes: 100–300 tinted fills, 500 the fill, 600 numerals and focus, 700–900 walk toward the text colour. `sage-*` is the graphite ramp now — Particle has no second hue, no red, no green: a state is words plus an icon.

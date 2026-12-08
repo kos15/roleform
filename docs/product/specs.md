@@ -755,6 +755,31 @@ score, no nav and no way back. The counts are read before the section is opened 
 surface that generated nothing is visible as empty from here rather than after a click (§11
 Reliability). Real links, so a section is shareable and the back button behaves.
 
+**The context rail (Dec 2026).** At ≥1440px the analysis shell grows a third column (288px) and
+widens past the page's 1320px cap, up to 1560px, so the section keeps ~730–890px rather than
+losing the rail's width. Below 1440px the rail is `display: none` and pages read exactly as before.
+It is streamed (Suspense), so it never holds up the section. Every line is a projection of rows the
+analysis already holds — `lib/db/queries/context-rail.ts` over the pure selectors in
+`lib/domain/context-rail.ts`; no model call (N12/N13), no readiness score, progress as "n of m"
+(N4/N16), no generic tips:
+
+- **Next step** (every section, when Roadmap is on): "n of m done" and the first unticked step as a
+  link; with no roadmap built, a link to build one.
+- **The section's own block**, chosen from the URL on the client (no extra request on a tab change):
+  Résumés — how many of the profile's live bullets the drafts drew on (N1 provenance), the drafts'
+  ATS ratings counted, and the five rules High requires (§5); Interview prep — "n of m questions
+  answered" and the next likely unanswered question with its `Pull from` bullets (a gap question
+  says so instead); Learning — the next primary step in solved order not yet ticked on the roadmap,
+  its course, the gap it closes and the bullet it unlocks when the binder set one (N11); Rapid prep
+  — topics missed across the last ten finished quiz rounds, "missed n of m", linking to revision;
+  Rounds — the next round.
+- **Next round** (every other section, when Rounds is on): label, kind, when and countdown in the
+  zone it was booked in, and which reminders are set. Notes are never shown here.
+
+Switched-off surfaces (F31) drop their blocks; Rounds and Rapid also skip their reads. The roadmap
+is still read with Roadmap off, because its ticks are what move the Learning block on. A failed
+read drops the rail (it renders nothing), never the section beside it.
+
 **The journey (Oct 2026, reordered Dec 2026).** The sections are one ordered path — Résumés →
 Portfolio → Interview prep → Rapid prep → Learning → Study plan → Roadmap → Rounds — kept once in
 `lib/domain/analysis-nav.ts` (order, labels, the count phrasing, path → section, prev/next) and read

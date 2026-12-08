@@ -940,6 +940,66 @@
     .section-strip { display: none; }
   }
 
+  /* The context rail (Dec 2026): what this analysis already knows that bears
+     on the section in front of you. Wide screens only — below 1440px it takes
+     no space and every page reads exactly as before. */
+  .context-rail { display: none; }
+  @media (min-width: 1440px) {
+    .analysis-shell {
+      grid-template-columns: 256px minmax(0, 1fr) 288px;
+      gap: clamp(2rem, 3vw, 3.5rem);
+      /* Widen past the page's 1320px cap (up to 1560px) rather than carve the
+         rail out of the section: the main column keeps ~730–890px. */
+      margin-inline: calc(50% - min(780px, 50vw - 40px));
+    }
+    .context-rail { display: flex;
+      position: sticky;
+      top: calc(var(--nav-h, 0px) + 1.5rem);
+      max-height: calc(100vh - var(--nav-h, 0px) - 3rem);
+      overflow-y: auto;
+      flex-direction: column;
+      gap: 12px;
+    }
+  }
+  /* .context-rail-end */
+  .rail-block {
+    padding: 16px 16px 14px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-panel-line);
+    border-radius: var(--radius-lg);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .rail-block[data-lead] {
+    background: var(--color-bg-raised);
+    border-color: var(--color-line);
+  }
+  .rail-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .rail-title .lucide { width: 14px; height: 14px; }
+  .rail-count { color: var(--color-text); font-size: 15px; font-weight: 700; }
+  .rail-quote {
+    margin: 6px 0 0;
+    padding-left: 10px;
+    border-left: 2px solid var(--color-accent-500);
+    color: var(--color-text-muted);
+  }
+  .rail-list { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .rail-link { color: var(--color-text); font-weight: 600; text-decoration: none; }
+  .rail-link:focus-visible { outline: 2px solid var(--color-accent-500); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .rail-link:hover { color: var(--color-accent-600); text-decoration: underline; }
+  }
+
   .sheet-row[aria-current="page"] { color: var(--color-accent-700); }
 
   .journey-dots {
