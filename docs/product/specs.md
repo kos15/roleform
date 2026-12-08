@@ -776,7 +776,9 @@ analysis already holds — `lib/db/queries/context-rail.ts` over the pure select
 - **Next round** (every other section, when Rounds is on): label, kind, when and countdown in the
   zone it was booked in, and which reminders are set. Notes are never shown here.
 
-Switched-off surfaces (F31) drop their blocks and skip their reads.
+Switched-off surfaces (F31) drop their blocks; Rounds and Rapid also skip their reads. The roadmap
+is still read with Roadmap off, because its ticks are what move the Learning block on. A failed
+read drops the rail (it renders nothing), never the section beside it.
 
 **The journey (Oct 2026, reordered Dec 2026).** The sections are one ordered path — Résumés →
 Portfolio → Interview prep → Rapid prep → Learning → Study plan → Roadmap → Rounds — kept once in

@@ -20,7 +20,14 @@ export async function ContextRail({
   analysisId: string;
   on: RailSwitches;
 }) {
-  const data = await getRailData(clerkUserId, analysisId, on);
+  // The rail is an aside: a failed read drops it, never the section beside it.
+  let data: RailData;
+  try {
+    data = await getRailData(clerkUserId, analysisId, on);
+  } catch (err) {
+    console.error("context rail: read failed", err instanceof Error ? err.name : "unknown");
+    return null;
+  }
   return <ContextRailView data={data} analysisId={analysisId} on={on} now={new Date()} />;
 }
 
@@ -47,7 +54,7 @@ export function ContextRailView({
         blocks={{
           resumes: data.resumes ? <ResumesBlock resumes={data.resumes} /> : null,
           prep: data.prep ? <PrepBlock prep={data.prep} base={base} /> : null,
-          learning: <LearningBlock learning={data.learning} base={base} />,
+          learning: <LearningBlock learning={data.learning} planned={data.planned} base={base} />,
           rapid: data.rapid ? <RapidBlock rapid={data.rapid} base={base} /> : null,
           rounds: on.rounds ? round ?? <NoRound /> : null,
         }}
@@ -119,7 +126,7 @@ function ResumesBlock({ resumes }: { resumes: NonNullable<RailData["resumes"]> }
         <span className="rail-count">
           {resumes.used} of {resumes.total}
         </span>{" "}
-        <span className="text-[var(--color-text-muted)]">of your bullets used</span>
+        <span className="text-[var(--color-text-muted)]">profile bullets drawn on</span>
       </p>
       <p className="mb-0 mt-1 text-[var(--color-text-muted)]">
         Every line traces to one you wrote. The rest stay in your profile, only left out here.
@@ -157,9 +164,9 @@ function PrepBlock({ prep, base }: { prep: NonNullable<RailData["prep"]>; base: 
           {prep.next.evidence.length ? (
             <>
               <p className="mb-0 mt-2 text-[var(--color-text-muted)]">Pull from</p>
-              {prep.next.evidence.map((text) => (
-                <p key={text} className="rail-quote">
-                  {text}
+              {prep.next.evidence.map((b) => (
+                <p key={b.id} className="rail-quote">
+                  {b.text}
                 </p>
               ))}
             </>
@@ -174,11 +181,13 @@ function PrepBlock({ prep, base }: { prep: NonNullable<RailData["prep"]>; base: 
   );
 }
 
-function LearningBlock({ learning, base }: { learning: RailData["learning"]; base: string }) {
+function LearningBlock({ learning, planned, base }: { learning: RailData["learning"]; planned: boolean; base: string }) {
   if (!learning) {
     return (
       <Block icon={BookOpen} title="Next course">
-        <p className="m-0 text-[var(--color-text-muted)]">Nothing left in the plan to start.</p>
+        <p className="m-0 text-[var(--color-text-muted)]">
+          {planned ? "Every course in the plan is ticked on your roadmap." : "No learning plan for this posting yet."}
+        </p>
       </Block>
     );
   }

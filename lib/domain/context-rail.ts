@@ -78,6 +78,9 @@ export function weakTopics(
 }
 
 /** How many of the profile's live bullets the drafts actually drew on (N1 provenance). */
-export function bulletsUsed(sourceBulletIds: readonly string[], liveBullets: number): { used: number; total: number } {
-  return { used: new Set(sourceBulletIds).size, total: liveBullets };
+export function bulletsUsed(
+  sourceBulletIds: readonly string[],
+  live: ReadonlySet<string>,
+): { used: number; total: number } {
+  return { used: new Set(sourceBulletIds.filter((id) => live.has(id))).size, total: live.size };
 }

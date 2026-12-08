@@ -80,7 +80,10 @@ describe("weakTopics", () => {
 
 describe("bulletsUsed", () => {
   it("counts distinct source bullets drafted out of the profile's bullets", () => {
-    expect(bulletsUsed(["x", "y", "x"], 5)).toEqual({ used: 2, total: 5 });
+    expect(bulletsUsed(["x", "y", "x"], new Set(["x", "y", "z"]))).toEqual({ used: 2, total: 3 });
+  });
+  it("never counts a bullet retired since the run, so used cannot pass total", () => {
+    expect(bulletsUsed(["x", "gone"], new Set(["x"]))).toEqual({ used: 1, total: 1 });
   });
 });
 

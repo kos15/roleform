@@ -20,12 +20,17 @@ import type { ReminderLead, RoundKind } from "@/lib/domain/reminders";
  * each block is a projection of rows the analysis already holds.
  */
 
+/** The roadmap's key for a learning step (lib/domain/roadmap.ts): `learn-step-<stepId>`. */
+const LEARN_STEP = "learn-step-";
+
 export interface RailData {
   /** Null when no roadmap is built (or the surface is switched off). */
   roadmap: { done: number; total: number; next: { label: string; href: string | null } | null } | null;
   round: { label: string; kind: RoundKind; scheduledAt: Date; timeZone: string; leads: ReminderLead[] } | null;
+  /** Null with `planned` false: no plan yet. Null with it true: every step ticked. */
   learning: { course: string; provider: string; length: string; skill: string; unlocks: string | null } | null;
-  prep: { answered: number; total: number; next: { id: string; text: string; gap: boolean; evidence: string[] } | null } | null;
+  planned: boolean;
+  prep: { answered: number; total: number; next: { id: string; text: string; gap: boolean; evidence: { id: string; text: string }[] } | null } | null;
   rapid: { rounds: number; weak: WeakTopic[] } | null;
   resumes: { ratings: Record<AtsRating, number>; used: number; total: number } | null;
 }
@@ -87,8 +92,8 @@ export async function getRailData(
   // done, so the rail moves on to the next one.
   const ticked = new Set(
     (roadmap?.items ?? [])
-      .filter((i) => i.doneAt !== null && i.key.startsWith("learn-"))
-      .map((i) => i.key.slice("learn-".length)),
+      .filter((i) => i.doneAt !== null && i.key.startsWith(LEARN_STEP))
+      .map((i) => i.key.slice(LEARN_STEP.length)),
   );
   const step = nextLearningStep(steps, ticked);
 
@@ -102,9 +107,14 @@ export async function getRailData(
     : [];
   const evidenceText = new Map(evidence.map((b) => [b.id, b.text]));
 
+  // Live bullets only, on both sides of "n of m": a bullet retired since the
+  // run is neither counted as used nor as available.
   const liveBullets = analysis
-    ? await db.experienceBullet.count({ where: { clerkUserId, profileId: analysis.profileId, retiredAt: null } })
-    : 0;
+    ? await db.experienceBullet.findMany({
+        where: { clerkUserId, profileId: analysis.profileId, retiredAt: null },
+        select: { id: true },
+      })
+    : [];
 
   const ratings: Record<AtsRating, number> = { High: 0, Medium: 0, Low: 0 };
   for (const d of drafts) ratings[d.atsRating] += 1;
@@ -119,6 +129,7 @@ export async function getRailData(
   return {
     roadmap: on.roadmap && roadmap ? nextRoadmapStep(roadmap.items) : null,
     round: round ? { ...round, leads: round.leads as ReminderLead[] } : null,
+    planned: steps.length > 0,
     learning: step
       ? {
           course: step.course.title,
@@ -137,14 +148,17 @@ export async function getRailData(
                 id: nextQ.id,
                 text: nextQ.text,
                 gap: nextQ.type === "gap",
-                evidence: nextQ.evidenceBulletIds.map((id) => evidenceText.get(id) ?? "").filter(Boolean),
+                evidence: nextQ.evidenceBulletIds.flatMap((id) => {
+                  const text = evidenceText.get(id);
+                  return text ? [{ id, text }] : [];
+                }),
               }
             : null,
         }
       : null,
     rapid: quizzes ? { rounds: graded.length, weak: weakTopics(graded) } : null,
     resumes: drafts.length
-      ? { ratings, ...bulletsUsed(drafts.flatMap((d) => d.tailoredBullets.map((t) => t.sourceBulletId)), liveBullets) }
+      ? { ratings, ...bulletsUsed(drafts.flatMap((d) => d.tailoredBullets.map((t) => t.sourceBulletId)), new Set(liveBullets.map((b) => b.id))) }
       : null,
   };
 }
