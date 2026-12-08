@@ -19,22 +19,21 @@ import { ICON_VERSION } from "@/lib/seo/icons";
  * Caveat for the handwritten asides, Roboto Mono for code. Each is wired to
  * the token names the DS classes read.
  */
+// Variable fonts: one file per face rather than one per weight, so a build
+// fetches three files from Google Fonts, not ten.
 const roboto = Roboto({
-  weight: ["300", "400", "500", "700", "900"],
   subsets: ["latin"],
   variable: "--font-roboto",
   display: "swap",
 });
 
 const caveat = Caveat({
-  weight: ["500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-caveat",
   display: "swap",
 });
 
 const robotoMono = Roboto_Mono({
-  weight: ["400", "500"],
   subsets: ["latin"],
   variable: "--font-roboto-mono",
   display: "swap",
