@@ -81,14 +81,16 @@ export default async function PricingPage({
           <div
             key={plan.id}
             className={`flex flex-col gap-5 rounded-[var(--radius-xl)] px-[26px] py-7 ${
-              plan.featured ? "bg-[var(--color-accent-500)]" : "bg-[var(--color-bg-raised)]"
+              plan.featured
+                ? "border border-[var(--color-accent-500)] bg-[var(--color-bg-raised)]"
+                : "border border-[var(--color-line)] bg-[var(--color-bg-raised)]"
             }`}
           >
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="display text-[28px] uppercase">{plan.name}</span>
+                <span className="display text-[28px]">{plan.name}</span>
                 {plan.featured ? (
-                  <Tag tone="ink" className="ml-auto min-h-[30px] font-extrabold">
+                  <Tag tone="accent" className="ml-auto min-h-[30px]">
                     Most popular
                   </Tag>
                 ) : currentPlanId === plan.id ? (
@@ -191,7 +193,7 @@ export default async function PricingPage({
               <div
                 key={plan.id}
                 className={`display px-3 py-4 text-center text-xl ${
-                  plan.featured ? "bg-[var(--color-accent-500)]" : ""
+                  plan.featured ? "bg-[var(--color-accent-100)]" : ""
                 }`}
               >
                 {plan.name}

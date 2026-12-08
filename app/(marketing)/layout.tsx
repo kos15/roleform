@@ -3,7 +3,8 @@ import { Suspense } from "react";
 // Clerk v7 replaced <SignedIn>/<SignedOut> with <Show when="signed-in" | "signed-out">.
 import { Show } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
-import { Brand } from "@/components/brand";
+import { BrandMark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { SiteFooter } from "@/components/site-footer";
 import { NavLinks } from "@/components/nav-links";
 import { MobileTabBar } from "@/components/mobile-tabbar";
@@ -40,11 +41,8 @@ export default async function MarketingLayout({ children }: { children: React.Re
             landing on the marketing page from inside a session — with its
             "Get started" and its explanation of what Roleform is — reads as
             having been logged out. */}
-        <Link
-          href={signedIn ? "/analyze" : "/"}
-          className="mr-auto flex items-center no-underline"
-        >
-          <Brand />
+        <Link href={signedIn ? "/analyze" : "/"} className="nav-logo" aria-label="Roleform">
+          <BrandMark size={28} />
         </Link>
 
         <NavLinks
@@ -58,12 +56,13 @@ export default async function MarketingLayout({ children }: { children: React.Re
           ]}
         />
 
-        <div className="ml-auto flex flex-none items-center gap-2">
+        <div className="ml-auto flex flex-none items-center gap-1.5">
+          <ThemeToggle />
           <Show when="signed-out">
             {/* The routed page, not the modal: after a modal sign-in the page
                 underneath stayed rendered for a signed-out visitor until a
                 reload. The route lands on a fresh server render. */}
-            <Link href="/sign-in" className="btn btn-ghost wide-only no-underline">
+            <Link href="/sign-in" className="chip wide-only no-underline">
               Sign in
             </Link>
           </Show>
@@ -73,7 +72,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-[clamp(1.1rem,6vw,6rem)] pb-[clamp(3rem,7vw,6.5rem)] pt-[clamp(1.75rem,5vw,4.5rem)]">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-[clamp(14px,3vw,40px)] pb-16 pt-6">
         {children}
       </main>
 

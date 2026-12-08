@@ -18,7 +18,7 @@ export default function Offline() {
           <Brand />
         </span>
       </header>
-      <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col justify-center px-[clamp(1.1rem,6vw,6rem)] py-[clamp(3rem,8vw,6rem)]">
+      <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col justify-center px-[clamp(14px,3vw,40px)] py-[clamp(3rem,8vw,6rem)]">
         <p className="eyebrow mb-3.5">No connection</p>
         <h1 className="mb-5">You&rsquo;re offline</h1>
         <p className="mb-8 max-w-[52ch] text-[17px] leading-relaxed text-[var(--color-text-muted)]">

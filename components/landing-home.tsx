@@ -5,6 +5,7 @@ import { PORTFOLIO_LOOKS } from "@/lib/domain/portfolio-site";
 import { TemplatePaper } from "@/components/template-thumb";
 import { InfoNote } from "@/components/info-note";
 import { LandingReveal } from "@/components/landing-reveal";
+import { WaveStage } from "@/components/wave-stage";
 
 /**
  * The landing page (design: `Roleform Prototype.dc.html`, screen "01 Landing"):
@@ -45,13 +46,14 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
   return (
     <LandingReveal>
       <section aria-labelledby="landing-heading">
+        <WaveStage level={0.6} contentClassName="pb-[200px]">
         <div className="grid items-center gap-[clamp(2.25rem,5vw,4.5rem)] [grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))]">
           {/* Left-aligned and asymmetric — whitespace on the right (CLAUDE.md §9). */}
           <div>
             <span style={i(1)} className="intro-item tag tag-outline min-h-9 px-4 text-sm">
               Your whole job switch · one place
             </span>
-            <h1 id="landing-heading" style={i(2)} className="intro-item mb-[30px] mt-7 text-[clamp(3.2rem,5.4vw,5.25rem)] leading-[0.9]">
+            <h1 id="landing-heading" style={i(2)} className="intro-item mb-[30px] mt-7 text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.02] [font-weight:900] tracking-[-0.03em]">
               Switch jobs.
               <br />
               Skip the chaos.
@@ -75,7 +77,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
             </ul>
             {/* The product's law, in the product's own copy. */}
             <p style={i(5)} className="intro-item mb-[34px] max-w-[46ch] text-[clamp(16px,1.4vw,17px)] leading-[1.55] [text-wrap:pretty]">
-              <strong className="rounded-[6px] bg-[var(--color-accent-500)] px-1.5 py-px">Nothing is invented.</strong>{" "}
+              <strong className="font-medium text-[var(--color-accent-700)]">Nothing is invented.</strong>{" "}
               Every line is your real work.
             </p>
             <div style={i(6)} className="intro-item flex flex-wrap items-center gap-x-[18px] gap-y-3.5">
@@ -90,6 +92,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
 
           <HeroCollage />
         </div>
+        </WaveStage>
       </section>
 
       <SectionHead
@@ -141,7 +144,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
           <FindVisual />
         </Feature>
         <Feature
-          n={2} kicker="Fit" title="Know your fit before you apply" panel="bg-[var(--color-accent-500)]"
+          n={2} kicker="Fit" title="Know your fit before you apply" panel="bg-[var(--color-bg-raised)]"
           body="See what a posting asks for, and how much you already cover."
           points={["Works for any role or field", "Covered, partial and missing", "No made-up ATS score"]}
           cta={{ href: hrefs.analyze, label: "Analyse a posting" }}
@@ -149,7 +152,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
           <FitVisual />
         </Feature>
         <Feature
-          n={3} kicker="Tailor" title="A résumé shaped for every role" panel="bg-[var(--color-sage-500)]"
+          n={3} kicker="Tailor" title="A résumé shaped for every role" panel="bg-[var(--color-bg-sunken)]"
           body={`${drafts} drafts from your real experience, in the posting’s words.`}
           points={["Classic to creative templates", "An honest ATS rating on each", "Every line traces back to you"]}
           cta={{ href: hrefs.resumes, label: "See the drafts" }}
@@ -165,7 +168,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
           <RehearseVisual />
         </Feature>
         <Feature
-          n={5} kicker="Cram" title="Rapid prep for the night before" panel="bg-[var(--color-text)]"
+          n={5} kicker="Cram" title="Rapid prep for the night before" panel="bg-[var(--color-bg-sunken)]"
           body="Revise, quiz yourself, then solve one against the clock."
           points={["Quick topic revision", "Timed self-tests", "One live run-through"]}
           cta={{ href: hrefs.rapid, label: "Start rapid prep" }}
@@ -181,7 +184,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
           <GrowVisual />
         </Feature>
         <Feature
-          n={7} kicker="Plan" title="One checklist to the finish line" panel="bg-[var(--color-sage-500)]"
+          n={7} kicker="Plan" title="One checklist to the finish line" panel="bg-[var(--color-bg-sunken)]"
           body="Every step for this role, in order."
           points={["Four clear stages", "Each step opens its tool", "Progress saved as you go"]}
           cta={{ href: hrefs.roadmap, label: "Open the roadmap" }}
@@ -189,7 +192,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
           <PlanVisual />
         </Feature>
         <Feature
-          n={8} kicker="Stand out" title="Your own portfolio site" panel="bg-[var(--color-accent-500)]"
+          n={8} kicker="Stand out" title="Your own portfolio site" panel="bg-[var(--color-bg-raised)]"
           body={`Turn your profile into a personal website in one of ${looks} looks.`}
           points={[`${looks} ready-made looks`, "Download as a single file", "Host it anywhere"]}
           cta={{ href: hrefs.portfolio, label: "Build my site" }}
@@ -197,7 +200,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
           <PortfolioVisual />
         </Feature>
         <Feature
-          n={9} kicker="Track" title="Every application, in one place" panel="bg-[var(--color-sage-300)]"
+          n={9} kicker="Track" title="Every application, in one place" panel="bg-[var(--color-bg-sunken)]"
           body="Every posting you’ve analysed, ready when they call back."
           points={["Every analysis saved", "Drafts and prep kept together", "Pick up where you left off"]}
           cta={{ href: hrefs.history, label: "View history" }}
@@ -206,22 +209,21 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
         </Feature>
       </div>
 
-      <div
-        data-rv
-        className="mt-[clamp(72px,9vw,120px)] flex flex-wrap items-center justify-between gap-x-12 gap-y-7 rounded-[32px] bg-[var(--color-text)] p-[clamp(32px,5vw,64px)] text-[var(--color-bg)]"
-      >
-        <h2 className="m-0 max-w-[14ch] text-[clamp(2.5rem,5.4vw,5rem)] leading-[0.92] text-[var(--color-accent-500)]">
-          Your next role starts here.
-        </h2>
-        <div className="flex flex-col items-start gap-3">
-          <Link
-            href={hrefs.start}
-            className="btn btn-lg bg-[var(--color-accent-500)] text-[var(--color-text)] no-underline transition-transform hover:-translate-y-0.5 hover:text-[var(--color-text)]"
-          >
-            Start my switch <ArrowRight className="lucide h-[18px] w-[18px]" />
-          </Link>
-          <span className="text-sm font-semibold text-[var(--color-bg-tint)]">Starts with the résumé you already have</span>
-        </div>
+      <div data-rv className="mt-[clamp(72px,9vw,120px)]">
+        <WaveStage level={0.9} contentClassName="flex flex-wrap items-start justify-between gap-x-12 gap-y-7 p-[clamp(32px,5vw,56px)] pb-[200px]">
+          <div>
+            <h2 className="m-0 max-w-[14ch] text-[clamp(2rem,3.78vw,3.4rem)] leading-[1.02]">
+              Your next role starts here.
+            </h2>
+            <p className="hand mt-3 -rotate-2">your own words, retargeted</p>
+          </div>
+          <div className="flex flex-col items-start gap-3">
+            <Link href={hrefs.start} className="btn btn-primary btn-lg no-underline">
+              Start my switch <ArrowRight className="lucide h-[18px] w-[18px]" />
+            </Link>
+            <span className="text-sm text-[var(--color-text-muted)]">Starts with the résumé you already have</span>
+          </div>
+        </WaveStage>
       </div>
 
       <InfoNote className="mt-11 max-w-[760px]">
@@ -238,7 +240,7 @@ function SectionHead({ eyebrow, title, lede }: { eyebrow: string; title: [string
     <div data-rv className="mb-[clamp(28px,3vw,40px)] mt-[clamp(88px,10vw,140px)] flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
       <div>
         <p className="eyebrow mb-3.5">{eyebrow}</p>
-        <h2 className="m-0 text-[clamp(2.5rem,4.8vw,4.25rem)] leading-[0.95]">
+        <h2 className="m-0 text-[clamp(2rem,3.36vw,2.89rem)] leading-[0.95]">
           {title[0]}
           <br />
           {title[1]}
@@ -282,7 +284,7 @@ function Feature({
       <div
         data-rv
         aria-hidden
-        className={`grid min-h-[clamp(300px,34vw,440px)] min-w-0 flex-[1.15_1_300px] place-items-center overflow-hidden rounded-[32px] p-[clamp(24px,3.4vw,48px)] ${panel}`}
+        className={`grid min-h-[clamp(300px,34vw,440px)] min-w-0 flex-[1.15_1_300px] place-items-center overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-line)] p-[clamp(24px,3.4vw,48px)] ${panel}`}
       >
         {children}
       </div>
@@ -292,7 +294,7 @@ function Feature({
           <span aria-hidden className="h-[1.5px] w-8 bg-[var(--color-text)]" />
           <span className="eyebrow">{kicker}</span>
         </div>
-        <h3 id={`feature-${n}`} className="display m-0 text-[clamp(2.25rem,3.8vw,3.5rem)] uppercase leading-[0.95] [text-wrap:balance]">
+        <h3 id={`feature-${n}`} className="display m-0 text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.1] [text-wrap:balance]">
           {title}
         </h3>
         <p className="m-0 max-w-[44ch] text-[17px] leading-[1.6] text-[var(--color-text-muted)] [text-wrap:pretty]">{body}</p>
@@ -306,7 +308,7 @@ function Feature({
         </ul>
         <Link
           href={cta.href}
-          className="btn btn-secondary mt-1.5 no-underline hover:bg-[var(--color-text)] hover:text-[var(--color-accent-500)]"
+          className="btn btn-secondary mt-1.5 no-underline"
         >
           {cta.label} <ArrowRight className="lucide h-4 w-4" />
         </Link>
@@ -344,10 +346,10 @@ function HeroCollage() {
         </span>
       </div>
 
-      <div style={i(8)} className="intro-item relative mt-10 min-h-[360px] flex-[1.35_1_280px] rounded-[26px] bg-[var(--color-accent-500)] px-[26px] py-[30px] sm:top-[50px] sm:mt-0">
+      <div style={i(8)} className="intro-item relative mt-10 min-h-[360px] flex-[1.35_1_280px] rounded-[26px] border border-[var(--color-line)] bg-[var(--color-bg-sunken)] px-[26px] py-[30px] sm:top-[50px] sm:mt-0">
         <div className="relative z-[2] flex flex-col items-start gap-3.5">
           {families.map((t) => (
-            <span key={t.id} className="tag tag-outline min-h-[38px] bg-[var(--color-accent-500)] px-4 text-[15px]">
+            <span key={t.id} className="tag tag-outline min-h-[38px] bg-[var(--color-bg)] px-4 text-[15px]">
               {FAMILY_LABEL[t.kind] ?? t.name} · ATS {ratingFor(t.id)}
             </span>
           ))}
@@ -378,7 +380,7 @@ function Lines({ a, b }: { a: string; b: string }) {
   );
 }
 
-const ROW = "flex items-center gap-3.5 rounded-[var(--radius-md)] bg-white px-4 py-3.5 shadow-[var(--shadow-md)]";
+const ROW = "flex items-center gap-3.5 rounded-[var(--radius-md)] bg-[var(--color-bg-raised)] border border-[var(--color-line)] px-4 py-3.5 shadow-[var(--shadow-md)]";
 const PILL = "flex h-7 flex-none items-center rounded-[var(--radius-pill)] px-3 text-[13px] font-extrabold";
 
 function FindVisual() {
@@ -454,7 +456,7 @@ function RehearseVisual() {
       <span className="max-w-[86%] self-end rounded-[20px_20px_6px_20px] bg-[var(--color-bg)] px-4 py-3 text-[15px] leading-[1.4]">
         Answer from: <strong>your rollout project</strong>
       </span>
-      <div className="flex flex-col gap-3 rounded-[var(--radius-md)] bg-white px-[18px] py-4 shadow-[var(--shadow-md)]">
+      <div className="flex flex-col gap-3 rounded-[var(--radius-md)] bg-[var(--color-bg-raised)] border border-[var(--color-line)] px-[18px] py-4 shadow-[var(--shadow-md)]">
         <span className="eyebrow">Worked answer</span>
         <div className="flex flex-wrap gap-1.5">
           {["Situation", "Task", "Action", "Result"].map((s, n) => (
@@ -560,7 +562,7 @@ function PlanVisual() {
 
 function PortfolioVisual() {
   return (
-    <div className="flex w-full max-w-[420px] flex-col overflow-hidden rounded-[var(--radius-md)] bg-white shadow-[var(--shadow-lg)]">
+    <div className="flex w-full max-w-[420px] flex-col overflow-hidden rounded-[var(--radius-md)] bg-[var(--color-bg-raised)] border border-[var(--color-line)] shadow-[var(--shadow-lg)]">
       <div className="flex h-[30px] items-center gap-1.5 bg-[var(--color-bg-tint)] px-3">
         <span className="h-2 w-2 rounded-full bg-[var(--color-sage-500)]" />
         <span className="h-2 w-2 rounded-full bg-[var(--color-accent-500)]" />

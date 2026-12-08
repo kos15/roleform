@@ -33,7 +33,7 @@ export default async function HistoryPage() {
   return (
     <section>
       <div className="mb-[clamp(1.5rem,3vw,2.25rem)] flex flex-wrap items-end justify-between gap-[18px]">
-        <h1 className="text-[clamp(2.75rem,8vw,7.75rem)]">History</h1>
+        <h1 className="text-[clamp(2.2rem,5.6vw,5.27rem)]">History</h1>
         <Link href="/analyze" className="btn btn-primary min-h-[50px] px-6 no-underline">
           New analysis
         </Link>

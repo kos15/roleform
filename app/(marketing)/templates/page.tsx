@@ -57,7 +57,7 @@ export default function TemplatesPage() {
         ones rate Low because they are, and we&rsquo;d rather you choose knowingly.
       </PageIntro>
 
-      <section aria-labelledby="rules" className="mb-[clamp(2.5rem,5vw,4rem)] rounded-[var(--radius-xl)] bg-[var(--color-accent-500)] p-[clamp(1.4rem,3vw,2rem)]">
+      <section aria-labelledby="rules" className="mb-[clamp(2.5rem,5vw,4rem)] rounded-[var(--radius-xl)] border border-[var(--color-accent-300)] bg-[var(--color-accent-100)] p-[clamp(1.4rem,3vw,2rem)]">
         <h2 id="rules" className="mb-4 text-[clamp(2rem,3.6vw,2.75rem)] leading-none">The five rules</h2>
         <ol className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))]">
           {ATS_CHECKS.map((c, i) => (

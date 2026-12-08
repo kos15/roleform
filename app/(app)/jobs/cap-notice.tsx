@@ -11,7 +11,7 @@ import type { CapWall } from "@/lib/domain/quotas";
 export function CapNotice({ wall }: { wall: CapWall }) {
   return (
     <section
-      className="mb-8 rounded-[var(--radius-xl)] bg-[var(--color-accent-500)] p-[clamp(1.25rem,3vw,1.9rem)]"
+      className="mb-8 rounded-[var(--radius-xl)] border border-[var(--color-accent-300)] bg-[var(--color-accent-100)] p-[clamp(1.25rem,3vw,1.9rem)]"
     >
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
         <Tag tone="ink">Off on your plan</Tag>

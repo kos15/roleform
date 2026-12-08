@@ -48,7 +48,7 @@ export default async function StatusPage() {
               ? `Partial outage · ${degradedStages.length} of ${STAGES.length} stages degraded`
               : `All ${STAGES.length} stages operational`}
           </div>
-          <h1 className="mb-3.5 text-[clamp(2.6rem,5.4vw,5rem)] leading-[0.92]">
+          <h1 className="mb-3.5 text-[clamp(2.08rem,3.78vw,3.4rem)] leading-[0.92]">
             {degraded
               ? `${degradedStages[0].label} is degraded. The rest is fine.`
               : "Everything is running."}

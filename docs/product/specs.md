@@ -570,13 +570,19 @@ Contact`) and Support us — over a rule carrying `Terms · Privacy`. The dot be
 is live: it renders only when a stage is actually degraded, from the same aggregate F14 reads. A
 decorative pulse next to the word "Status" would be the exact lie that page exists to prevent.
 
-**Theme.** One palette, light only — cream ground, maroon ink, marigold accent, pink second accent
-(CLAUDE.md §9). Every colour is a token in `app/globals.css` (N9); base and DS rules live in cascade
-layers so a Tailwind utility can refine a DS default. Dark mode and the palette picker (F18) were
-retired with the Sep 2026 redesign; `/appearance` redirects to `/profile`.
+**Theme.** Particle (Dec 2026, CLAUDE.md §9): black-first — black ground, gray surfaces and
+hairlines, white text, one Claude-orange spark — with Roboto and Caveat asides. **Dark is the
+default.** A theme chip in the header switches to the light theme; the choice is kept in this
+browser (`localStorage` `rf-theme`) and applied before first paint by `THEME_SCRIPT`, so there is
+no flash. Every colour is a token in `app/globals.css` (N9) and the light theme re-points the same
+names under `:root[data-theme="light"]`; base and DS rules live in cascade layers so a Tailwind
+utility can refine a DS default. The header is the reference's pill tab bar; the landing hero and
+closing call to action sit on the mouse-driven wave stage. `/appearance` still redirects to
+`/profile`.
 
-**Acceptance:** `--color-text-muted` on the ground clears 4.5:1; ink on marigold and ink on pink
-clear 4.5:1.
+**Acceptance:** `--color-text-muted` on the ground clears 4.5:1 in both themes; text on an orange
+fill is black (5.6:1), never white; `tests/app/particle-theme.test.ts` pins the tokens, the fonts,
+the dark default and the pill tabs.
 
 ### F1 — Onboarding: profile import
 

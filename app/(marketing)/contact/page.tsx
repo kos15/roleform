@@ -57,7 +57,7 @@ export default async function ContactPage() {
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-lg)] bg-[var(--color-accent-500)] px-6 py-[22px]">
+          <div className="rounded-[var(--radius-lg)] border border-[var(--color-accent-300)] bg-[var(--color-accent-100)] px-6 py-[22px]">
             <div className="eyebrow mb-2.5 text-[var(--color-text)]">
               Before you write
             </div>

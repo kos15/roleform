@@ -1,91 +1,112 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   marigold — design tokens (CLAUDE.md §9, N9)
+   particle — design tokens (CLAUDE.md §9, N9)
    Every colour, font, radius and shadow used in the app comes from here.
    Export templates are exempt (they follow ats-rules, not the brand).
 
-   One palette, one mode. Cream ground, maroon ink, marigold accent, pink second
-   accent. The six-palette picker and dark mode were retired with this palette:
-   a single, deliberate combination reads as a brand, and every contrast pair
-   below is checked once rather than across twelve grounds.
+   Black-first: a black canvas, gray surfaces and hairlines for depth, white
+   text, and one Claude-orange spark (#d97757) for the thing to do next. Dark is
+   the default; `[data-theme="light"]` below re-points the same names.
+
+   The ramp names are roles, not hues, so every component keeps reading them:
+   100–300 are tinted fills, 500 is the fill, 600 the numeral/focus step, and
+   700–900 walk toward the text colour. `sage` (the old second accent) is now
+   the graphite ramp — Particle has no second hue.
 --------------------------------------------------------------------------- */
 
 @theme {
   /* ground + text */
-  --color-bg: #f8f0e3;
-  --color-bg-raised: #fffbf4;
-  --color-bg-sunken: #f3e6cf;
-  --color-bg-tint: #f7ecd6;
-  --color-text: #4a0d0d;
-  --color-text-muted: #7a5647;
-  --color-line: rgb(74 13 13 / 0.14);
-  --color-line-strong: rgb(74 13 13 / 0.3);
-  /* A wash of ink for soft chips and hover states on the ground. */
-  --color-hover: rgb(74 13 13 / 0.06);
-  --color-chip: rgb(74 13 13 / 0.07);
-  --color-link-hover: #8a2a1f;
-  --color-scrim: rgb(74 13 13 / 0.45);
+  --color-bg: #000000;
+  --color-bg-raised: #0a0a0a;
+  --color-bg-sunken: #171717;
+  --color-bg-tint: #171717;
+  --color-bg-high: #262626;
+  --color-text: #ffffff;
+  --color-text-muted: #a3a3a3;
+  --color-text-faint: #808080;
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-line-strong: #5c5c5c;
+  --color-hover: rgb(255 255 255 / 0.06);
+  --color-chip: #262626;
+  --color-fill-3: #404040;
+  --color-link-hover: #e48d6d;
+  --color-scrim: rgb(0 0 0 / 0.62);
 
-  /* accent — marigold. 100–300 are tinted fills, 500 the fill itself, 600 the
-     deeper marigold used for numerals, 700–900 walk toward the ink for text. */
-  --color-accent-100: #fcefcb;
-  --color-accent-200: #fce3a6;
-  --color-accent-300: #fbcf73;
-  --color-accent-400: #fabf4f;
-  --color-accent-500: #f9b130;
-  --color-accent-600: #e8971a;
-  --color-accent-700: #8f5208;
-  --color-accent-800: #6b2a0e;
-  --color-accent-900: #4a0d0d;
+  /* accent — Claude orange, the spark. Keep it under 5% of a screen. */
+  --color-accent-100: #1a0e0a;
+  --color-accent-200: #2b1811;
+  --color-accent-300: #4c2a1e;
+  --color-accent-400: #e48d6d;
+  --color-accent-500: #d97757;
+  --color-accent-600: #e48d6d;
+  --color-accent-700: #d97757;
+  --color-accent-800: #eeaa8e;
+  --color-accent-900: #f5cbb8;
   --color-accent: var(--color-accent-500);
+  --color-accent-tint: rgb(217 119 87 / 0.16);
+  --color-spot: rgb(217 119 87 / 0.18);
 
-  /* second accent — pink. Still named `sage` because that is what every
-     component reads; a rename would be a rename, not a feature. */
-  --color-sage-100: #fff0f5;
-  --color-sage-200: #ffd6e4;
-  --color-sage-300: #ffc7da;
-  --color-sage-400: #ffb3cd;
-  --color-sage-500: #ff9dc0;
-  --color-sage-600: #ff5c93;
-  --color-sage-700: #a8284f;
-  --color-sage-800: #7a1838;
-  --color-sage-900: #4a0d0d;
+  /* second ramp — graphite. Named `sage` because every component reads it. */
+  --color-sage-100: #121212;
+  --color-sage-200: #1f1f1f;
+  --color-sage-300: #2e2e2e;
+  --color-sage-400: #525252;
+  --color-sage-500: #737373;
+  --color-sage-600: #a3a3a3;
+  --color-sage-700: #d4d4d4;
+  --color-sage-800: #e5e5e5;
+  --color-sage-900: #ffffff;
   --color-accent-2: var(--color-sage-500);
 
-  /* state — kept inside the warm family on purpose */
-  --color-warn-100: #fcefcb;
-  --color-warn-200: #fce3a6;
-  --color-warn-500: #e8971a;
-  --color-warn-700: #8f5208;
-  --color-danger-100: #fff0f5;
-  --color-danger-200: #ffd6e4;
-  --color-danger-500: #d6336c;
-  --color-danger-700: #8a1538;
+  /* state — Particle has no red or green: a state is words plus an icon */
+  --color-warn-100: #1a0e0a;
+  --color-warn-200: #2b1811;
+  --color-warn-500: #d97757;
+  --color-warn-700: #eeaa8e;
+  --color-danger-100: #1a0e0a;
+  --color-danger-200: #2b1811;
+  --color-danger-500: #e48d6d;
+  --color-danger-700: #eeaa8e;
 
-  /* Ink that sits ON the accent. Maroon on marigold is 7.9:1. */
-  --color-on-accent: #4a0d0d;
-  /* Muted ink on the maroon surfaces (the tab bar, inverted chips). */
-  --color-on-ink-muted: #e8c9b8;
+  /* Ink that sits ON the accent. Black on orange is 5.6:1; never white. */
+  --color-on-accent: #000000;
+  /* Muted ink on the inverted surfaces (a selected pill, the white chip). */
+  --color-on-ink-muted: #525252;
+  /* Orange that still reads on an inverted (white) surface: 5.9:1. */
+  --color-accent-on-ink: #a14a2e;
 
-  /* type */
-  --font-heading: var(--font-anton), Impact, "Arial Narrow", sans-serif;
-  --font-body: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  /* Code in rapid prep (F26): the editor and the solution. The system mono
-     stack — no webfont download for a surface most visits never open. */
-  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
+  /* wave stage — black in both themes */
+  --color-wave-ground: #000000;
+  --color-wave-1: #262626;
+  --color-wave-2: #7a3722;
+  --color-wave-3: #525252;
+  --color-wave-4: #d97757;
 
-  /* radius */
-  --radius-sm: 14px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
+  /* type — Roboto for the work, Caveat for the human asides */
+  --font-heading: var(--font-roboto), "Helvetica Neue", Arial, sans-serif;
+  --font-body: var(--font-roboto), "Helvetica Neue", Arial, sans-serif;
+  --font-hand: var(--font-caveat), "Segoe Print", "Bradley Hand", cursive;
+  --font-mono: var(--font-roboto-mono), ui-monospace, Menlo, Consolas, monospace;
+
+  /* radius — Apple scale, concentric */
+  --radius-xs: 6px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
   --radius-xl: 28px;
-  --radius-pill: 999px;
+  --radius-2xl: 28px;
+  --radius-3xl: 40px;
+  --radius-pill: 9999px;
 
-  /* elevation — mostly flat; shadows only where paper lifts off the ground */
-  --shadow-sm: 0 1px 0 rgb(74 13 13 / 0.04);
-  --shadow-md: 0 20px 40px -24px rgb(74 13 13 / 0.4);
-  --shadow-lg: 0 30px 60px -30px rgb(74 13 13 / 0.45);
+  /* elevation — on black, depth comes from the border; shadows only ground */
+  --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.4);
+  --shadow-md: 0 24px 48px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 24px 48px rgb(0 0 0 / 0.6);
+  --shadow-glow: 0 0 0 1px rgb(217 119 87 / 0.6), 0 8px 32px rgb(217 119 87 / 0.35);
+
+  --ease-standard: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @theme {
@@ -102,48 +123,144 @@
   --------------------------------------------------------------------------- */
 
   html {
+    color-scheme: dark;
     background: var(--color-bg);
+    scroll-padding-top: 90px;
   }
 
   body {
     min-height: 100vh;
-    /* The ground warms toward marigold as the page runs on. */
-    background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-tint) 50%, #f8e4b4 100%);
+    background: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 22px;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 
   a { color: var(--color-text); text-underline-offset: 3px; }
   a:hover { color: var(--color-link-hover); }
 
-  /* Anton is the display voice: condensed, uppercase, set tight. h3 stays in the
-     body face — it titles cards, and a wall of condensed caps at 18px shouts. */
+  /* Roboto carries the headings too: bold, sentence case, set tight. h3 titles
+     cards at the Particle title-3 weight. */
   h1,
   h2,
   .display {
     font-family: var(--font-heading);
-    font-weight: 400;
-    text-transform: uppercase;
-    letter-spacing: 0.002em;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: -0.02em;
   }
 
-  h1 { font-size: clamp(3rem, 7vw, 6.75rem); line-height: 0.9; }
-  h2 { font-size: clamp(2.25rem, 4.8vw, 4.25rem); line-height: 0.95; }
-  h3 { font-size: 1.2rem; font-weight: 800; line-height: 1.3; }
+  h1 { font-size: clamp(2.125rem, 4.6vw, 3.5rem); line-height: 1.05; letter-spacing: -0.025em; }
+  h2 { font-size: clamp(1.625rem, 3vw, 2.125rem); line-height: 1.2; letter-spacing: -0.01em; }
+  h3 { font-size: 1.25rem; font-weight: 500; line-height: 1.3; }
 
   /* A heading-sized numeral or section title in the display face. */
-  .display { line-height: 1; }
+  .display { line-height: 1; font-variant-numeric: tabular-nums; }
 
   /* accent on the ground is not for body copy — use the 700 step */
   .text-accent-body { color: var(--color-accent-700); }
 
+  /* Caveat: the human aside. Never below 20px, never a whole headline. */
+  .hand {
+    font-family: var(--font-hand);
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 600;
+    color: var(--color-accent-700);
+  }
+
   :focus-visible {
-    outline: 2px solid var(--color-accent-600);
+    outline: 2px solid var(--color-accent-500);
     outline-offset: 2px;
   }
 
-  ::selection { background: var(--color-accent-200); }
+  ::selection { background: var(--color-accent-300); color: var(--color-text); }
+
+  /* -------------------------------------------------------------------------
+     Light theme — the same names, re-pointed. Dark is the default.
+  ------------------------------------------------------------------------- */
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --color-bg: #ffffff;
+    --color-bg-raised: #fafafa;
+    --color-bg-sunken: #f5f5f5;
+    --color-bg-tint: #f5f5f5;
+    --color-bg-high: #e5e5e5;
+    --color-text: #0a0a0a;
+    --color-text-muted: #525252;
+    --color-text-faint: #6b6b6b;
+    --color-line: rgb(0 0 0 / 0.1);
+    --color-line-strong: #8a8a8a;
+    --color-hover: rgb(0 0 0 / 0.05);
+    --color-chip: #e5e5e5;
+    --color-fill-3: #d4d4d4;
+    --color-link-hover: #a14a2e;
+    --color-scrim: rgb(0 0 0 / 0.4);
+    --color-accent-100: #fbe8df;
+    --color-accent-200: #f5cbb8;
+    --color-accent-300: #eeaa8e;
+    --color-accent-400: #e48d6d;
+    --color-accent-500: #d97757;
+    --color-accent-600: #c15f3c;
+    --color-accent-700: #a14a2e;
+    --color-accent-800: #7a3722;
+    --color-accent-900: #4d2214;
+    --color-accent-tint: rgb(193 95 60 / 0.12);
+    --color-spot: rgb(193 95 60 / 0.1);
+    --color-sage-100: #fafafa;
+    --color-sage-200: #ededed;
+    --color-sage-300: #e0e0e0;
+    --color-sage-400: #bdbdbd;
+    --color-sage-500: #a3a3a3;
+    --color-sage-600: #737373;
+    --color-sage-700: #525252;
+    --color-sage-800: #404040;
+    --color-sage-900: #0a0a0a;
+    --color-warn-100: #fbe8df;
+    --color-warn-200: #f5cbb8;
+    --color-warn-500: #c15f3c;
+    --color-warn-700: #a14a2e;
+    --color-danger-100: #fbe8df;
+    --color-danger-200: #f5cbb8;
+    --color-danger-500: #c15f3c;
+    --color-danger-700: #a14a2e;
+    --color-on-ink-muted: #a3a3a3;
+    --color-accent-on-ink: #d97757;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08);
+    --shadow-lg: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08);
+  }
+
+  /* An orange fill carries black ink, in both themes: anything drawn in the
+     text colour inside one re-points to on-accent. */
+  .btn-primary,
+  .journey-next,
+  [class*="bg-[var(--color-accent-500)]"] {
+    --color-text: var(--color-on-accent);
+    --color-text-muted: rgb(0 0 0 / 0.72);
+    --color-line: rgb(0 0 0 / 0.18);
+    --color-line-strong: rgb(0 0 0 / 0.55);
+    --color-bg: #ffffff;
+    --color-chip: rgb(0 0 0 / 0.12);
+  }
+  /* The spark on a spark: a primary button inside an orange panel goes black. */
+  [class*="bg-[var(--color-accent-500)]"] .btn-primary {
+    background: var(--color-on-accent);
+    border-color: var(--color-on-accent);
+    color: var(--color-accent-500);
+  }
+
+  /* An inverted surface (white in dark, black in light): orange on it moves to
+     the step that still passes. */
+  .tag-ink,
+  [class*="bg-[var(--color-text)]"] {
+    --color-accent-500: var(--color-accent-on-ink);
+    --color-accent-600: var(--color-accent-on-ink);
+    --color-bg-raised: var(--color-bg);
+  }
 
 }
 
@@ -156,57 +273,141 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    border-radius: var(--radius-pill);
-    padding: 0 1.4rem;
-    font-weight: 800;
-    font-size: 0.95rem;
+    gap: 8px;
+    min-height: 40px;
+    border-radius: var(--radius-sm);
+    padding: 0 16px;
+    font-weight: 500;
+    font-size: 14px;
     line-height: 1.2;
     white-space: nowrap;
     text-decoration: none;
-    border: 1.5px solid transparent;
-    cursor: pointer;
-    transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
-  }
-  .btn:active { transform: translateY(1px); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-  /* Maroon with marigold type — the one filled button. */
-  .btn-primary { background: var(--color-text); color: var(--color-accent-500); }
-  .btn-primary:hover:not(:disabled) { background: var(--color-accent-800); color: var(--color-accent-500); }
-
-  .btn-secondary {
+    border: 1px solid var(--color-line-strong);
     background: transparent;
     color: var(--color-text);
-    border-color: var(--color-text);
-    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-standard), box-shadow 140ms var(--ease-standard),
+      border-color 140ms var(--ease-standard);
   }
-  .btn-secondary:hover:not(:disabled) { background: var(--color-hover); color: var(--color-text); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
+  /* The spark: orange with black type — the one thing to do next. */
+  .btn-primary {
+    background: var(--color-accent-500);
+    border-color: var(--color-accent-500);
+    color: var(--color-on-accent);
+  }
+  .btn-secondary {
+    background: var(--color-chip);
+    border-color: transparent;
+    color: var(--color-text);
+  }
   .btn-ghost { background: transparent; color: var(--color-text); }
-  .btn-ghost:hover:not(:disabled) { background: var(--color-hover); color: var(--color-text); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-accent-400);
+      color: var(--color-on-accent);
+      box-shadow: var(--shadow-glow);
+    }
+    .btn:not(.btn-primary):hover:not(:disabled) { background: var(--color-fill-3); color: var(--color-text); }
+    .btn-ghost:hover:not(:disabled) { background: var(--color-hover) !important; }
+  }
 
-  .btn-sm { min-height: 38px; padding: 0 1rem; font-size: 0.85rem; }
-  .btn-lg { min-height: 56px; padding: 0 1.9rem; font-size: 1.06rem; }
+  .btn-sm { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+  .btn-lg { min-height: 52px; padding: 0 22px; font-size: 16px; border-radius: var(--radius-md); }
+
+  /* The round icon button from the reference: white disc, black glyph. */
+  .btn-round {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-text);
+    color: var(--color-bg);
+    cursor: pointer;
+  }
+  .btn-round.ghost { background: var(--color-bg-sunken); color: var(--color-text); border: 1px solid var(--color-line); }
+  .btn-round svg { width: 18px; height: 18px; }
 
   .card {
+    position: relative;
     background: var(--color-bg-raised);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-lg);
-    padding: 1.5rem;
+    padding: 22px;
   }
   .card-flat { box-shadow: none; }
   /* A card that is an outline on the ground rather than a raised surface. */
-  .card-outline { background: transparent; border: 1.5px solid var(--color-line); }
-  .card-accent { background: var(--color-accent-500); }
-  .card-pink { background: var(--color-sage-200); }
+  .card-outline { background: transparent; border: 1px solid var(--color-line); }
+  /* The featured card: the ember tint with an orange hairline — a wash, not a
+     slab, so the spark stays under 5% of the screen. */
+  .card-accent { background: var(--color-accent-100); border-color: var(--color-accent-300); }
+  .card-pink { background: var(--color-bg-sunken); }
+  /* The mouse spotlight: a soft orange glow that follows the cursor
+     (components/pointer-spot.tsx writes --mx/--my). Every card has it. */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), var(--color-spot), transparent 70%);
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 240ms var(--ease-standard);
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover::before { opacity: 1; }
+  }
+
+  /* ---------------------------------------------------------------------------
+     The wave stage — a black island in both themes (components/wave-stage.tsx).
+     Text sits in the top 60%; the waves own the bottom.
+  --------------------------------------------------------------------------- */
+  .stage {
+    /* A stage is black in both themes, so it pins the dark values. */
+    --color-bg: #000000;
+    --color-bg-raised: #0a0a0a;
+    --color-bg-sunken: #171717;
+    --color-bg-high: #262626;
+    --color-text: #ffffff;
+    --color-text-muted: #a3a3a3;
+    --color-text-faint: #808080;
+    --color-line: rgb(255 255 255 / 0.12);
+    --color-line-strong: #5c5c5c;
+    --color-chip: #262626;
+    --color-accent-100: #1a0e0a;
+    --color-accent-200: #2b1811;
+    --color-accent-300: #4c2a1e;
+    --color-accent-700: #d97757;
+    --color-sage-500: #737373;
+    --color-on-ink-muted: #525252;
+    --color-accent-on-ink: #a14a2e;
+    color-scheme: dark;
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--color-wave-ground);
+    color: var(--color-text);
+  }
+  .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage-in { position: relative; padding: 32px 36px 190px; }
+  @media (max-width: 640px) { .stage-in { padding: 24px 22px 170px; } }
+
+  /* A small gray tile inside a card: one stat, one label. */
+  .tile { background: var(--color-bg-sunken); border-radius: 14px; padding: 10px 14px; }
 
   /* The small-caps label at the top of a card, above its title. */
   .card-kicker,
   .eyebrow {
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-text-muted);
   }
@@ -215,14 +416,14 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    min-height: 28px;
+    min-height: 24px;
     border-radius: var(--radius-pill);
-    padding: 0 0.7rem;
-    font-size: 0.78rem;
-    font-weight: 700;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
     background: var(--color-chip);
-    color: var(--color-text);
-    border: 1.5px solid transparent;
+    color: var(--color-text-muted);
+    border: 1px solid transparent;
     white-space: nowrap;
   }
   /* A tag carrying a sentence rather than a label.
@@ -238,56 +439,115 @@
     text-align: left;
     max-width: 100%;
     padding: 0.35rem 0.8rem;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     line-height: 1.4;
   }
 
-  .tag-outline { background: transparent; border-color: var(--color-text); }
-  .tag-ink { background: var(--color-text); color: var(--color-accent-500); border-color: var(--color-text); }
-  .tag-accent { background: var(--color-accent-500); color: var(--color-on-accent); }
-  .tag-sage { background: var(--color-sage-500); color: var(--color-text); }
-  .tag-warn { background: var(--color-accent-200); color: var(--color-text); }
+  .tag-outline { background: transparent; border-color: var(--color-line-strong); color: var(--color-text); }
+  .tag-ink { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+  .tag-accent { background: var(--color-accent-tint); color: var(--color-accent-700); }
+  .tag-sage { background: var(--color-chip); color: var(--color-text); }
+  .tag-warn { background: var(--color-accent-tint); color: var(--color-accent-700); }
   .tag-muted { background: var(--color-chip); color: var(--color-text-muted); }
-  .tag-pink { background: var(--color-sage-200); color: var(--color-text); }
+  .tag-pink { background: var(--color-bg-sunken); color: var(--color-text); }
 
-  /* Sticky, and on the ground rather than a raised surface — the header is chrome
-     the page scrolls under, not a card sitting on top of it. */
+  /* ---------------------------------------------------------------------------
+     The header — the reference's top bar: a round logo, a pill tab bar and a
+     few tool chips. Sticky, on the black ground with a fade under it.
+  --------------------------------------------------------------------------- */
   .nav {
     position: sticky;
     top: 0;
     z-index: 30;
     display: flex;
     align-items: center;
-    /* Wraps rather than overflows. On a phone the header is wider than the
-       screen, and a sticky bar that scrolls sideways takes the whole page with
-       it. Row gap is tighter than column gap so a wrapped second row reads as
-       one bar, not two. */
-    flex-wrap: wrap;
-    gap: 0.6rem clamp(0.9rem, 3vw, 2.5rem);
-    padding: clamp(0.85rem, 1.6vw, 1.5rem) clamp(1.1rem, 4.5vw, 3.75rem);
-    background: var(--color-bg);
-    border-bottom: 1px solid var(--color-line);
+    gap: 12px;
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 12px clamp(14px, 3vw, 40px);
+    background: linear-gradient(var(--color-bg) 75%, transparent);
   }
 
-  /* The link group inside the header. `flex: 0 1 auto` with wrapping lets the
-     group drop to its own row when space runs out, without a breakpoint. */
-  .nav-links {
-    display: flex;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem clamp(1.1rem, 3vw, 3rem);
-    min-width: 0;
-    font-size: 1rem;
+  .nav-logo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-sunken);
+    border: 1px solid var(--color-line);
+    text-decoration: none;
   }
-  .nav-links a {
-    padding: 6px 0;
+
+  /* The pill tab bar. Scrolls sideways rather than wrapping. */
+  .ptabs {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    padding: 5px;
+    overflow-x: auto;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-raised);
+    border: 1px solid var(--color-line);
+    scrollbar-width: none;
+  }
+  .ptabs::-webkit-scrollbar { display: none; }
+  .ptab {
+    flex: none;
+    padding: 9px 15px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 18px;
     white-space: nowrap;
     text-decoration: none;
-    font-weight: 500;
-    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-standard), color 140ms var(--ease-standard);
   }
-  .nav-links a[aria-current="page"] { font-weight: 800; }
+  .ptab[aria-current="page"] { background: var(--color-text); color: var(--color-bg); }
+  .ptab[data-spark="true"] { color: var(--color-accent-700); }
+  .ptab[data-spark="true"][aria-current="page"] { background: var(--color-accent-500); color: var(--color-on-accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .ptab:hover:not([aria-current="page"]) { color: var(--color-text); background: var(--color-bg-sunken); }
+  }
+  @media (max-width: 600px) {
+    .nav { flex-wrap: wrap; }
+    .nav .ptabs { order: 3; flex-basis: 100%; }
+  }
+
+  /* A tool chip in the header: language, theme, balance. */
+  .chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-bg-raised);
+    color: var(--color-text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .chip svg { width: 16px; height: 16px; }
+  @media (max-width: 600px) { .chip .chip-label { display: none; } }
+  @media (hover: hover) and (pointer: fine) {
+    .chip:hover { color: var(--color-text); border-color: var(--color-line-strong); }
+  }
+
+  /* Kept for callers that still render a plain link group. */
+  .nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+  .nav-links a { text-decoration: none; color: var(--color-text-muted); font-weight: 500; }
+  .nav-links a[aria-current="page"] { color: var(--color-text); }
 
   /* ---------------------------------------------------------------------------
      Mobile tab bar, and the sheet behind "More"
@@ -336,15 +596,18 @@
     z-index: 60;
     grid-template-columns: repeat(5, 1fr);
     gap: 2px;
-    padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
-    background: var(--color-text);
-    border-radius: 22px 22px 0 0;
+    margin: 0 10px calc(10px + env(safe-area-inset-bottom));
+    padding: 5px;
+    background: var(--color-bg-raised);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
   }
 
   /* Reserves the bar's height at the end of the flow so the footer's last line
      isn't sitting under it. Matches min-height + padding + the safe area. */
   .tabbar-spacer {
-    height: calc(66px + env(safe-area-inset-bottom));
+    height: calc(84px + env(safe-area-inset-bottom));
     flex: none;
   }
 
@@ -357,12 +620,12 @@
     min-height: 52px;
     padding: 6px 2px;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: 22px;
     background: transparent;
-    color: var(--color-on-ink-muted);
+    color: var(--color-text-muted);
     font: inherit;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.2;
     text-align: center;
     text-decoration: none;
@@ -374,9 +637,9 @@
      is a disclosure rather than a place — same paint, different meaning. */
   .tabbar-btn[aria-current="page"],
   .tabbar-btn[data-on="true"] {
-    color: var(--color-accent-500);
+    background: var(--color-text);
+    color: var(--color-bg);
   }
-  .tabbar-btn:hover { color: var(--color-accent-500); }
 
   .sheet-scrim {
     position: fixed;
@@ -529,8 +792,8 @@
     background: var(--color-bg);
     border-bottom: 1px solid var(--color-line);
     /* Full bleed: cancels <main>'s side padding. */
-    margin-inline: calc(-1 * clamp(1.1rem, 6vw, 6rem));
-    padding: 10px clamp(1.1rem, 6vw, 6rem);
+    margin-inline: calc(-1 * clamp(14px, 3vw, 40px));
+    padding: 10px clamp(14px, 3vw, 40px);
   }
   .section-sidebar { display: none; }
   .section-strip {
@@ -545,24 +808,25 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    min-height: 40px;
-    padding: 0 16px;
-    border: 1.5px solid var(--color-line);
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-pill);
-    color: var(--color-text);
-    font-size: 0.875rem;
-    font-weight: 700;
+    background: var(--color-bg-sunken);
+    color: var(--color-text-muted);
+    font-size: 13px;
+    font-weight: 500;
     white-space: nowrap;
     text-decoration: none;
     transition: background-color 180ms ease, border-color 180ms ease;
   }
-  .strip-chip:hover { border-color: var(--color-text); }
+  .strip-chip:hover { color: var(--color-text); border-color: var(--color-line-strong); }
   .strip-chip-body { display: inline-flex; align-items: center; gap: 6px; }
   .strip-chip-count { font-weight: 500; color: var(--color-text-muted); }
   .strip-chip[aria-current="page"] {
     background: var(--color-text);
     border-color: var(--color-text);
-    color: var(--color-bg-raised);
+    color: var(--color-bg);
   }
   .strip-chip[aria-current="page"] .strip-chip-count { color: var(--color-on-ink-muted); }
 
@@ -570,13 +834,14 @@
   .section-sidebar-buckets { display: grid; gap: 4px; margin: 0; font-size: 0.8125rem; }
   .section-sidebar-buckets > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .section-sidebar-buckets dt { display: flex; align-items: center; gap: 6px; color: var(--color-text-muted); }
-  .section-sidebar-buckets dd { margin: 0; font-weight: 800; color: var(--color-text); }
+  .section-sidebar-buckets dd { margin: 0; font-weight: 500; color: var(--color-text); font-variant-numeric: tabular-nums; }
   .bucket-dot {
     width: 10px;
     height: 10px;
     flex: none;
     border-radius: var(--radius-pill);
-    border: 1.5px solid var(--color-text);
+    background: var(--color-text);
+    border: 0;
   }
   .bucket-dot-partial { background: var(--color-accent-500); border-color: var(--color-accent-500); }
   .bucket-dot-absent { background: var(--color-sage-500); border-color: var(--color-sage-500); }
@@ -584,7 +849,7 @@
   .section-sidebar-title {
     margin: 6px 0 18px;
     overflow: hidden;
-    font-weight: 800;
+    font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -594,20 +859,20 @@
   .sidebar-item {
     display: flex;
     align-items: center;
-    min-height: 42px;
-    padding: 0 14px;
-    border-radius: var(--radius-pill);
-    color: var(--color-text);
-    font-size: 0.9375rem;
-    font-weight: 700;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    font-size: 14px;
+    font-weight: 500;
     text-decoration: none;
     transition: background-color 180ms ease, color 180ms ease;
   }
-  .sidebar-item:hover { background: var(--color-bg-raised); }
+  .sidebar-item:hover { background: var(--color-bg-sunken); color: var(--color-text); }
   .sidebar-item-body { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
   .sidebar-count { margin-left: auto; font-size: 0.8125rem; font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
-  .sidebar-item[aria-current="page"] { background: var(--color-text); color: var(--color-bg-raised); }
-  .sidebar-item[aria-current="page"] .sidebar-count { color: var(--color-on-ink-muted); }
+  .sidebar-item[aria-current="page"] { background: var(--color-bg-high); color: var(--color-text); }
+  .sidebar-item[aria-current="page"] .sidebar-count { color: var(--color-text-muted); }
   .section-sidebar-foot {
     display: grid;
     gap: 2px;
@@ -619,16 +884,16 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: var(--radius-pill);
+    min-height: 38px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
     color: var(--color-text-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 500;
     text-decoration: none;
     transition: background-color 180ms ease;
   }
-  .sidebar-foot-link:hover { background: var(--color-bg-raised); color: var(--color-text); }
+  .sidebar-foot-link:hover { background: var(--color-bg-sunken); color: var(--color-text); }
 
   @media (min-width: 1024px) {
     .analysis-shell {
@@ -681,10 +946,16 @@
     border-radius: var(--radius-xl);
     background: var(--color-accent-500);
     color: var(--color-text);
-    transition: transform 180ms var(--ease-out-quint), box-shadow 180ms ease;
+    transition: background-color 140ms var(--ease-standard), box-shadow 140ms var(--ease-standard);
   }
-  a.journey-next:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
-  .journey-next[data-last="true"] { background: var(--color-sage-200); }
+  a.journey-next:hover { background: var(--color-accent-400); box-shadow: var(--shadow-glow); }
+  .journey-next[data-last="true"] {
+    --color-text: #ffffff;
+    --color-text-muted: #a3a3a3;
+    background: var(--color-bg-raised);
+    border: 1px solid var(--color-line);
+  }
+  :root[data-theme="light"] .journey-next[data-last="true"] { --color-text: #0a0a0a; --color-text-muted: #525252; }
   @media (prefers-reduced-motion: reduce) {
     .strip-chip,
     .sidebar-item,
@@ -736,10 +1007,10 @@
 
   /* A plain progress track — parsing, roadmap, token allowance. */
   .progress {
-    height: 10px;
+    height: 8px;
     overflow: hidden;
     border-radius: var(--radius-pill);
-    background: rgb(74 13 13 / 0.1);
+    background: var(--color-bg-high);
   }
   .progress > span {
     display: block;
@@ -750,27 +1021,27 @@
   }
 
   .field { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
-  .field > label { font-size: 0.8rem; font-weight: 800; color: var(--color-text); }
+  .field > label { font-size: 13px; font-weight: 500; color: var(--color-text-muted); }
 
   .input {
     width: 100%;
-    min-height: 48px;
-    background: var(--color-bg);
-    border: 1.5px solid var(--color-line);
+    min-height: 44px;
+    background: var(--color-bg-sunken);
+    border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-sm);
-    padding: 0 1rem;
+    padding: 0 14px;
     font-family: var(--font-body);
-    font-size: 0.95rem;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 400;
     color: var(--color-text);
     outline: none;
     transition: border-color 140ms ease;
   }
-  .input:focus { border-color: var(--color-accent-600); }
-  textarea.input { padding: 0.75rem 1rem; line-height: 1.6; resize: vertical; font-weight: 500; }
-  .input::placeholder { color: var(--color-text-muted); font-weight: 500; }
+  .input:focus { border-color: var(--color-accent-500); }
+  textarea.input { padding: 10px 14px; line-height: 22px; resize: vertical; font-weight: 400; }
+  .input::placeholder { color: var(--color-text-faint); font-weight: 400; }
   /* The pill field that sits on a marigold panel (job search). */
-  .input-pill { border-radius: var(--radius-pill); border-color: transparent; background: var(--color-bg-raised); padding: 0 1.25rem; }
+  .input-pill { border-radius: var(--radius-pill); background: var(--color-bg-sunken); padding: 0 1.25rem; }
 
   /* `.input` sets width:100%, which is right for a field in a stack and wrong for
      the few that sit inline — a years box, a page number. Both are one class deep,
@@ -783,26 +1054,26 @@
   .seg {
     display: inline-flex;
     padding: 4px;
-    gap: 4px;
-    background: transparent;
+    gap: 2px;
+    background: var(--color-bg-sunken);
     border-radius: var(--radius-pill);
-    border: 1.5px solid var(--color-text);
+    border: 1px solid var(--color-line);
   }
   .seg > button {
-    min-height: 36px;
+    min-height: 32px;
     border-radius: var(--radius-pill);
-    padding: 0 1rem;
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: var(--color-text);
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-muted);
     cursor: pointer;
     transition: background-color 140ms ease;
   }
-  .seg > button:hover { background: var(--color-hover); }
+  .seg > button:hover { color: var(--color-text); }
   .seg > button[aria-selected="true"],
   .seg > button[aria-pressed="true"] {
     background: var(--color-text);
-    color: var(--color-accent-500);
+    color: var(--color-bg);
   }
 
   /* A segmented control carrying more than three or four choices: the choices
@@ -816,8 +1087,9 @@
     border-radius: 0;
   }
   .seg-wrap > button {
-    min-height: 40px;
-    border: 1.5px solid var(--color-text);
+    min-height: 32px;
+    border: 1px solid var(--color-line);
+    background: var(--color-bg-sunken);
   }
   .seg > button > .seg-count {
     display: inline-grid;
@@ -833,7 +1105,7 @@
     font-variant-numeric: tabular-nums;
   }
   .seg > button[aria-selected="true"] > .seg-count,
-  .seg > button[aria-pressed="true"] > .seg-count { background: var(--color-accent-500); }
+  .seg > button[aria-pressed="true"] > .seg-count { background: var(--color-accent-500); color: var(--color-on-accent); }
 
   /* A table is the one layout that genuinely cannot reflow — five columns of
      related values stop meaning anything stacked. So it scrolls inside its own
@@ -851,20 +1123,21 @@
   .table { width: 100%; border-collapse: separate; border-spacing: 0; }
   .table th {
     text-align: left;
-    font-size: 0.75rem;
-    font-weight: 800;
+    font-size: 11px;
+    font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--color-text-muted);
-    padding: 1.1rem 1.6rem;
-    border-bottom: 1px solid var(--color-line);
+    letter-spacing: 0.08em;
+    color: var(--color-text-faint);
+    padding: 10px 12px;
+    background: var(--color-bg-sunken);
   }
-  .table td { padding: 1.1rem 1.6rem; border-top: 1px solid rgb(74 13 13 / 0.08); }
+  .table td { padding: 10px 12px; border-top: 1px solid var(--color-line); font-size: 14px; }
   .table tbody tr:first-child td { border-top: 0; }
-  .table tbody tr:hover td { background: var(--color-accent-100); }
+  .table tbody tr:hover td { background: var(--color-hover); }
 
   .dialog {
     background: var(--color-bg-raised);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-lg);
     padding: 1.75rem;
@@ -872,7 +1145,8 @@
 
   /* F2: errors render inline on the pink tint, never a toast */
   .error-region {
-    background: var(--color-sage-200);
+    border: 1px solid var(--color-accent-300);
+    background: var(--color-accent-100);
     color: var(--color-text);
     border-radius: var(--radius-md);
     padding: 0.9rem 1.15rem;
@@ -896,8 +1170,8 @@
   --------------------------------------------------------------------------- */
 
   .q-text {
-    font-size: 1.125rem;
-    font-weight: 700;
+    font-size: 1.0625rem;
+    font-weight: 500;
     line-height: 1.5;
     letter-spacing: -0.005em;
   }
@@ -1240,9 +1514,12 @@
     min-height: 4.5em;
   }
 
-  .card { transition: transform 200ms var(--ease-out-quint), box-shadow 200ms ease; }
-  /* A card that is a link lifts on hover. */
-  .card-link:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .card { transition: border-color 140ms var(--ease-standard), background-color 140ms var(--ease-standard); }
+  /* A card that is a link: its hairline firms up under the mouse. No lift —
+     on black, depth is the border. */
+  @media (hover: hover) and (pointer: fine) {
+    .card-link:hover { border-color: var(--color-line-strong); background: var(--color-bg-sunken); }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .accordion-content[data-state="open"],
@@ -1345,7 +1622,7 @@
   .intro-curtain-back { z-index: 1; background: var(--color-accent-500); animation-delay: 2.04s; }
   .intro-curtain-front {
     z-index: 2;
-    background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-tint) 60%, #f8e4b4 100%);
+    background: var(--color-bg);
     animation-delay: 1.9s;
   }
   .intro-content {

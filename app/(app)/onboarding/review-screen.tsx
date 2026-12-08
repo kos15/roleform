@@ -90,7 +90,7 @@ export function ReviewScreen({
 
   return (
     <div className="space-y-[18px]">
-      <div className="flex flex-wrap items-center gap-2.5 rounded-[22px] bg-[var(--color-accent-500)] px-5 py-4">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-[22px] border border-[var(--color-accent-300)] bg-[var(--color-accent-100)] px-5 py-4">
         <strong className="text-base">{filename}</strong>
         <Tag tone="ink" className="min-h-[30px] font-extrabold">
           Read

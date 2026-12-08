@@ -27,7 +27,7 @@ import { anyDegraded, pipelineHealth } from "@/lib/services/status/health";
  */
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-[var(--color-line)] px-[clamp(1.1rem,6vw,6rem)] pb-[clamp(1.5rem,3vw,2rem)] pt-[clamp(1.75rem,4vw,2.5rem)]">
+    <footer className="mt-auto border-t border-[var(--color-line)] px-[clamp(14px,3vw,40px)] pb-[clamp(1.5rem,3vw,2rem)] pt-[clamp(1.75rem,4vw,2.5rem)]">
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-start justify-between gap-8">
         <div className="max-w-[34ch]">
           <div className="mb-2.5 flex items-center gap-[9px]">

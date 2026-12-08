@@ -34,7 +34,7 @@ export default function SupportPage() {
           <div
             key={tier.name}
             className={`flex flex-col gap-3.5 rounded-[26px] px-6 py-[26px] ${
-              tier.featured ? "bg-[var(--color-accent-500)]" : "bg-[var(--color-bg-raised)]"
+              tier.featured ? "border border-[var(--color-accent-300)] bg-[var(--color-accent-100)]" : "bg-[var(--color-bg-raised)]"
             }`}
           >
             <div className="display text-[26px]">

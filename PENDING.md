@@ -236,3 +236,7 @@ own files; what is still open is here.
 - [ ] neji minor: "easy" quiz/revision now leans harder (HARD bar) — specs §F26 still describes three distinct levels; reconcile wording
 - [ ] neji minor: `tenure` guard can flag legitimate wording ("veteran" in a veterans'-services bullet, "10-year-old system") — falls back to verbatim, never invents
 - [ ] neji minor: Jev `CHECK_KINDS` has no tenure kind — the second lock does not name this class
+
+## Particle redesign — dark-first re-theme from the Routine Tracker reference (Dec 2026)
+
+- [ ] Particle tokens (dark default, light via `data-theme`), Roboto + Caveat, pill-tab header shell, theme toggle, DS classes restyled; CLAUDE.md §9 rewritten
