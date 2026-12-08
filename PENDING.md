@@ -245,3 +245,9 @@ own files; what is still open is here.
 - [ ] Minor: theme chip shows "Dark" for one frame for light-theme members before its effect runs — neji, Particle review
 - [ ] Minor: particle-theme test checks strings only; run `THEME_SCRIPT` against a stubbed `localStorage` — neji, Particle review
 - [ ] Click through signed-in surfaces (analysis tabs, jobs, profile, admin) on the Particle preview — not renderable without Clerk/DB in CI
+
+## Dec 2026 follow-ups — warm light theme, database practice, profile save fix
+
+- [ ] Fix: re-importing a résumé failed in production (P2003 `analyses_profile_id_fkey`) — `commitProfile` deleted the profile; supersede it in place, retire old bullets (N1)
+- [ ] Light theme: a warmer white-and-orange blend, a tinted analysis side panel set apart from the main column, and a wider sidebar–main gap
+- [ ] F26.4 Database practice: a fourth rapid-prep mode (`/rapid/db`) with curated MySQL · PostgreSQL · MongoDB · Supabase drills, run in the browser (PGlite · mingo), zero tokens, no new table
