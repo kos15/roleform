@@ -12,7 +12,7 @@ export default function GlobalError(props: { error: Error & { digest?: string };
   return (
     <html lang="en">
       <body>
-        <main className="mx-auto w-full max-w-[1320px] px-[clamp(1.1rem,6vw,6rem)] py-[clamp(3rem,8vw,6rem)]">
+        <main className="mx-auto w-full max-w-[1320px] px-[clamp(14px,3vw,40px)] py-[clamp(3rem,8vw,6rem)]">
           <RouteError {...props} homeHref="/" />
         </main>
       </body>

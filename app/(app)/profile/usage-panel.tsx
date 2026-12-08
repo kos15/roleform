@@ -32,7 +32,7 @@ export async function UsagePanel({ clerkUserId }: { clerkUserId: string }) {
   ];
 
   return (
-    <section data-help="usage-panel" className="rounded-[var(--radius-xl)] bg-[var(--color-accent-500)] p-[clamp(1.25rem,2.6vw,1.9rem)]">
+    <section data-help="usage-panel" className="rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-bg-raised)] p-[clamp(1.25rem,2.6vw,1.9rem)]">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="eyebrow mb-2 text-[var(--color-text)]">This cycle</p>

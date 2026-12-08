@@ -39,7 +39,7 @@ analysis as much as to résumé bullets.
 | N8 | Course recommendations come from a curated catalog. Never a model-generated URL. The learning plan's Zod schema has no URL field at all, so the model has nowhere to put one; the serialiser reads every URL from the database. | A hallucinated course link destroys the Learning tab's credibility in one click. |
 | N11 | A `SkillGap` may carry `unlocksBulletDraft` only when `unlocksBulletId` is set (CHECK). Bindings are written **only** by the deterministic binder in `lib/domain/binding.ts`, which returns null rather than reaching for something plausible — never by a model. | A staged rewrite with no source bullet is a claim about a bullet the user never wrote. This was first built as `NOT NULL` bindings on `LearningStep`; measured end to end that withheld vetted material for 5 of 6 gaps while guarding against the wrong thing. The risk is a **false** binding, not an absent one. |
 | N12 | The learning engine makes exactly **one** model call per run, and no LLM call in any stage that is a pure function or a DB read. Its retrieval is a primary-key lookup against precomputed bundles, never a search. | Request-time work is billed on every run forever; ingest-time work is amortised across all users. Moving work the wrong way across that line is the one change that breaks the cost model silently. |
-| N9 | Every color, font, radius and shadow comes from the `marigold` DS tokens. Never hard-code a hex or a px the tokens carry. | The DS readme requires it. |
+| N9 | Every color, font, radius and shadow comes from the `particle` DS tokens. Never hard-code a hex or a px the tokens carry. | The DS readme requires it. |
 | N10 | Every table carrying user data has RLS enabled with a policy keyed on the Clerk subject. Server-side scoping is not a substitute. | We test lightly (§11) — structural guarantees carry the load instead. |
 | N13 | No model call in the roadmap or the job search. Both are pure functions over rows and one outbound API call. `ai_runs` does not move when either runs. | Request-time cost is billed on every run forever (N12). Neither feature needs a model, so neither gets one. |
 | N14 | Every non-fixed `roadmap_items` row carries exactly the foreign key its `kind` names (CHECK). A step about a question points at that question. | A step that names nothing is a claim about work the user never generated. |
@@ -184,7 +184,7 @@ Rules:
 | Layer | Choice | Reason | Reversal |
 |---|---|---|---|
 | Framework | Next.js 15 App Router, TS strict | Server Actions remove most API boilerplate | High |
-| UI | Tailwind + shadcn/ui, restyled to `marigold` tokens | DS bundle is authoritative | Low |
+| UI | Tailwind + shadcn/ui, restyled to `particle` tokens | DS bundle is authoritative | Low |
 | ORM | Prisma over Supabase Postgres | Typed schema; migrations in-repo, not dashboard-clicked; swapping the underlying database later is a datasource/adapter change, not a query rewrite | Medium |
 | LLM | One agent per task (`lib/ai/agents/`) on GPT-6 Luna writers via the Vercel AI SDK (`generateObject` + Zod); Jev checkers (TypeSafe, plain `fetch` + Zod) on tailoring and answers | Provider-agnostic writers; checkers add a second, independent lock on fabrication | Low — the point |
 | PDF | `@react-pdf/renderer` | Chromium ~100 MB vs Vercel's 50 MB function limit; renders <500ms vs 2–5s | Medium |
@@ -198,27 +198,29 @@ Rules:
 corpus is one user's résumé — there is no retrieval problem), Supabase Auth (Clerk was chosen; don't
 run two auth systems), Supabase Edge Functions (the app is on Vercel — keep compute in one place).
 
-## 9. Design system — `marigold`
+## 9. Design system — `particle`
 
-Warm, confident, generous with whitespace: cream ground, maroon ink, marigold accent, pink second
-accent, over-rounded containers, and condensed uppercase display type. One palette, light only —
-the six-palette picker and dark mode were retired with it.
+Black-first, from the Particle DS and the Routine Tracker reference (Dec 2026): a black canvas,
+gray surfaces and hairlines for depth, white text, and one Claude-orange spark. **Dark is the
+default**; a light theme exists behind `data-theme="light"` (the header's theme chip, kept in
+`localStorage`, applied before paint by `THEME_SCRIPT`). Tokens live in `app/globals.css`.
 
-- Ground `--color-bg` #f8f0e3 (the body fades toward marigold down the page) · raised `--color-bg-raised` #fffbf4 · text `--color-text` #4a0d0d · muted `--color-text-muted` #7a5647 · accent `--color-accent` #f9b130 · second accent `--color-accent-2` (the `sage-*` ramp) #ff9dc0
-- Ramps 100–900 per role. Light steps (100–300) for tinted fills, 500 as the fill, 600 for the deeper marigold / hot pink, 700–900 walk toward the ink. **Prefer ramp steps over ad-hoc `color-mix()`.**
-- Type: Anton headings (`--font-heading`), uppercase, set tight, over Figtree body (`--font-body`). `h1`/`h2`/`.display` are Anton; `h3` stays in Figtree 800 because it titles cards.
-- The filled button is maroon with marigold type (`.btn-primary`). Outlined pills and chips use a 1.5px ink border.
-- Radius: `--radius-lg` 24px / `--radius-xl` 28px for containers, `--radius-sm` 14px for inputs, `999px` for buttons and pills.
-- Elevation: mostly flat. `--shadow-md/lg` only where paper lifts off the ground (résumé thumbnails, hover lift). No ad-hoc box-shadows.
-- Icons: Lucide at **stroke-width 2.25**.
-- Focus: `:focus-visible { outline: 2px solid var(--color-accent-600); outline-offset: 2px }`. Never the default blue ring.
-- Marigold is a fill, not a text colour. Text on marigold or pink is the ink; paragraph text in the accent uses `--color-accent-700`.
-- Direction: left-aligned and asymmetric, flush-left headings, whitespace on the right. Don't crowd — rounded shapes need air.
+- Ground `--color-bg` #000 · raised `--color-bg-raised` #0a0a0a · sunken `--color-bg-sunken` #171717 · high `--color-bg-high` #262626 · text `--color-text` #fff · muted `--color-text-muted` #a3a3a3 · faint `--color-text-faint` #808080 · hairline `--color-line` (white 12%) · control edge `--color-line-strong` #5c5c5c · spark `--color-accent-500` #d97757
+- Ramps 100–900 are **roles, not hues**, so components read the same names in both themes: 100–300 tinted fills, 500 the fill, 600 numerals and focus, 700–900 walk toward the text colour. `sage-*` is the graphite ramp now — Particle has no second hue, no red, no green: a state is words plus an icon.
+- Orange is the spark: keep it under ~5% of a screen — the primary button, a selected tab, a progress fill, a dot. Big panels are `--color-bg-raised`/`--color-bg-sunken` with a hairline, or the ember tint (`--color-accent-100` + `--color-accent-300` edge). Never white text on orange; inside an orange fill the text tokens re-point to black automatically.
+- Type: Roboto (`--font-body`, `--font-heading`) — headings 700, sentence case, tight tracking; Caveat (`--font-hand`, `.hand`) for one short handwritten aside per view, never below 20px; Roboto Mono for code.
+- Buttons: `.btn` 40px, 12px radius, 1px `--color-line-strong` edge; `.btn-primary` is orange with black type and glows on mouse hover; `.btn-secondary` is the gray fill; `.btn-round` the white disc.
+- Navigation: the header is a round logo (`.nav-logo`), a pill tab bar (`.ptabs`/`.ptab`, the current page a white pill, one `data-spark` tab in orange) and tool chips (`.chip`). Phones keep the floating pill `.tabbar`.
+- Radius (Apple scale, concentric): `--radius-sm` 12px controls · `--radius-md` 16px · `--radius-lg` 20px cards · `--radius-xl` 28px stages, sheets, modals · `--radius-pill`.
+- Elevation: on black, depth is the border. `--shadow-md/lg` only ground floating things. Cards get the mouse spotlight (`.card::before`, fed by `components/pointer-spot.tsx`).
+- Motion: the mouse is the only motor. Nothing new animates on load or on a timer; the wave stage (`components/wave-stage.tsx`, `.stage`) moves only under the mouse and holds still otherwise. Hover styles sit inside `@media (hover: hover) and (pointer: fine)`.
+- Icons: Lucide, line icons, `currentColor`.
+- Focus: `:focus-visible { outline: 2px solid var(--color-accent-500); outline-offset: 2px }`.
 
-Use the DS classes (`.btn`, `.tag`, `.card`, `.nav`, `.field`, `.input`, `.seg`, `.table`, `.dialog`, `.eyebrow`, `.progress`, `.note`)
+Use the DS classes (`.btn`, `.tag`, `.card`, `.nav`, `.ptabs`, `.chip`, `.stage`, `.tile`, `.field`, `.input`, `.seg`, `.table`, `.dialog`, `.eyebrow`, `.hand`, `.progress`, `.note`)
 rather than inventing parallels.
 
-**Export templates are exempt from `marigold`.** A résumé is not a Roleform surface — it is the user's
+**Export templates are exempt from `particle`.** A résumé is not a Roleform surface — it is the user's
 document going to a stranger. Export templates follow §5, not the brand.
 
 ## 10. Repo layout

@@ -28,7 +28,7 @@ One task from Shikamaru's plan (files, interfaces, test steps), plus any fixes N
 - Run git commands that change history or the remote (`commit`, `push`, `reset`,
   `checkout --`, `rebase`, `stash drop`).
 - Edit `prisma/migrations/*` that already exist, `lib/generated/**`, or `.env*`.
-- Hard-code a colour, font, radius or shadow a `marigold` token carries (N9).
+- Hard-code a colour, font, radius or shadow a `particle` token carries (N9).
 - Log PII (N7). Parse raw LLM output without Zod (N6).
 
 ## If the plan is wrong

@@ -570,13 +570,19 @@ Contact`) and Support us — over a rule carrying `Terms · Privacy`. The dot be
 is live: it renders only when a stage is actually degraded, from the same aggregate F14 reads. A
 decorative pulse next to the word "Status" would be the exact lie that page exists to prevent.
 
-**Theme.** One palette, light only — cream ground, maroon ink, marigold accent, pink second accent
-(CLAUDE.md §9). Every colour is a token in `app/globals.css` (N9); base and DS rules live in cascade
-layers so a Tailwind utility can refine a DS default. Dark mode and the palette picker (F18) were
-retired with the Sep 2026 redesign; `/appearance` redirects to `/profile`.
+**Theme.** Particle (Dec 2026, CLAUDE.md §9): black-first — black ground, gray surfaces and
+hairlines, white text, one Claude-orange spark — with Roboto and Caveat asides. **Dark is the
+default.** A theme chip in the header switches to the light theme; the choice is kept in this
+browser (`localStorage` `rf-theme`) and applied before first paint by `THEME_SCRIPT`, so there is
+no flash. Every colour is a token in `app/globals.css` (N9) and the light theme re-points the same
+names under `:root[data-theme="light"]`; base and DS rules live in cascade layers so a Tailwind
+utility can refine a DS default. The header is the reference's pill tab bar; the landing hero and
+closing call to action sit on the mouse-driven wave stage. `/appearance` still redirects to
+`/profile`.
 
-**Acceptance:** `--color-text-muted` on the ground clears 4.5:1; ink on marigold and ink on pink
-clear 4.5:1.
+**Acceptance:** `--color-text-muted` on the ground clears 4.5:1 in both themes; text on an orange
+fill is black (5.6:1), never white; `tests/app/particle-theme.test.ts` pins the tokens, the fonts,
+the dark default and the pill tabs.
 
 ### F1 — Onboarding: profile import
 
@@ -685,7 +691,7 @@ the card's 20-second line says. The same element serves every wait over ~5s — 
 import (its three real steps) and Download all, **blobs** for the revision deck, quiz round and code
 challenge (one line, no pips: those calls have no stages to report) — and its `dots` kind is what
 `<Button busy>` shows inside the button. Portfolio build (≈4s) keeps its inline bar. Colours come
-from the marigold tokens on `:root`; motion honours `prefers-reduced-motion`.
+from the Particle tokens on `:root`; motion honours `prefers-reduced-motion`.
 
 **A failed run stays on this screen.** The redirect to the results fires only when the stream ends
 without a failed stage; a run that broke would otherwise be dropped on a résumés tab with no header
@@ -2004,7 +2010,7 @@ an ODT, a phone photo and a pasted résumé each reach the review screen.
 
 ### F28 — Portfolio site
 
-A promotion card on the Resumes tab (marigold-to-pink glow, `.promo-glow`, still under reduced
+A promotion card on the Resumes tab (an orange-to-ember glow, `.promo-glow`, still under reduced
 motion) leads to `/analysis/[id]/portfolio`. One set of answers, two ways out.
 
 **The answers.** The supplied brief (`lib/content/portfolio-brief.ts`, verbatim) opens with
@@ -2339,7 +2345,7 @@ States, derived (`promoState`): live · scheduled · ended · paused · used-up.
 code?" on each paid card; `?promo=CODE` (or `?coupon=CODE`, the name most shared links use) pre-applies it quietly (a code that doesn't fit one card says
 nothing there). `previewPromo` works signed out.
 
-**The banner.** `components/promo-marquee.tsx` — a marigold strip at the top of the landing page,
+**The banner.** `components/promo-marquee.tsx` — an orange strip at the top of the landing page,
 /analyze and every analysis page, rendered only while at least one code is live and `show_banner`.
 Seamless CSS marquee, a brief colour flash on arrival, pauses on hover/focus, static under
 `prefers-reduced-motion`, dismissible for the browser session. It links to `/pricing?promo=CODE`.

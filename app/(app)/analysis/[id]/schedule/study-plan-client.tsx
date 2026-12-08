@@ -56,7 +56,7 @@ const tone = (i: number) => TONES[i % TONES.length]!;
 
 const CARD = "flex flex-col gap-3.5 rounded-[var(--radius-lg)] bg-[var(--color-bg-raised)] px-[22px] py-5";
 const RULE = "border-t border-[var(--color-hover)]";
-const HOVER_INK = "hover:bg-[var(--color-text)] hover:text-[var(--color-accent-500)]";
+const HOVER_INK = "hover:bg-[var(--color-fill-3)]";
 
 const weekdayLong = (date: string) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
@@ -271,7 +271,7 @@ export function StudyPlanClient({
     <section aria-labelledby="study-heading" className="mt-[clamp(36px,4vw,56px)]">
       <div className="mb-[clamp(24px,3vw,36px)] flex flex-wrap items-end justify-between gap-[18px]">
         <div className="max-w-[780px]">
-          <h2 id="study-heading" className="m-0 mb-2.5 text-[clamp(2.5rem,4.8vw,4.25rem)] leading-[0.95]">
+          <h2 id="study-heading" className="m-0 mb-2.5 text-[clamp(2rem,3.36vw,2.89rem)] leading-[0.95]">
             Your study plan
           </h2>
           <p className="more-copy m-0 max-w-[64ch] text-base leading-[1.6] text-[var(--color-text-muted)] [text-wrap:pretty]">
@@ -308,7 +308,7 @@ export function StudyPlanClient({
                 min={addDays(today, 1)}
                 max={addDays(today, MAX_DAYS_AHEAD)}
                 onChange={(e) => e.target.value && change((s) => ({ ...s, interviewOn: e.target.value }))}
-                className="h-12 rounded-[var(--radius-sm)] border-[1.5px] border-[var(--color-text)] bg-white px-3.5 text-base font-bold"
+                className="h-12 rounded-[var(--radius-sm)] border-[1.5px] border-[var(--color-text)] bg-[var(--color-bg-raised)] border border-[var(--color-line)] px-3.5 text-base font-bold"
               />
               <span className="text-[15px] font-bold text-[var(--color-text-muted)]">{daysAway}</span>
             </div>
@@ -358,9 +358,9 @@ export function StudyPlanClient({
                       aria-label={`${w.label} start time`}
                       value={w.at}
                       onChange={(e) => e.target.value && setWindow(w.id, () => ({ at: e.target.value }))}
-                      className="h-11 rounded-[12px] border-[1.5px] border-[var(--color-line-strong)] bg-white px-2 text-sm font-bold"
+                      className="h-11 rounded-[12px] border-[1.5px] border-[var(--color-line-strong)] bg-[var(--color-bg-raised)] border border-[var(--color-line)] px-2 text-sm font-bold"
                     />
-                    <div className="flex h-11 items-center overflow-hidden rounded-[12px] border-[1.5px] border-[var(--color-line-strong)] bg-white">
+                    <div className="flex h-11 items-center overflow-hidden rounded-[12px] border-[1.5px] border-[var(--color-line-strong)] bg-[var(--color-bg-raised)] border border-[var(--color-line)]">
                       <button
                         type="button"
                         aria-label="Shorter"
@@ -469,7 +469,7 @@ export function StudyPlanClient({
         <div className="flex min-w-0 flex-[2_1_460px] flex-col gap-4">
           <div className={`rounded-[26px] p-[clamp(20px,2.6vw,30px)] ${verdict.tone}`}>
             <p className="m-0 mb-2.5 text-[13px] font-extrabold uppercase tracking-[0.12em]">{verdict.kicker}</p>
-            <h3 className="display m-0 mb-2.5 text-[clamp(2rem,3.6vw,3rem)] uppercase leading-[0.95]">{verdict.title}</h3>
+            <h3 className="display m-0 mb-2.5 text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.05]">{verdict.title}</h3>
             <p className="m-0 max-w-[58ch] text-base leading-[1.55]">{verdict.line}</p>
             <div
               role="img"
@@ -597,7 +597,7 @@ function DayCard({
   return (
     <div className={`rounded-[22px] px-[clamp(16px,2.2vw,24px)] pb-1.5 pt-[18px] ${style}`}>
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="display m-0 text-[26px] uppercase leading-none">{label}</h3>
+        <h3 className="display m-0 text-[22px] leading-tight">{label}</h3>
         <span className={`text-[13.5px] font-bold ${sub}`}>{meta}</span>
       </div>
       {note ? <p className={`m-0 mb-3 text-[15px] leading-[1.55] ${sub}`}>{note}</p> : null}
@@ -702,7 +702,7 @@ function Segmented<T extends string>({
 
 function AlertCard({ when, title, body }: { when: string; title: string; body: string }) {
   return (
-    <div aria-label="Alert preview" className="flex gap-3 rounded-[var(--radius-md)] bg-white px-4 py-3.5 shadow-[var(--shadow-md)]">
+    <div aria-label="Alert preview" className="flex gap-3 rounded-[var(--radius-md)] bg-[var(--color-bg-raised)] border border-[var(--color-line)] px-4 py-3.5 shadow-[var(--shadow-md)]">
       <span aria-hidden className="display grid h-10 w-10 flex-none place-items-center rounded-[11px] bg-[var(--color-text)] text-[21px] text-[var(--color-accent-500)]">
         R
       </span>

@@ -236,3 +236,12 @@ own files; what is still open is here.
 - [ ] neji minor: "easy" quiz/revision now leans harder (HARD bar) — specs §F26 still describes three distinct levels; reconcile wording
 - [ ] neji minor: `tenure` guard can flag legitimate wording ("veteran" in a veterans'-services bullet, "10-year-old system") — falls back to verbatim, never invents
 - [ ] neji minor: Jev `CHECK_KINDS` has no tenure kind — the second lock does not name this class
+
+## Particle redesign — dark-first re-theme from the Routine Tracker reference (Dec 2026)
+
+- [x] ~~Particle tokens (dark default, light via `data-theme`), Roboto + Caveat, pill-tab header shell, theme toggle, DS classes restyled; CLAUDE.md §9 rewritten~~ — 2026-12-08
+- [ ] Minor: Clerk appearance `variables` are dark hex — sign-in card and UserButton stay dark in the light theme — neji, Particle review
+- [ ] Minor: `themeColor` is always black, so the mobile browser bar stays black in the light theme — neji, Particle review
+- [ ] Minor: theme chip shows "Dark" for one frame for light-theme members before its effect runs — neji, Particle review
+- [ ] Minor: particle-theme test checks strings only; run `THEME_SCRIPT` against a stubbed `localStorage` — neji, Particle review
+- [ ] Click through signed-in surfaces (analysis tabs, jobs, profile, admin) on the Particle preview — not renderable without Clerk/DB in CI

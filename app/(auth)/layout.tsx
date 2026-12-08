@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Brand />
         </Link>
       </header>
-      <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col items-center justify-center px-[clamp(1.1rem,6vw,6rem)] py-[clamp(2rem,5vw,4.5rem)]">
+      <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col items-center justify-center px-[clamp(14px,3vw,40px)] py-[clamp(2rem,5vw,4.5rem)]">
         {children}
       </main>
     </div>

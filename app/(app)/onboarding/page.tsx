@@ -34,7 +34,7 @@ export default async function OnboardingPage() {
       {/* The product's law, stated where the user first hands over their document. */}
       <p className="mb-[clamp(1.75rem,4vw,2.75rem)] max-w-[58ch] text-[15px] leading-relaxed sm:text-[17px]">
         We retarget this résumé against each posting.{" "}
-        <strong className="rounded-[6px] bg-[var(--color-accent-500)] px-1.5 py-px">
+        <strong className="font-medium text-[var(--color-accent-700)]">
           Nothing is invented
         </strong>{" "}
         —

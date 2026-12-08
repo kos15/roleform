@@ -56,7 +56,7 @@ export default async function AnalyzePage({
       <PromoMarquee />
       <div className="rise-in mb-[clamp(2rem,4vw,3rem)] max-w-[760px]">
         <p className="eyebrow mb-3.5">Step 1 of 3 · The posting</p>
-        <h1 className="mb-5 text-[clamp(3rem,6.4vw,6rem)] leading-[0.92]">
+        <h1 className="mb-5 text-[clamp(2.4rem,4.48vw,4.08rem)] leading-[0.92]">
           One résumé in.
           <br />
           {drafts} tailored out.

@@ -61,7 +61,7 @@ export function QueuedRuns({ runs }: { runs: QueuedRunView[] }) {
 
   return (
     <div
-      className="rise-in mb-7 rounded-[var(--radius-lg)] bg-[var(--color-accent-500)] p-6"
+      className="rise-in mb-7 rounded-[var(--radius-lg)] border border-[var(--color-accent-300)] bg-[var(--color-accent-100)] p-6"
     >
       {wall ? <TokenWallDialog wall={wall} onClose={() => setWall(null)} /> : null}
 

@@ -72,7 +72,7 @@ export function DocPage({ doc }: { doc: Doc }) {
             >
               <div className="flex items-baseline gap-4">
                 {numbered ? (
-                  <span className="display text-[clamp(2.5rem,4vw,3.5rem)] leading-[0.9] text-[var(--color-accent-600)]">
+                  <span className="display text-[clamp(2rem,2.8vw,2.38rem)] leading-[0.9] text-[var(--color-accent-600)]">
                     {numbered[1]}
                   </span>
                 ) : null}

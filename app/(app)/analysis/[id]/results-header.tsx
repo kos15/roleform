@@ -94,7 +94,7 @@ export function ResultsHeader({
             </p>
           ) : null}
 
-          <h1 className="mb-[22px] break-words text-[clamp(2.25rem,7.8vw,7.6rem)]">
+          <h1 className="mb-[22px] break-words text-[clamp(1.8rem,5.46vw,5.17rem)]">
             {analysis.title ?? "This role"}
           </h1>
           {meta.length ? (
@@ -171,13 +171,13 @@ export function ResultsHeader({
 
           <div
             aria-hidden
-            className="relative hidden min-h-[320px] flex-[1.35_1_280px] rounded-[26px] sm:block bg-[var(--color-accent-500)] px-6 py-7"
+            className="relative hidden min-h-[320px] flex-[1.35_1_280px] rounded-[26px] sm:block border border-[var(--color-line)] bg-[var(--color-bg-sunken)] px-6 py-7"
           >
             <div className="relative z-[2] flex flex-col items-start gap-[13px]">
               {meta.map(({ key, value, icon: Icon }) => (
                 <span
                   key={key}
-                  className="tag tag-outline min-h-[38px] max-w-full bg-[var(--color-accent-500)] px-[15px] text-[15px]"
+                  className="tag tag-outline min-h-[38px] max-w-full bg-[var(--color-bg)] px-[15px] text-[15px]"
                 >
                   <Icon className="lucide h-[15px] w-[15px] flex-none" />
                   <span className="truncate">{value}</span>
@@ -235,11 +235,11 @@ export function ResultsHeader({
   );
 }
 
-/** Card and pill paint per bucket: outline on paper, marigold, pink. */
+/** Card and pill paint per bucket: outline, the spark, graphite. Pill text is always the text token. */
 const BUCKET_TONE = {
-  evidenced: { card: "bg-[var(--color-bg-raised)]", pill: "border-[var(--color-text)] bg-transparent" },
-  partial: { card: "bg-[var(--color-accent-100)]", pill: "border-transparent bg-[var(--color-accent-500)]" },
-  absent: { card: "bg-[var(--color-sage-200)]", pill: "border-transparent bg-[var(--color-sage-500)]" },
+  evidenced: { card: "bg-[var(--color-bg-raised)]", pill: "border-[var(--color-text)] bg-transparent text-[var(--color-text)]" },
+  partial: { card: "bg-[var(--color-accent-100)]", pill: "border-transparent bg-[var(--color-accent-500)] text-[var(--color-text)]" },
+  absent: { card: "bg-[var(--color-sage-200)]", pill: "border-transparent bg-[var(--color-sage-300)] text-[var(--color-text)]" },
 } as const;
 
 function Bucket({

@@ -63,7 +63,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
 
       <header className="mb-[clamp(2rem,4vw,3rem)] max-w-[72ch]">
         <p className="eyebrow mb-3.5">{guide.kicker}</p>
-        <h1 className="mb-5 text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.92]">{guide.title}</h1>
+        <h1 className="mb-5 text-[clamp(2.2rem,4.2vw,3.74rem)] leading-[0.92]">{guide.title}</h1>
         <p className="text-sm text-[var(--color-text-muted)]">
           Updated{" "}
           <time dateTime={guide.updated}>
@@ -81,7 +81,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           the one a skimming reader needs. */}
       <section
         aria-label="Short answer"
-        className="mb-[clamp(2.5rem,5vw,4rem)] max-w-[80ch] rounded-[var(--radius-lg)] bg-[var(--color-accent-500)] px-[clamp(1.25rem,3vw,2rem)] py-6"
+        className="mb-[clamp(2.5rem,5vw,4rem)] max-w-[80ch] rounded-[var(--radius-lg)] border border-[var(--color-accent-300)] bg-[var(--color-accent-100)] px-[clamp(1.25rem,3vw,2rem)] py-6"
       >
         <p className="eyebrow mb-2 text-[var(--color-text)]">The short answer</p>
         <p className="text-[clamp(17px,1.6vw,19px)] font-semibold leading-relaxed">{guide.answer}</p>

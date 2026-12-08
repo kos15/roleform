@@ -227,7 +227,7 @@ export function ParsingScreen({
           />
         )}
         <div className="max-w-[760px] space-y-5">
-          <h1 className="text-[clamp(2.75rem,5.5vw,5rem)] leading-[0.92]">
+          <h1 className="text-[clamp(2.2rem,3.85vw,3.4rem)] leading-[0.92]">
             This run is waiting for your limit to reset
           </h1>
           <p className="text-[15px] leading-relaxed text-[var(--color-text-muted)] sm:text-[17px]">
@@ -247,7 +247,7 @@ export function ParsingScreen({
   if (failed) {
     return (
       <div className="max-w-[760px] space-y-5">
-        <h1 className="text-[clamp(2.75rem,5.5vw,5rem)] leading-[0.92]">This analysis stopped</h1>
+        <h1 className="text-[clamp(2.2rem,3.85vw,3.4rem)] leading-[0.92]">This analysis stopped</h1>
         <ErrorRegion title="What failed">{failed}</ErrorRegion>
         <p className="text-sm text-[var(--color-text-muted)]">
           Whatever finished before the failure was kept — we resume rather than restart. Picking it

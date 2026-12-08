@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense, cache } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { UserButton } from "@clerk/nextjs";
-import { Brand } from "@/components/brand";
+import { BrandMark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { LowBalanceBanner } from "@/components/low-balance-banner";
 import { RenewalBanner } from "@/components/renewal-banner";
 import { SiteFooter } from "@/components/site-footer";
@@ -38,7 +39,7 @@ const viewerIsAdmin = cache(async (): Promise<boolean> => {
 
 function headerLinks(isAdmin: boolean, jobs = true) {
   return [
-    { href: "/analyze", label: "New analysis", match: ["/analyze", "/analysis", "/onboarding"] },
+    { href: "/analyze", label: "New analysis", match: ["/analyze", "/analysis", "/onboarding"], spark: true },
     ...(jobs ? [{ href: "/jobs", label: "Jobs" }] : []),
     { href: "/history", label: "History" },
     { href: "/profile", label: "Profile" },
@@ -69,8 +70,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="nav">
-        <Link href="/analyze" className="mr-auto flex items-center no-underline">
-          <Brand />
+        <Link href="/analyze" className="nav-logo" aria-label="Roleform — new analysis">
+          <BrandMark size={28} />
         </Link>
 
         {/* Below 860px these move to the bottom bar and the sheet, which is
@@ -84,14 +85,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <HeaderNav />
         </Suspense>
 
-        <div className="ml-auto flex flex-none items-center gap-3.5">
+        <div className="ml-auto flex flex-none items-center gap-1.5">
           {/* The walkthrough spotlights header controls that have moved to the
               bottom bar below 860px, so the launcher drops there too. */}
           <span className="wide-only contents">
             <TourLauncher />
           </span>
 
-          <span aria-hidden className="wide-only h-[30px] w-px bg-[var(--color-line)]" />
+          <ThemeToggle />
 
           {/* The first name, or a prompt to add one (F33). Ours rather than
               UserButton's showName, which printed an email address for anyone
@@ -102,14 +103,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
           {/* UserButton stays at every width: it is the only way out of the
               session. */}
-          <UserButton appearance={{ elements: { avatarBox: { width: 44, height: 44 } } }} />
+          <UserButton appearance={{ elements: { avatarBox: { width: 36, height: 36 } } }} />
         </div>
       </header>
 
       {/* Under the header rather than inside a page: it is about the account,
           not about whatever surface you happen to be on, and it says its piece
           once per cycle (F19). */}
-      <div className="px-[clamp(1.1rem,6vw,6rem)]">
+      <div className="mx-auto w-full max-w-[1320px] px-[clamp(14px,3vw,40px)]">
         <Suspense fallback={null}>
           <LowBalanceBanner />
         </Suspense>
@@ -118,7 +119,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </Suspense>
       </div>
 
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-[clamp(1.1rem,6vw,6rem)] pb-[clamp(3rem,7vw,6.5rem)] pt-[clamp(1.75rem,5vw,4.5rem)]">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-[clamp(14px,3vw,40px)] pb-16 pt-6">
         {children}
       </main>
 

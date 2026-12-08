@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Figtree } from "next/font/google";
+import { Roboto, Caveat, Roboto_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { AgentTools } from "@/components/agent-tools";
@@ -8,24 +8,35 @@ import { RfWaitDefine } from "@/components/wait-overlay";
 import { PushSession } from "@/components/push-session";
 import { INTRO_SCRIPT } from "@/components/landing-intro";
 import { RoleformGuide } from "@/components/roleform-guide";
+import { THEME_SCRIPT } from "@/components/theme-toggle";
+import { PointerSpot } from "@/components/pointer-spot";
 import { AuthStateSync } from "@/components/auth-state-sync";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo/site";
 import { ICON_VERSION } from "@/lib/seo/icons";
 
 /**
- * Anton is the only display voice; Figtree carries body copy (CLAUDE.md §9).
- * Both are wired to the token names the DS classes read.
+ * Particle type (CLAUDE.md §9): Roboto for everything you read and click,
+ * Caveat for the handwritten asides, Roboto Mono for code. Each is wired to
+ * the token names the DS classes read.
  */
-const anton = Anton({
-  weight: "400",
+const roboto = Roboto({
+  weight: ["300", "400", "500", "700", "900"],
   subsets: ["latin"],
-  variable: "--font-anton",
+  variable: "--font-roboto",
   display: "swap",
 });
 
-const figtree = Figtree({
+const caveat = Caveat({
+  weight: ["500", "600", "700"],
   subsets: ["latin"],
-  variable: "--font-figtree",
+  variable: "--font-caveat",
+  display: "swap",
+});
+
+const robotoMono = Roboto_Mono({
+  weight: ["400", "500"],
+  subsets: ["latin"],
+  variable: "--font-roboto-mono",
   display: "swap",
 });
 
@@ -93,7 +104,7 @@ export const metadata: Metadata = {
 
 // viewport-fit=cover lets the installed app paint under the iPhone notch and
 // home indicator; the bottom tab bar already pads by env(safe-area-inset-*).
-export const viewport: Viewport = { themeColor: "#f8f0e3", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#000000", viewportFit: "cover", colorScheme: "dark light" };
 
 /**
  * Clerk's own screens (the sign-in modal, the routed pages, the user menu),
@@ -104,37 +115,39 @@ export const viewport: Viewport = { themeColor: "#f8f0e3", viewportFit: "cover" 
  */
 const clerkAppearance = {
   variables: {
-    colorPrimary: "#4a0d0d",
-    colorText: "#4a0d0d",
-    colorTextSecondary: "#7a5647",
-    colorBackground: "#fffbf4",
-    colorInputBackground: "#f8f0e3",
-    colorInputText: "#4a0d0d",
-    borderRadius: "14px",
-    fontFamily: "var(--font-figtree), ui-sans-serif, system-ui, sans-serif",
+    colorPrimary: "#d97757",
+    colorText: "#ffffff",
+    colorTextSecondary: "#a3a3a3",
+    colorBackground: "#0a0a0a",
+    colorInputBackground: "#171717",
+    colorInputText: "#ffffff",
+    colorNeutral: "#ffffff",
+    colorTextOnPrimaryBackground: "#000000",
+    borderRadius: "12px",
+    fontFamily: "var(--font-roboto), Helvetica Neue, Arial, sans-serif",
   },
   elements: {
-    card: { boxShadow: "none", borderRadius: "30px" },
-    cardBox: { boxShadow: "none", borderRadius: "30px" },
-    headerTitle: { fontWeight: 800, fontSize: "24px" },
+    card: { boxShadow: "none", borderRadius: "28px", border: "1px solid var(--color-line)" },
+    cardBox: { boxShadow: "none", borderRadius: "28px" },
+    headerTitle: { fontWeight: 700, fontSize: "24px" },
     formButtonPrimary: {
-      minHeight: "50px",
-      borderRadius: "999px",
-      background: "var(--color-text)",
-      color: "var(--color-accent-500)",
-      fontWeight: 800,
+      minHeight: "44px",
+      borderRadius: "12px",
+      background: "var(--color-accent-500)",
+      color: "var(--color-on-accent)",
+      fontWeight: 500,
       fontSize: "15px",
       boxShadow: "none",
       textTransform: "none" as const,
     },
     socialButtonsBlockButton: {
-      minHeight: "50px",
-      borderRadius: "999px",
-      border: "1.5px solid var(--color-text)",
-      fontWeight: 700,
+      minHeight: "44px",
+      borderRadius: "12px",
+      border: "1px solid var(--color-line-strong)",
+      fontWeight: 500,
     },
-    formFieldInput: { minHeight: "50px", border: "1.5px solid var(--color-line)" },
-    footerActionLink: { fontWeight: 800, color: "var(--color-text)" },
+    formFieldInput: { minHeight: "44px", border: "1px solid var(--color-line-strong)" },
+    footerActionLink: { fontWeight: 500, color: "var(--color-accent-700)" },
   },
 };
 
@@ -151,8 +164,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       {/* The head script may set data-intro on <html> before hydration, so
           React is told not to expect the server's attributes there. */}
-      <html lang="en" className={`${anton.variable} ${figtree.variable}`} suppressHydrationWarning>
+      <html
+        lang="en"
+        data-theme="dark"
+        className={`${roboto.variable} ${caveat.variable} ${robotoMono.variable}`}
+        suppressHydrationWarning
+      >
         <head>
+          {/* Dark is the default; a stored light choice applies before paint. */}
+          <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
           {/* Decides the landing intro before first paint (landing-intro.tsx). */}
           <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         </head>
@@ -164,6 +184,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <RfWaitDefine />
           <PushSession />
           <RoleformGuide />
+          <PointerSpot />
         </body>
       </html>
     </ClerkProvider>

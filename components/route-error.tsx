@@ -41,7 +41,7 @@ export function RouteError({
   return (
     <div className="max-w-[760px] py-[clamp(1rem,4vw,3rem)]">
       <p className="eyebrow mb-3.5">{stale ? "Updated" : "Something went wrong"}</p>
-      <h1 className="mb-5 text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.92]">
+      <h1 className="mb-5 text-[clamp(2rem,3.5vw,2.89rem)] leading-[0.92]">
         {stale ? "Roleform was just updated" : "This screen didn’t load"}
       </h1>
       <p className="mb-8 max-w-[56ch] text-[17px] leading-relaxed text-[var(--color-text-muted)]">
