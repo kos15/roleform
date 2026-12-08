@@ -948,9 +948,18 @@
     .analysis-shell {
       grid-template-columns: 256px minmax(0, 1fr) 288px;
       gap: clamp(2rem, 3vw, 3.5rem);
-      /* Widen past the page's 1320px cap (up to 1560px) rather than carve the
-         rail out of the section: the main column keeps ~730–890px. */
+    }
+    /* Widen past the page's 1320px cap (up to 1560px) rather than carve the
+       rail out of the section: the main column keeps ~730–890px. The frame
+       holds the promo marquee and the shell, so both share one width. */
+    .analysis-frame {
       margin-inline: calc(50% - min(780px, 50vw - 40px));
+    }
+    /* The header follows on analysis pages, so its edges line up with the
+       side panel and the rail: same content width, min(1560px, 100vw - 80px). */
+    :root:has(.analysis-shell) .nav {
+      max-width: min(1640px, 100vw);
+      padding-inline: 40px;
     }
     .context-rail { display: flex;
       position: sticky;
@@ -962,6 +971,18 @@
     }
   }
   /* .context-rail-end */
+  /* The three coverage buckets (F4): a long posting can put dozens of pills
+     in one card, so the list scrolls inside a capped card instead of pushing
+     the drafts off the screen. The opened requirement sits below the list. */
+  .bucket-list {
+    max-height: 15rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    /* 4px clears the 2px focus ring at a 2px offset: overflow clips at the
+       padding edge, so anything thinner cuts the ring on every pill. */
+    padding: 4px 8px 4px 4px;
+  }
+
   .rail-block {
     padding: 16px 16px 14px;
     background: var(--color-panel);

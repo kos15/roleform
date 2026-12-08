@@ -73,8 +73,18 @@ describe("particle theme", () => {
     expect(wide).toContain(".context-rail { display: flex;");
     // The rail must not squeeze the section: the shell widens past the 1320px
     // page cap, up to 1560px, instead of carving the rail out of it.
-    expect(wide).toContain("margin-inline: calc(50% - min(780px, 50vw - 40px));");
+    expect(wide).toMatch(/\.analysis-frame \{\s*margin-inline: calc\(50% - min\(780px, 50vw - 40px\)\);/);
+    // The header widens with it, on analysis pages only, so its edges line up
+    // with the side panel and the rail: content width min(1560px, 100vw - 80px).
+    expect(wide).toMatch(/:root:has\(\.analysis-shell\) \.nav \{\s*max-width: min\(1640px, 100vw\);/);
     // Below 1440 the rail takes no space at all: pages look as they did.
     expect(css).toMatch(/\.context-rail \{[^}]*display: none;/);
+  });
+  it("caps the three coverage bucket cards and scrolls a long list inside them", () => {
+    expect(css).toMatch(/\.bucket-list \{[^}]*max-height: 15rem;[^}]*overflow-y: auto;/);
+    // Overflow clips at the padding edge; the focus ring reaches 4px out.
+    expect(css).toMatch(/\.bucket-list \{[^}]*padding: 4px 8px 4px 4px;/);
+    const header = sourceOf("app/(app)/analysis/[id]/results-header.tsx");
+    expect(header).toContain('className="bucket-list');
   });
 });

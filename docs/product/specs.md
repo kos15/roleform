@@ -740,7 +740,9 @@ retired with the stage list, Oct 2026.)
 ### F4 — Coverage + score header
 
 `Analysis complete · {jdSource}` with extracted JdMeta, the score ring, verdict, note, and three
-bucket cards with counts and tags.
+bucket cards with counts and tags. Each card's list of tags is capped at 15rem and scrolls inside
+the card (`.bucket-list`), so a long posting cannot push the drafts below the fold; the opened
+requirement's detail sits under the list, outside the scroll.
 
 The header and the three buckets sit at the top of **Résumés only**. Every section carries the
 analysis nav: a sticky left sidebar at ≥1024px (the ring with its three counts, N4; the role title;
@@ -758,6 +760,8 @@ Reliability). Real links, so a section is shareable and the back button behaves.
 **The context rail (Dec 2026).** At ≥1440px the analysis shell grows a third column (288px) and
 widens past the page's 1320px cap, up to 1560px, so the section keeps ~730–890px rather than
 losing the rail's width. Below 1440px the rail is `display: none` and pages read exactly as before.
+The header follows on analysis pages (`:root:has(.analysis-shell) .nav`), so its edges line up with
+the side panel and the rail, and the promo marquee shares the same frame (`.analysis-frame`).
 It is streamed (Suspense), so it never holds up the section. Every line is a projection of rows the
 analysis already holds — `lib/db/queries/context-rail.ts` over the pure selectors in
 `lib/domain/context-rail.ts`; no model call (N12/N13), no readiness score, progress as "n of m"

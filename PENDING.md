@@ -255,7 +255,10 @@ own files; what is still open is here.
 - [x] ~~F26.4: run the database drills in a Web Worker with a per-run deadline; a runaway query is stopped, the engine rebuilt, and the member told why (`statement_timeout` never fires in single-threaded PGlite)~~ — 2026-12-08
 - [x] ~~Context rail: a third analysis column at ≥1440px — Next step (roadmap n of m), the section's own block (drafts · answers · next course · quiz misses · next round), rows only, no model call (N12/N13), counts never percentages (N4/N16)~~ — 2026-12-08
 - [ ] Minor: the rail's reads run at every viewport though it shows only at ≥1440px — gate on a client width check or a lazy route if it ever shows in p95 — neji, context-rail review
-- [ ] Minor: at ≥1440px the analysis shell (up to 1560px) is wider than the 1320px header and promo marquee — look at it on production and align the header if it reads off — neji, context-rail review
+- [x] ~~Minor: at ≥1440px the analysis shell (up to 1560px) is wider than the 1320px header and promo marquee — look at it on production and align the header if it reads off — neji, context-rail review~~ — 2026-12-08
+- [x] ~~Coverage buckets on Résumés: cap each card's pill list (15rem) and scroll inside it, so a long posting cannot push the drafts off the screen~~ — 2026-12-08
+- [ ] Minor: header ↔ rail alignment is exact with overlay scrollbars only; with a classic 15px scrollbar the logo and rail are ~7.5px apart between 1440 and ~1655px (vw counts the scrollbar) — `scrollbar-gutter: stable` or one shared unit — neji, header-width review
+- [ ] Minor: nothing signals that a bucket list scrolls under overlay scrollbars (macOS/iOS) — a bottom fade or "+n more" — neji, header-width review
 - [ ] Check the rail stays fresh after a tick, an answer or a finished quiz followed by a client-side tab change (the layout re-renders only on revalidate / router.refresh) — neji, context-rail review
 - [ ] Minor: `--color-text-faint` is under 4.5:1 on light `--color-chip` / `--color-bg-high` / `--color-fill-3` (unchanged from the old palette) — neji, warm light review
 - [ ] Minor: CLAUDE.md §13 fixed vocabulary lacks `DbProblem` · `DbProbe` · `DbRun` · `DbVerdict`; §8 stack table lacks PGlite · mingo · json5 — neji, F26.4 review

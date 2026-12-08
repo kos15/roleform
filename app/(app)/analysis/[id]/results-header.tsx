@@ -275,7 +275,7 @@ function Bucket({
       {requirements.length === 0 ? (
         <p className="text-sm text-[var(--color-text-muted)]">Nothing in this bucket.</p>
       ) : (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="bucket-list flex flex-wrap gap-2">
           {requirements.map((r) => {
             const selected = openId === r.id;
             return (
