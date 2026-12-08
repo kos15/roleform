@@ -67,22 +67,35 @@ export function DbPractice({ bank }: { bank: DbProblem[] }) {
     };
   }, [problem]);
 
-  const onRun = useCallback(async () => {
-    if (!session.current) return;
-    setBusy("run");
-    setVerdict(null);
-    setRun(await session.current.run(src));
-    setBusy(null);
-  }, [src]);
-
-  const onCheck = useCallback(async () => {
-    if (!session.current) return;
-    setBusy("check");
-    const r = await session.current.check(src);
-    setRun(r.run);
-    setVerdict(r.verdict);
-    setBusy(null);
-  }, [src]);
+  // A run belongs to the drill it started on: if the member switched drills
+  // while it ran, its result is dropped rather than shown under the new one.
+  const act = useCallback(
+    async (kind: "run" | "check") => {
+      const s = session.current;
+      if (!s) return;
+      setBusy(kind);
+      setVerdict(null);
+      try {
+        if (kind === "run") {
+          const r = await s.run(src);
+          if (session.current === s) setRun(r);
+        } else {
+          const r = await s.check(src);
+          if (session.current === s) {
+            setRun(r.run);
+            setVerdict(r.verdict);
+          }
+        }
+      } catch {
+        if (session.current === s) setRun({ ok: false, error: "The engine stopped. Reopen this drill to try again." });
+      } finally {
+        if (session.current === s) setBusy(null);
+      }
+    },
+    [src],
+  );
+  const onRun = useCallback(() => act("run"), [act]);
+  const onCheck = useCallback(() => act("check"), [act]);
 
   const pickEngine = (next: DbEngine) => {
     setEngine(next);
@@ -100,12 +113,14 @@ export function DbPractice({ bank }: { bank: DbProblem[] }) {
           options={DB_ENGINES.map((e) => ({ value: e.key, label: e.label }))}
           value={engine}
           onChange={pickEngine}
+          disabled={busy === "run" || busy === "check"}
         />
         <Choice
           label="Drill"
           options={problems.map((p) => ({ value: p.slug, label: `${DIFFICULTY_LABEL[p.difficulty]} · ${p.title}` }))}
           value={problem.slug}
           onChange={setSlug}
+          disabled={busy === "run" || busy === "check"}
         />
       </div>
 

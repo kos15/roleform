@@ -97,6 +97,7 @@ function endOfQuoted(s: string, start: number, quote: string): number {
 /** Strips string literals and comments, so keyword checks only see code. */
 function codeOnly(sql: string): string {
   return sql
+    .replace(/\$([A-Za-z_]\w*)?\$[\s\S]*?\$\1\$/g, "''")
     .replace(/--[^\n]*/g, " ")
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/'(?:[^']|'')*'/g, "''")
@@ -109,7 +110,11 @@ function codeOnly(sql: string): string {
  * back itself would escape that, so it is refused with a reason.
  */
 export function rejectTransactionControl(sql: string): string | null {
-  return /\b(begin|commit|rollback|start\s+transaction|savepoint|release)\b/i.test(codeOnly(sql))
+  const code = codeOnly(sql);
+  // END and ABORT are PostgreSQL's synonyms for COMMIT and ROLLBACK. Only at the
+  // start of a statement: a bare \bend\b would refuse every CASE expression.
+  return /\b(begin|commit|rollback|start\s+transaction|savepoint|release)\b/i.test(code) ||
+    /(^|;)\s*(end|abort)\b/i.test(code)
     ? "Leave out BEGIN / COMMIT / ROLLBACK: every run is rolled back for you, so the tables start fresh each time."
     : null;
 }
@@ -291,7 +296,8 @@ export type DbRun = { ok: true; output: DbOutput; probes: DbProbeResult[] } | { 
  * The verdict on a member's run, against the reference run on the same data.
  * With probes (a Supabase policy drill) the policy is what is being judged,
  * so every probe has to agree: the same rows, or a refusal where the
- * reference was refused. Error text is matched by kind, not by wording.
+ * reference was refused. Any refusal matches any refusal: the drills' probes
+ * only differ in whether a statement is allowed, not in why it is refused.
  */
 export function judge(expected: DbRun, actual: DbRun, ordered: boolean): DbVerdict {
   if (!actual.ok) return { match: false, reason: actual.error };

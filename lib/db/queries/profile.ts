@@ -174,13 +174,15 @@ export async function commitProfile(args: {
 
     let profile: { id: string };
     if (existing) {
-      await tx.experienceBullet.updateMany({
-        where: { clerkUserId: args.clerkUserId, profileId: existing.id, retiredAt: null },
-        data: { retiredAt: new Date() },
-      });
+      // Update first: it takes the row lock, so a second re-import (double
+      // submit, two tabs) waits here and then retires this one's bullets too.
       await tx.masterProfile.update({
         where: { id: existing.id },
         data: { ...data, updatedAt: new Date() },
+      });
+      await tx.experienceBullet.updateMany({
+        where: { clerkUserId: args.clerkUserId, profileId: existing.id, retiredAt: null },
+        data: { retiredAt: new Date() },
       });
       profile = existing;
     } else {
@@ -269,12 +271,10 @@ export async function commitProfile(args: {
  * Saving an edit to an EXISTING profile (M2.6).
  *
  * Distinct from `commitProfile` on purpose, and the distinction is the whole
- * point. `commitProfile` is the import path: it replaces the profile, which
- * cascades every `experience_bullets` row away and mints new ids. Running that
- * on every autosave did two bad things — it broke outright once any analysis
- * existed (`tailored_bullets.source_bullet_id` is `onDelete: Restrict`, N1),
- * and where it did succeed it severed every past draft's route back to the
- * bullet it came from.
+ * point. `commitProfile` is the import path: it retires every live bullet and
+ * mints new ids for the new résumé. Running that on every autosave would sever
+ * every past draft's route back to the bullet it came from (it once deleted
+ * the profile outright, which also failed once any analysis existed — N1).
  *
  * This path matches on the paths already recorded in `x_roleform.bulletIds`:
  *

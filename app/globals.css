@@ -25,6 +25,7 @@
   /* The analysis side panel: a surface of its own, set apart from the main column. */
   --color-panel: #0d0d0d;
   --color-panel-line: rgb(255 255 255 / 0.1);
+  --color-panel-hover: rgb(255 255 255 / 0.06);
   --color-text: #ffffff;
   --color-text-muted: #a3a3a3;
   --color-text-faint: #808080;
@@ -197,6 +198,7 @@
     --color-bg-high: #f6d9ca;
     --color-panel: #fdebe0;
     --color-panel-line: #f2cdb9;
+    --color-panel-hover: rgb(255 255 255 / 0.6);
     --color-text: #1c120d;
     --color-text-muted: #5e4a3f;
     --color-text-faint: #7a6356;
@@ -206,7 +208,7 @@
     --color-chip: #f8e1d4;
     --color-fill-3: #efcbb8;
     --color-link-hover: #a14a2e;
-        --color-scrim: rgb(0 0 0 / 0.4);
+    --color-scrim: rgb(0 0 0 / 0.4);
     --color-accent-100: #fbe8df;
     --color-accent-200: #f5cbb8;
     --color-accent-300: #eeaa8e;
@@ -926,8 +928,10 @@
       border: 1px solid var(--color-panel-line);
       border-radius: var(--radius-xl);
     }
-    :root[data-theme="light"] .section-nav .sidebar-item:hover,
-    :root[data-theme="light"] .section-nav .sidebar-foot-link:hover { background: rgb(255 255 255 / 0.6); }
+    @media (hover: hover) and (pointer: fine) {
+      .section-nav .sidebar-item:not([aria-current="page"]):hover,
+      .section-nav .sidebar-foot-link:hover { background: var(--color-panel-hover); }
+    }
     :root[data-theme="light"] .section-nav .sidebar-item[aria-current="page"] {
       background: var(--color-bg-raised);
       box-shadow: var(--shadow-sm);
@@ -975,7 +979,7 @@
     background: var(--color-bg-raised);
     border: 1px solid var(--color-line);
   }
-  :root[data-theme="light"] .journey-next[data-last="true"] { --color-text: #1c120d; --color-text-muted: #5e4a3f; }
+  :root[data-theme="light"] .journey-next[data-last="true"] { --color-text: var(--color-sage-900); --color-text-muted: var(--color-sage-700); }
   @media (prefers-reduced-motion: reduce) {
     .strip-chip,
     .sidebar-item,

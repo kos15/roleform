@@ -103,3 +103,16 @@ describe("ordering", () => {
     expect(verdict).toEqual({ match: false, reason: "Row 1 differs from the expected result." });
   });
 });
+
+describe("rollback isolation (neji)", () => {
+  it("a statement that ends the run's transaction is refused and leaves the tables intact", async () => {
+    const problem = DB_BANK.find((p) => p.slug === "postgres-no-shipped-orders")!;
+    const s = await openDbSession(problem);
+    sessions.push(s);
+    const escaped = await s.run("select 1; end; truncate customers cascade;");
+    expect(escaped.ok).toBe(false);
+    const after = await s.run("select count(*) from customers");
+    expect(after.ok && Number(after.output.rows[0][0])).toBe(5);
+    expect((await s.check("select 1 where false")).verdict.match).toBe(false);
+  }, 30_000);
+});

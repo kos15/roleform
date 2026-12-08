@@ -76,9 +76,13 @@ type Result = { rows: unknown[]; fields: Field[] };
 
 async function openSql(problem: DbProblem): Promise<DbSession> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
   const prelude = problem.engine === "supabase" ? SUPABASE_PRELUDE : problem.engine === "mysql" ? MYSQL_PRELUDE : "";
-  await pg.exec(prelude + problem.setup);
+  const fresh = async () => {
+    const db = new PGlite();
+    await db.exec(prelude + problem.setup);
+    return db;
+  };
+  let pg = await fresh();
 
   const toOutput = (r: Result | undefined): DbOutput =>
     r ? { columns: r.fields.map((f) => f.name), rows: r.rows as unknown[][] } : { columns: [], rows: [] };
@@ -92,9 +96,18 @@ async function openSql(problem: DbProblem): Promise<DbSession> {
     const sql = problem.engine === "mysql" ? translateMysql(src) : src;
     if (sql.trim() === "") return { ok: false, error: "Write a query first." };
 
+    let escaped = false;
     await pg.exec("begin");
     try {
       const results = (await pg.exec(sql, { rowMode: "array" })) as Result[];
+      // Second lock behind rejectTransactionControl: if the answer ended the
+      // run's transaction anyway, a savepoint fails here and the engine is rebuilt.
+      try {
+        await pg.exec("savepoint __guard; release savepoint __guard;");
+      } catch {
+        escaped = true;
+        return { ok: false, error: "Leave out transaction control: every run is rolled back for you." };
+      }
       const last = [...results].reverse().find((r) => r.fields.length > 0);
       const probes: DbProbeResult[] = [];
       for (const probe of problem.probes ?? []) {
@@ -121,7 +134,12 @@ async function openSql(problem: DbProblem): Promise<DbSession> {
     } catch (e) {
       return { ok: false, error: messageOf(e) };
     } finally {
-      await pg.exec("rollback");
+      if (escaped) {
+        await pg.close().catch(() => undefined);
+        pg = await fresh();
+      } else {
+        await pg.exec("rollback");
+      }
     }
   };
 
@@ -149,7 +167,7 @@ async function openMongo(problem: DbProblem): Promise<DbSession> {
     if (!parsed.ok) return { ok: false, error: parsed.error };
     const { command } = parsed;
     const data = structuredClone(source);
-    const docs = data[command.collection];
+    const docs = Object.hasOwn(data, command.collection) ? data[command.collection] : undefined;
     if (!docs) {
       return { ok: false, error: `There is no "${command.collection}" collection here. Try ${Object.keys(data).join(" or ")}.` };
     }
@@ -162,7 +180,10 @@ async function openMongo(problem: DbProblem): Promise<DbSession> {
         if (command.limit !== undefined) cursor = cursor.limit(command.limit);
         out = cursor.all();
       } else if (command.op === "aggregate") {
-        out = aggregate(docs, command.pipeline, { collectionResolver: (name: string) => data[name] ?? [] });
+        out = aggregate(docs, command.pipeline, {
+          collectionResolver: (name: string) => (Object.hasOwn(data, name) ? data[name] : []),
+          scriptEnabled: false,
+        });
       } else {
         out = [find(docs, command.filter).all().length];
       }

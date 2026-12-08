@@ -60,6 +60,25 @@ describe("commitProfile", () => {
     expect(update.where).toEqual({ id: "old" });
   });
 
+  it("locks the profile row before retiring, so two re-imports cannot both leave live bullets (neji)", async () => {
+    tx.masterProfile.findFirst.mockResolvedValue({ id: "old" });
+    await commitProfile({ clerkUserId: "user_1", resume: RESUME, sourceDocumentId: null });
+    const lock = tx.masterProfile.update.mock.invocationCallOrder[0];
+    const retire = tx.experienceBullet.updateMany.mock.invocationCallOrder[0];
+    expect(lock).toBeLessThan(retire);
+  });
+
+  it("the last write maps every new bullet path to its new id", async () => {
+    tx.masterProfile.findFirst.mockResolvedValue({ id: "old" });
+    await commitProfile({ clerkUserId: "user_1", resume: RESUME, sourceDocumentId: null });
+    const rows = tx.experienceBullet.createMany.mock.calls[0][0].data as { id: string }[];
+    const last = tx.masterProfile.update.mock.calls.at(-1)![0];
+    expect(last.data.resumeJson.x_roleform.bulletIds).toEqual({
+      "work.0.highlights.0": rows[0].id,
+      "work.0.highlights.1": rows[1].id,
+    });
+  });
+
   it("first import creates the profile", async () => {
     tx.masterProfile.findFirst.mockResolvedValue(null);
     const out = await commitProfile({ clerkUserId: "user_1", resume: RESUME, sourceDocumentId: null });

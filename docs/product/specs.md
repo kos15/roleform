@@ -1983,7 +1983,8 @@ the three SQL engines, mingo (MIT) for MongoDB. The screen says what each engine
 Every SQL run sits in a transaction that is always rolled back (transaction control is refused
 with a reason), every Mongo run gets a fresh copy, so a DELETE never leaks into the next run. The
 answer is judged against the reference answer run on the same data (`judge`, pure, in
-`lib/domain/db-drill.ts`): column names are ignored, values compared by position, numbers and
+`lib/domain/db-drill.ts`): SQL column names are ignored and values compared by position (Mongo
+field names do count — each statement names the shape), numbers and
 numeric text agree, row order counts only when the drill asks for one. The verdict is words —
 "Correct" / "Not yet" with the reason — never a score (N16). Hints come one at a time; the
 solution sits behind a confirm and shows the usual mistake beside it. `tests/drill/db-bank.test.ts`

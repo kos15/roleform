@@ -185,3 +185,17 @@ describe("judge", () => {
     expect(judge(want, wrongRows, true).reason).toBe("As member A: Expected 2 rows, got 1.");
   });
 });
+
+describe("rejectTransactionControl — synonyms (neji)", () => {
+  it("refuses END and ABORT, PostgreSQL's synonyms for COMMIT and ROLLBACK", () => {
+    expect(rejectTransactionControl("select 1; end; truncate customers cascade;")).toMatch(/rolled back/);
+    expect(rejectTransactionControl("abort")).toMatch(/rolled back/);
+  });
+
+  it("still allows END inside a CASE expression and BEGIN … END in a dollar-quoted body", () => {
+    expect(rejectTransactionControl("select case when 1 > 0 then 'a' else 'b' end from t")).toBeNull();
+    expect(
+      rejectTransactionControl("create function f() returns int language plpgsql as $$ begin return 1; end $$; select f();"),
+    ).toBeNull();
+  });
+});
