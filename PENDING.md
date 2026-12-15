@@ -271,7 +271,7 @@ own files; what is still open is here.
 - [x] ~~Preview: the "show changes" mark reads a paper colour, not `--color-accent-200` — the dark theme made every change invisible on the white paper~~ — 2026-12-15
 - [x] ~~Mascot sheets resized to 720px WebP (drawn ≤80px a frame); unused starter SVGs removed; a structure test keeps non-icon rasters WebP~~ — 2026-12-15
 - [x] ~~Résumé preview renders on the server; only the "Changes highlighted" toggle is a client island (CSS reads `data-changes`)~~ — 2026-12-15
-- [ ] Results header renders on the server; only the coverage bucket (the open-requirement state) is a client component
+- [x] ~~Results header renders on the server; only the coverage bucket (the open-requirement state) is a client component~~ — 2026-12-15
 - [ ] Minor: with changes off the `<mark>` stays in the DOM, so VoiceOver/NVDA still announce "highlighted" around rewritten words — a styled `<span>` with visually-hidden "added" text hidden under `[data-changes="off"]` — neji, preview-server review
 - [ ] Minor: `results-header-server.test.tsx` "Bucket takes a plain Record" never reads `coverage` (openId null) — assert no `new Map(` in results-header.tsx or drive the open state — neji, preview-server review
 - [ ] Minor: no test pins the toggle's Check-icon colour fix (`text-[var(--color-text)]` in changes-toggle.tsx) — neji, preview-server review
