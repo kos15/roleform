@@ -265,3 +265,7 @@ own files; what is still open is here.
 - [ ] Minor: `judge` treats any refusal as matching any refusal; match on SQLSTATE 42501 / row-level security if a drill ever needs to tell refusals apart — neji, F26.4 review
 - [ ] Click through `/analysis/[id]/rapid/db` and the light side panel on the production deploy (signed in) — PGlite under `next build --turbopack` verified only in `next dev`
 - [ ] Minor: worker messages in `db-guard.ts` / `db-worker.ts` are typed, not Zod-parsed — an internal same-origin channel, noted against N6/N18 for completeness — neji, worker-deadline review
+
+## Cost, speed and prep quality — `docs/superpowers/plans/2026-12-15-cost-speed-prep-quality.md`
+
+- [x] ~~Preview: the "show changes" mark reads a paper colour, not `--color-accent-200` — the dark theme made every change invisible on the white paper~~ — 2026-12-15

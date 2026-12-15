@@ -25,6 +25,14 @@ import type { TemplateDef } from "@/lib/render/templates";
  */
 const PAPER = "#ffffff";
 const INK = "#201e1d";
+/** Exported so the change-mark test reads the same ink the paper uses. */
+export const PAPER_INK = INK;
+/**
+ * The added-word highlight. A paper colour, not a theme token: the paper is
+ * white in both themes, and `--color-accent-200` is near-black in dark mode,
+ * which made every change invisible there. Light ember, readable under INK.
+ */
+export const CHANGE_MARK = "#f5cbb8";
 const QUIET = "#645c50";
 const RULE = "#dcd3c4";
 /** The tinted card behind the skills list in the creative family. */
@@ -81,7 +89,7 @@ export function PreviewSurface({
   const byRewritten = new Map(pairs.map((p) => [p.rewritten, p]));
 
   const bullet = (text: string, key: number) => (
-    <Bullet key={key} text={text} pair={byRewritten.get(text)} showChanges={showChanges} />
+    <ChangedBullet key={key} text={text} pair={byRewritten.get(text)} showChanges={showChanges} />
   );
 
   return (
@@ -162,7 +170,7 @@ function Layout(props: LayoutProps) {
  * different promises: the first says we changed the words, the second says we
  * moved a number that was already in your bullet (CLAUDE.md §3).
  */
-function Bullet({
+export function ChangedBullet({
   text,
   pair,
   showChanges,
@@ -183,7 +191,7 @@ function Bullet({
           <mark
             key={k}
             className="rounded-[3px] px-0.5"
-            style={{ background: "var(--color-accent-200)", color: INK }}
+            style={{ background: CHANGE_MARK, color: INK }}
           >
             {op.text}
           </mark>
