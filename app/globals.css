@@ -1981,3 +1981,8 @@
   .timer-ring .track { stroke: var(--color-chip); }
   .timer-ring .fill { stroke: var(--color-accent-500); }
 }
+
+/* Preview "Changes highlighted" off: the server-rendered marks are hidden, and
+   what stays visible (same + added) is exactly the rewritten bullet. */
+[data-changes="off"] .rf-change-add { background: transparent !important; padding: 0; }
+[data-changes="off"] .rf-change-del, [data-changes="off"] .rf-change-tag { display: none; }

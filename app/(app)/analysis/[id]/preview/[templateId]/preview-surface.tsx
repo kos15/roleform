@@ -1,7 +1,4 @@
-"use client";
-
-import { useState } from "react";
-import { Check } from "lucide-react";
+import { ChangesToggle } from "./changes-toggle";
 import { diffWords } from "@/lib/domain/diff";
 import type { RenderModel } from "@/lib/render/model";
 import type { TemplateDef } from "@/lib/render/templates";
@@ -85,45 +82,25 @@ export function PreviewSurface({
    *  the toggle can sit in the same row without lifting them into the client. */
   actions?: React.ReactNode;
 }) {
-  const [showChanges, setShowChanges] = useState(true);
   const byRewritten = new Map(pairs.map((p) => [p.rewritten, p]));
 
+  // Marks are always rendered; the toggle hides them with CSS (data-changes).
   const bullet = (text: string, key: number) => (
-    <ChangedBullet key={key} text={text} pair={byRewritten.get(text)} showChanges={showChanges} />
+    <ChangedBullet key={key} text={text} pair={byRewritten.get(text)} showChanges />
   );
 
-  return (
-    <div>
-      <div className="mb-[18px] flex flex-wrap items-center gap-2.5">
-        {actions}
-        <button
-          type="button"
-          data-help="diff-toggle"
-          aria-pressed={showChanges}
-          onClick={() => setShowChanges((v) => !v)}
-          className="ml-auto flex min-h-10 items-center gap-2 rounded-[var(--radius-pill)] border-[1.5px] border-[var(--color-line)] bg-[var(--color-bg-raised)] py-0 pl-1.5 pr-3.5 text-sm font-bold"
-        >
-          <span
-            className={`grid h-[30px] w-[30px] place-items-center rounded-[var(--radius-pill)] ${
-              showChanges ? "bg-[var(--color-accent-500)]" : "bg-[var(--color-chip)]"
-            }`}
-          >
-            <Check className="lucide h-[13px] w-[13px]" strokeWidth={3} />
-          </span>
-          Changes highlighted
-        </button>
-      </div>
-
-      <div className="rounded-[var(--radius-xl)] bg-[var(--color-bg-sunken)] p-[clamp(1rem,3vw,2.5rem)]">
-        <div
-          className="mx-auto max-w-[720px] overflow-hidden rounded-[6px] shadow-[var(--shadow-lg)]"
-          style={{ background: PAPER, color: INK, fontFamily: template.fontStack }}
-        >
-          <Layout model={model} template={template} bullet={bullet} />
-        </div>
+  const paper = (
+    <div className="rounded-[var(--radius-xl)] bg-[var(--color-bg-sunken)] p-[clamp(1rem,3vw,2.5rem)]">
+      <div
+        className="mx-auto max-w-[720px] overflow-hidden rounded-[6px] shadow-[var(--shadow-lg)]"
+        style={{ background: PAPER, color: INK, fontFamily: template.fontStack }}
+      >
+        <Layout model={model} template={template} bullet={bullet} />
       </div>
     </div>
   );
+
+  return <ChangesToggle actions={actions}>{paper}</ChangesToggle>;
 }
 
 type BulletRenderer = (text: string, key: number) => React.ReactNode;
@@ -190,19 +167,19 @@ export function ChangedBullet({
         ) : op.kind === "added" ? (
           <mark
             key={k}
-            className="rounded-[3px] px-0.5"
+            className="rf-change-add rounded-[3px] px-0.5"
             style={{ background: CHANGE_MARK, color: INK }}
           >
             {op.text}
           </mark>
         ) : (
-          <del key={k} style={{ color: QUIET, opacity: 0.7 }}>
+          <del key={k} className="rf-change-del" style={{ color: QUIET, opacity: 0.7 }}>
             {op.text}
           </del>
         ),
       )}
       <span
-        className="ml-1.5 align-middle text-[10px] uppercase tracking-[0.08em]"
+        className="rf-change-tag ml-1.5 align-middle text-[10px] uppercase tracking-[0.08em]"
         style={{ color: QUIET }}
       >
         {pair.transform}
