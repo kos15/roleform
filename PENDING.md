@@ -292,7 +292,7 @@ own files; what is still open is here.
 
 ## Role tailoring — `docs/superpowers/plans/2026-12-15-role-tailoring.md`
 
-- [ ] Task 1: pure `planTailorBatches` in `lib/domain/tailor-batches.ts` — groups by `scopeRef` in ranked order, chunks at 8, no-requirement bullets never batched
+- [x] ~~Task 1: pure `planTailorBatches` in `lib/domain/tailor-batches.ts` — groups by `scopeRef` in ranked order, chunks at 8, no-requirement bullets never batched~~ — 2026-12-15
 - [ ] Task 2: `tailor_role` agent (`tailor-role@1`) — `roleTailorSchema(ids)` (id enum, exact length), structural verify, prompt builder with per-item requirement and correction, system prompt carrying every tailor-bullets rule
 - [ ] Task 3: `tailorRole` service (per-bullet guard + Jev, one repair call for flagged bullets only, verbatim fallback, tokens once per call) and pipeline stage ③ on role batches; `tailorBullet` and `TailoredResult.tokensUsed` removed
 - [ ] Task 4: retire `tailor_bullet` — delete the agent and its prompt builder, archive tailor-bullets@5 (PR-6), roster/SYSTEM/versions swap, health maps `tailor_role`, tokens-calibrate note
