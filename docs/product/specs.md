@@ -2599,7 +2599,7 @@ ceilings include reasoning tokens, which are metered like any other.
 | `extract_profile` | `extractProfile` | `DraftResumeSchema` | writer | 0 per call; up to 3 visible client attempts (F1) | — |
 | `transcribe_document` | `transcribeDocument` | `TranscriptionSchema` | writer | 1 | — |
 | `analyze_jd` | `analyzeJd` | `JdAnalysisSchema` | writer-fast | 1 | — |
-| `tailor_bullet` | `tailorBullet` | `TailoredBulletSchema` | writer | 1, then fail open to original | Jev fabrication, 1 rewrite, then verbatim |
+| `tailor_role` | `tailorRole` (`tailor-role@1`) | `roleTailorSchema(ids)`: the role's own ids as an enum, one row each | writer, effort low | 1 structural, then the batch stays verbatim | Guard + Jev fabrication per bullet against its own source; one repair call for flagged bullets only, then verbatim |
 | `tailor_summary` | `tailorSummary` | `TailorSummarySchema` | writer-fast | 1, then stock line | Jev fabrication, 1 rewrite, then stock line |
 | `interview_questions` | `generateQuestions` (`interview-questions@7`, F34 adds checkpoints, follow-ups, red flag) | `InterviewQuestionsSchema` | writer | 1 | — |
 | `answer_grade` (F34) | `gradeAnswer` (`answer-grade@1`) | `AnswerGradeSchema` | writer-fast, effort low | 1 | Jev answer claims on the coaching prose, 1 rewrite, then "Try again" |
@@ -2621,8 +2621,7 @@ call writes an `ai_runs` row (`check_fabrication`, `check_answer_claims`, `check
 forgotten at a call site. PostingReader and ProfileReader also get a semantic injection check (Jev);
 a flag is counted and the run proceeds (IN-5). Prompts put static rules first and the run's data last
 behind a fixed separator, with a per-agent `promptCacheKey`, so large shared prefixes are cached;
-`ai_runs.cached_input_tokens` shows the hit rate. Tailoring calls stay one bullet plus one
-requirement — below the provider's ~1,024-token cache floor, and that scoping outranks caching.
+`ai_runs.cached_input_tokens` shows the hit rate. Tailoring calls carry one role's bullets (at most eight), each with its own target requirement; that scoping outranks caching.
 
 **Evals:** `pnpm eval <agent> [--set] [--arm gpt5|gpt5+jev] [--dry]` (`scripts/evals/`), run by hand at a
 gate. `pnpm test` (tests/ai/agents.test.ts) holds the layer's pure decisions.
@@ -2630,7 +2629,7 @@ gate. `pnpm test` (tests/ai/agents.test.ts) holds the layer's pure decisions.
 - Every call uses `generateObject` with a Zod schema. The schema is the contract; the prompt is documentation for the model. Schema changes bump `prompt_version`.
 - Provider-agnostic — swapping providers is one import change, which is why the SDK was chosen over calling a provider API directly.
 - Every call writes an `ai_runs` row. Cost and schema-failure rate observable from day one.
-- **Never send the JD and the full profile in one tailoring call.** Scoping to one bullet plus its target requirement measurably reduces cross-contamination between roles.
+- **Never send the JD, or another role's bullets, in a tailoring call.** A call carries one role's bullets, each with its own target requirement; never the JD, never another role. That scoping is what stops one role's experience bleeding into another's bullet.
 - Course selection is **not** an LLM call (N8). Neither is gap ranking, skill resolution, level assignment or scheduling — all four are pure functions in `lib/domain/`.
 - The learning engine makes **exactly one** model call per run. Adding a second needs a written justification: it would be billed on every run, forever.
 

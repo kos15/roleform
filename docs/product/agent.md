@@ -96,7 +96,7 @@ array (or the no-policy block for cache tables) → smoke case → `deleteEveryt
 2. Write v2 under rules PR-1/PR-2. Remove any `.describe()` sentence the prompt now owns, and vice versa.
 3. Bump `PROMPT_VERSIONS`.
 4. Run three real analyses on preview; read `ai_runs` grouped by `prompt_version`; put the p50 delta in the PR body.
-5. If the purpose is `tailor_bullet` or `tailor_summary`: `pnpm check:fabrication`, read all 30 by hand. Zero, or revert that prompt.
+5. If the purpose is `tailor_role` or `tailor_summary`: `pnpm check:fabrication` and `pnpm eval role-tailor --set siblings`, read all 30 by hand. Zero, or revert that prompt.
 
 ### 4.4 Adding a job source
 
@@ -121,7 +121,7 @@ None of F21–F25 adds a call. The diet changes existing calls only:
 |---|---|---|---|
 | extract_profile | strong | 6,000 | 1 (was 2) |
 | analyze_jd | mid | 3,000 | 1 (was 2) |
-| tailor_bullet | strong | 200 | 1 |
+| tailor_role | strong | 1,000 + 400 per bullet | 1 |
 | tailor_summary | mid | 400 | 1 |
 | interview_questions | strong | 3,500 | 1 |
 | question_answer | mid | 2,500 | 1 |
