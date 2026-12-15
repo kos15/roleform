@@ -1529,6 +1529,22 @@ model CatalogSync {
   @@map("catalog_syncs")
 }
 
+/// F2 shared reading of a posting. No clerk_user_id: keyed by analyses.content_hash.
+/// Deleted per member on account deletion (app/actions/account.ts). RLS on, no policy.
+model JdCacheEntry {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  textHash      String    @map("text_hash")
+  promptVersion String    @map("prompt_version")
+  model         String
+  result        Json
+  hits          Int       @default(0)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastHitAt     DateTime? @map("last_hit_at") @db.Timestamptz
+
+  @@unique([textHash, promptVersion, model], map: "jd_cache_entries_key")
+  @@map("jd_cache_entries")
+}
+
 /**
  * ----------------------------------------------------------------- exports
  */
