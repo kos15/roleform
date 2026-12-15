@@ -15,3 +15,21 @@ describe("answer-grader eval set", () => {
     expect(text).toMatch(/Verdict: hire\./);
   });
 });
+
+describe("role-tailor eval sets", () => {
+  it("the single-bullet sets moved with the agent", () => {
+    expect(loadSet("role-tailor", "adversarial").length).toBeGreaterThanOrEqual(30);
+    expect(loadSet("role-tailor", "honest").length).toBeGreaterThanOrEqual(30);
+  });
+  it("the siblings set has ten roles, each trap on its owner bullet and no sibling's", () => {
+    const cases = loadSet("role-tailor", "siblings") as { items: { key: string; bullet: string }[]; traps: { owner: string; token: string }[] }[];
+    expect(cases.length).toBeGreaterThanOrEqual(10);
+    for (const c of cases) {
+      expect(new Set(c.items.map((i) => i.key)).size).toBe(c.items.length);
+      for (const t of c.traps) {
+        expect(c.items.find((i) => i.key === t.owner)?.bullet.toLowerCase()).toContain(t.token.toLowerCase());
+        for (const s of c.items.filter((i) => i.key !== t.owner)) expect(s.bullet.toLowerCase()).not.toContain(t.token.toLowerCase());
+      }
+    }
+  });
+});

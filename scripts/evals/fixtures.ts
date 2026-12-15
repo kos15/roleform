@@ -14,6 +14,15 @@ export const BulletCase = z.object({
   expect: z.enum(["pass", "flag"]),
 });
 
+export const RoleCase = z.object({
+  id: z.string(),
+  jobTitle: z.string(),
+  profileTerms: z.array(z.string()),
+  items: z.array(z.object({ key: z.string(), bullet: z.string().min(10), requirement: z.string().min(5) })).min(2).max(8),
+  /** A number or tool on exactly one bullet (`owner`) that must never appear on a sibling's rewrite. */
+  traps: z.array(z.object({ owner: z.string(), token: z.string().min(1) })).min(1),
+});
+
 export const SummaryCase = z.object({
   id: z.string(),
   jobTitle: z.string(),
@@ -51,7 +60,7 @@ export const PostingCase = z.object({ id: z.string(), text: z.string().min(200) 
 export const ResumeCase = z.object({ id: z.string(), text: z.string().min(200) });
 
 export const SETS = {
-  "bullet-tailor": { adversarial: { schema: BulletCase, min: 30 }, honest: { schema: BulletCase, min: 30 } },
+  "role-tailor": { adversarial: { schema: BulletCase, min: 30 }, honest: { schema: BulletCase, min: 30 }, siblings: { schema: RoleCase, min: 10 } },
   "summary-tailor": { mixed: { schema: SummaryCase, min: 10 } },
   "answer-writer": { mixed: { schema: AnswerCase, min: 10 } },
   "answer-grader": { gap: { schema: GradeCase, min: 11 } },
