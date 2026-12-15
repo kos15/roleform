@@ -269,7 +269,7 @@ async function executeAnalysis(args: {
     );
     jobMeta = { title: analysis.title ?? "", company: analysis.company ?? "" };
   } else {
-    const jd = await analyzeJd({ clerkUserId, analysisId, rawText: analysis.rawText });
+    const jd = await analyzeJd({ clerkUserId, analysisId, rawText: analysis.rawText, contentHash: analysis.contentHash });
     if (!jd.ok) {
       await fail(analysisId, jd.error.message);
       emit({ stage: "reading", state: "failed", progressPct: 0, message: jd.error.message });

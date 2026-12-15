@@ -114,7 +114,7 @@ async function runCase(agent: AgentKey, c: Record<string, any>): Promise<CaseRes
         : { id: c.id, error: r.error.code };
     }
     case "posting-reader": {
-      const r = await analyzeJd({ clerkUserId: USER, analysisId: ANALYSIS!, rawText: c.text });
+      const r = await analyzeJd({ clerkUserId: USER, analysisId: ANALYSIS!, rawText: c.text, contentHash: null });
       return r.ok ? { id: c.id, requirements: r.value.analysis.requirements.length, isJobPosting: r.value.analysis.meta.isJobPosting } : { id: c.id, error: r.error.code };
     }
     case "profile-reader": {

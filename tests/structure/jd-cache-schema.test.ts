@@ -32,3 +32,9 @@ describe("jd_cache_entries", () => {
     expect(sql).toContain(`"jd_cache_entries_result_object" CHECK (jsonb_typeof("result") = 'object')`);
   });
 });
+
+describe("the posting reader's text inputs", () => {
+  it("both inputs to the reader's text name the version bump", () => {
+    for (const f of ["lib/domain/jd-segment.ts", "lib/domain/guardrails.ts"]) expect(sourceOf(f)).toContain("PROMPT_VERSIONS.analyzeJd");
+  });
+});

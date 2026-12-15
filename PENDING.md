@@ -282,7 +282,7 @@ own files; what is still open is here.
 - [x] ~~Task 1: pure `lib/domain/jd-cache.ts` (key, 30-day TTL on read, English-posting-only)~~ — 2026-12-15
 - [x] ~~Task 2: `JdCacheEntry` model, `jd_cache_entries` migration with hand-added CHECKs, RLS on/forced/no policy~~ — 2026-12-15
 - [x] ~~Task 3: `lib/db/queries/jd-cache.ts` — best-effort read / hit count / upsert / a member's hashes~~ — 2026-12-15
-- [ ] Task 4: `analyzeJd` reads and writes the shared cache; stage ① passes `contentHash`; evals bypass it
+- [x] ~~Task 4: `analyzeJd` reads and writes the shared cache; stage ① passes `contentHash`; evals bypass it~~ — 2026-12-15
 - [ ] Task 5: account deletion (in-app and Clerk webhook) deletes the member's cached readings before their analyses
 - [ ] Task 6: CLAUDE.md §12/§13 and specs F2 + data model describe the shared cache
 

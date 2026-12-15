@@ -25,6 +25,7 @@
  * have to truncate on every run.
  */
 export const JD_MIN_CHARS = 200;
+/** Changing this changes what the posting reader sees while `content_hash` stays the same: bump `PROMPT_VERSIONS.analyzeJd` (the shared JD cache key) in the same commit. */
 export const JD_MAX_CHARS = 20_000;
 
 /* ------------------------------------------------------- IN-4 · PII redaction */
