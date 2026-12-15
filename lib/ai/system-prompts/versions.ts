@@ -6,7 +6,7 @@ export const PROMPT_VERSIONS = {
   extractProfile: "extract-profile@4",
   transcribeDocument: "transcribe-document@2",
   analyzeJd: "analyze-jd@4",
-  tailorBullets: "tailor-bullets@5",
+  tailorRole: "tailor-role@1",
   tailorSummary: "tailor-summary@5",
   generateQuestions: "interview-questions@7",
   answerQuestion: "question-answer@5",

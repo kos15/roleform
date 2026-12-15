@@ -2,7 +2,7 @@ import "server-only";
 import { profileReader } from "./profile-reader";
 import { documentTranscriber } from "./document-transcriber";
 import { postingReader } from "./posting-reader";
-import { bulletTailor } from "./bullet-tailor";
+import { roleTailor } from "./role-tailor";
 import { summaryTailor } from "./summary-tailor";
 import { questionWriter } from "./question-writer";
 import { answerWriter } from "./answer-writer";
@@ -21,7 +21,7 @@ export const AGENTS = {
   [profileReader.name]: profileReader,
   [documentTranscriber.name]: documentTranscriber,
   [postingReader.name]: postingReader,
-  [bulletTailor.name]: bulletTailor,
+  [roleTailor.name]: roleTailor,
   [summaryTailor.name]: summaryTailor,
   [questionWriter.name]: questionWriter,
   [answerWriter.name]: answerWriter,

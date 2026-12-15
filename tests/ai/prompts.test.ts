@@ -10,7 +10,7 @@ import { assemblePrompt, PROMPT_SEPARATOR } from "@/lib/ai/prompts/assemble";
 import { postingReader } from "@/lib/ai/agents/posting-reader";
 import { profileReader } from "@/lib/ai/agents/profile-reader";
 import { documentTranscriber } from "@/lib/ai/agents/document-transcriber";
-import { bulletTailor } from "@/lib/ai/agents/bullet-tailor";
+import { roleTailor } from "@/lib/ai/agents/role-tailor";
 import { summaryTailor } from "@/lib/ai/agents/summary-tailor";
 import { questionWriter } from "@/lib/ai/agents/question-writer";
 import { answerWriter } from "@/lib/ai/agents/answer-writer";
@@ -29,7 +29,8 @@ const assembled: Record<string, string> = {
   profile_reader: assemblePrompt(profileReader, F.profile_reader),
   profile_reader_plain: assemblePrompt(profileReader, F.profile_reader_plain),
   document_transcriber: assemblePrompt(documentTranscriber, F.document_transcriber),
-  bullet_tailor: assemblePrompt(bulletTailor, F.bullet_tailor),
+  role_tailor: assemblePrompt(roleTailor, F.role_tailor),
+  role_tailor_repair: assemblePrompt(roleTailor, F.role_tailor_repair),
   summary_tailor: assemblePrompt(summaryTailor, F.summary_tailor),
   question_writer: assemblePrompt(questionWriter, F.question_writer),
   answer_writer: assemblePrompt(answerWriter, F.answer_writer),
@@ -50,7 +51,6 @@ const PINNED: Record<string, string> = {
   answer_writer_gap: "b91a7e0a22a8455a4b03daaee94d6773827b3130a32a7354faaf96d1f00e0f2d",
   answer_grader: "423fcc9e3c2515d89b8e42be8a3c936d8c8f0b5b309318d542b90a24f80fcf90",
   answer_grader_gap_frame: "0bf8240cd0caefac6d753b63515a39521e09893dd61275941d0bcddb4b983787",
-  bullet_tailor: "708753d706c3d70d2573f61843c7dd7de8beed4b93e4d1a5a4869692d2e9c379",
   code_review: "8f02a04b175794eb8e90cc54bad2ba0ad524f60823bd3dcb68e605b2876476b1",
   code_review_untested: "9b4b1d3c37ef19316f127b8c5fa3e9e5d791b6288f8de00110322291604f681b",
   coding_challenge: "a49659404cbbc4479e95ae55d0d6e845fb4ce035afeb6cb31682a0fddad60874",
@@ -63,6 +63,8 @@ const PINNED: Record<string, string> = {
   question_writer: "e827ec950557e2e4708d47c4c03b66094ca099e3e1b73a5575aa3acbd9c3eb65",
   quiz_round: "1fc300485df073fe3cf09622155d5ddd4c3a5b4c7b836daa2a0dc0572777429f",
   revision_cards: "9e21e56b6e5a7b82244d14dcc5a44f29e331d58b503d604481a90cac9cfdf732",
+  role_tailor: "d95c938fda841bfd30b8464bbf672e6cffdcaf3e931489cb5c774a69fc05695a",
+  role_tailor_repair: "82c227d0bb2b89ec86c1f7daed34cec2d8ea3b256047baf66b74da9456f75683",
   summary_tailor: "e63fbb246d69ad4f0af271da5cc22eab9a9f4a8fdf6b3205837520b0c5823616",
 };
 

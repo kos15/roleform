@@ -7,7 +7,7 @@ import type { DrillTopic } from "@/lib/domain/drill";
 import type { PostingReaderInput } from "@/lib/ai/agents/posting-reader";
 import type { ProfileReaderInput } from "@/lib/ai/agents/profile-reader";
 import type { DocumentTranscriberInput } from "@/lib/ai/agents/document-transcriber";
-import type { BulletTailorInput } from "@/lib/ai/agents/bullet-tailor";
+import type { RoleTailorInput } from "@/lib/ai/agents/role-tailor";
 import type { SummaryTailorInput } from "@/lib/ai/agents/summary-tailor";
 import type { QuestionWriterInput } from "@/lib/ai/agents/question-writer";
 import type { AnswerWriterInput } from "@/lib/ai/agents/answer-writer";
@@ -49,7 +49,8 @@ export const FIXTURES: {
   profile_reader: ProfileReaderInput;
   profile_reader_plain: ProfileReaderInput;
   document_transcriber: DocumentTranscriberInput;
-  bullet_tailor: BulletTailorInput;
+  role_tailor: RoleTailorInput;
+  role_tailor_repair: RoleTailorInput;
   summary_tailor: SummaryTailorInput;
   question_writer: QuestionWriterInput;
   answer_writer: AnswerWriterInput;
@@ -68,7 +69,8 @@ export const FIXTURES: {
   profile_reader: { text: "Jane Doe\nEngineer at Acme", previousFailure: null, correction: "Keep every bullet." },
   profile_reader_plain: { text: "Jane Doe\nEngineer at Acme", previousFailure: null },
   document_transcriber: { data: new Uint8Array([1, 2]), mediaType: "image/png", filename: "scan.png" },
-  bullet_tailor: { jobTitle: "Frontend Engineer", bullet: b1, requirement: requirement("r1", "React at scale"), profileTerms: ["React"] },
+  role_tailor: { jobTitle: "Frontend Engineer", items: [{ bullet: b1, requirement: requirement("r1", "React at scale") }, { bullet: b2, requirement: requirement("r2", "Mentoring", "preferred") }] },
+  role_tailor_repair: { jobTitle: "Frontend Engineer", items: [{ bullet: b1, requirement: requirement("r1", "React at scale"), correction: "The rewrite states a number the source does not. Use only numbers the source bullet states." }] },
   summary_tailor: { jobTitle: "Frontend Engineer", bullets: [b1.text, b2.text], profileTerms: ["React"] },
   question_writer: {
     jobTitle: "Frontend Engineer",

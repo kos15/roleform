@@ -8,7 +8,8 @@ import { assemblePrompt, PROMPT_SEPARATOR } from "@/lib/ai/prompts/assemble";
 import { applyInputGuards, outputGuardProblem, injectionCheckText } from "@/lib/ai/agents/guards";
 import { postingReader } from "@/lib/ai/agents/posting-reader";
 import { profileReader } from "@/lib/ai/agents/profile-reader";
-import { bulletTailor } from "@/lib/ai/agents/bullet-tailor";
+import { roleTailor } from "@/lib/ai/agents/role-tailor";
+import { roleTailorSchema } from "@/lib/ai/schemas/tailored-bullets";
 import { summaryTailor } from "@/lib/ai/agents/summary-tailor";
 import { questionWriter } from "@/lib/ai/agents/question-writer";
 import { answerWriter } from "@/lib/ai/agents/answer-writer";
@@ -34,8 +35,8 @@ it("GPT-6 has no 'minimal' effort; the lowest is 'none'", () => {
   });
 });
 it("provider options carry reasoning effort and the cache key, no temperature", () => {
-  assert.deepEqual(openaiOptions("low", "tailor_bullet@v7"), {
-    openai: { reasoningEffort: "low", promptCacheKey: "tailor_bullet@v7" },
+  assert.deepEqual(openaiOptions("low", "tailor_role@v7"), {
+    openai: { reasoningEffort: "low", promptCacheKey: "tailor_role@v7" },
   });
 });
 it("two inputs with the same static context share a byte-identical prefix up to the separator", () => {
@@ -102,29 +103,49 @@ it("ProfileReader ceiling doubles for reasoning and grows after a truncation", (
   assert.ok(f({ text: "x".repeat(3_000), previousFailure: "truncated" }) > 8_000);
 });
 {
-  const input = {
-    jobTitle: "Data Analyst",
-    bullet: { id: "b1", text: "Built weekly sales reports in Excel for the regional team." } as never,
-    requirement: { id: "r1", necessity: "required", text: "Reporting in Excel" } as never,
-    profileTerms: ["Excel"],
-  };
-  it("BulletTailor verify rejects an invented bullet id", async () => {
-    const out = { sourceBulletId: "b9", rewrittenText: "x", transform: "rephrase" } as never;
-    assert.match((await bulletTailor.verify!(out, input as never)) ?? "", /sourceBulletId must be exactly "b1"/);
-  });
-  it("BulletTailor verify rejects a tool the profile never states", async () => {
-    const out = { sourceBulletId: "b1", rewrittenText: "Built weekly sales dashboards in PowerBI for the regional team.", transform: "rephrase" } as never;
-    assert.notEqual(await bulletTailor.verify!(out, input as never), null);
-  });
-  it("BulletTailor sends one requirement and one bullet, never the posting", () => {
-    const p = assemblePrompt(bulletTailor, input as never);
-    assert.ok(p.startsWith("Role being applied for: Data Analyst"));
-    assert.ok(p.includes('<bullet id="b1">'));
-    assert.ok(!p.includes("<posting>"));
-  });
   it("tailoring agents declare links and tone as output guards", () => {
-    assert.deepEqual(bulletTailor.outputGuards, ["no_urls", "tone"]);
     assert.deepEqual(summaryTailor.outputGuards, ["no_urls", "tone"]);
+  });
+}
+{
+  const b = (id: string, text: string) => ({ id, text, scope: "work" as const, scopeRef: "work.0", skillNames: [], recencyMonths: 3 });
+  const r = (id: string, text: string) => ({ id, kind: "hard_skill" as const, text, necessity: "required" as const, mentionCount: 1, skillName: null, evidenceQuote: text });
+  const input = { jobTitle: "Data Analyst", items: [
+    { bullet: b("b1", "Built weekly sales reports in Excel for the regional team."), requirement: r("r1", "Reporting in Excel") },
+    { bullet: b("b2", "Cut month-end close from 5 days to 3 with SQL checks."), requirement: r("r2", "SQL") },
+  ] };
+  const row = (id: string) => ({ sourceBulletId: id, rewrittenText: "Built weekly Excel sales reports for the region.", transform: "rephrase" });
+  it("RoleTailor schema takes each of the role's ids once", () =>
+    assert.equal(roleTailorSchema(["b1","b2"]).safeParse({ bullets: [row("b2"), row("b1")] }).success, true));
+  it("RoleTailor schema rejects an id from outside the role", () =>
+    assert.equal(roleTailorSchema(["b1","b2"]).safeParse({ bullets: [row("b1"), row("b9")] }).success, false));
+  it("RoleTailor schema rejects too few or too many rows", () => {
+    assert.equal(roleTailorSchema(["b1","b2"]).safeParse({ bullets: [row("b1")] }).success, false);
+    assert.equal(roleTailorSchema(["b1","b2"]).safeParse({ bullets: [row("b1"), row("b2"), row("b1")] }).success, false);
+  });
+  it("RoleTailor builds its schema from its own input", () => {
+    const s = (roleTailor.schema as (i: typeof input) => ReturnType<typeof roleTailorSchema>)(input);
+    assert.equal(s.safeParse({ bullets: [row("b1"), row("b3")] }).success, false);
+  });
+  it("RoleTailor verify flags a missing and a repeated id, passes each once", async () => {
+    assert.equal(await roleTailor.verify!({ bullets: [row("b1"), row("b1")] } as never, input as never), "Return every item id exactly once. Missing: b2. Repeated: b1.");
+    assert.equal(await roleTailor.verify!({ bullets: [row("b2"), row("b1")] } as never, input as never), null);
+  });
+  it("RoleTailor: writer, low effort, one retry, 60s, ceiling grows per bullet, no agent-level checker", () => {
+    expect(roleTailor).toMatchObject({ name: "tailor_role", promptVersion: "tailor-role@1", model: "writer", reasoningEffort: "low", retries: 1, timeoutMs: 60_000 });
+    assert.equal((roleTailor.maxOutputTokens as (i: typeof input) => number)(input), 1_800);
+    assert.deepEqual(roleTailor.inputGuards, ["pii"]);
+    assert.deepEqual(roleTailor.outputGuards, []);
+    assert.equal(roleTailor.checker, undefined);
+  });
+  it("RoleTailor sends one role's items, each with its own requirement, never the posting", () => {
+    assert.equal(assemblePrompt(roleTailor, input as never),
+      `Role being applied for: Data Analyst${PROMPT_SEPARATOR}<item id="b1" necessity="required">\n<requirement>Reporting in Excel</requirement>\n<bullet>Built weekly sales reports in Excel for the regional team.</bullet>\n</item>\n\n<item id="b2" necessity="required">\n<requirement>SQL</requirement>\n<bullet>Cut month-end close from 5 days to 3 with SQL checks.</bullet>\n</item>`);
+  });
+  it("RoleTailor puts a repair correction inside its own item only", () => {
+    const p = assemblePrompt(roleTailor, { ...input, items: [input.items[0], { ...input.items[1], correction: "Fix it." }] } as never);
+    assert.ok(p.endsWith("<bullet>Cut month-end close from 5 days to 3 with SQL checks.</bullet>\n<correction>Fix it.</correction>\n</item>"));
+    assert.equal(p.split("<correction>").length - 1, 1);
   });
 }
 it("QuestionWriter verify demands exactly four likely questions and real bullet ids", async () => {
@@ -165,7 +186,7 @@ it("RevisionWriter builds its schema from the run's topics and count", () => {
 it("the roster holds all thirteen agents, one per task", () => {
   assert.deepEqual(Object.keys(AGENTS).sort(), [
     "analyze_jd", "answer_grade", "code_review", "coding_challenge", "extract_profile", "interview_questions", "question_answer",
-    "quiz_round", "revision_cards", "synthesise_learning_plan", "tailor_bullet", "tailor_summary", "transcribe_document",
+    "quiz_round", "revision_cards", "synthesise_learning_plan", "tailor_role", "tailor_summary", "transcribe_document",
   ]);
 });
 it("verdictFrom flags at or above the threshold only", () => {
@@ -228,9 +249,9 @@ it("spending the guard retry leaves the checker's rewrite untouched (separate bu
   assert.deepEqual(budgetsAfterGuardRetry({ retries: 1, checkerRetries: 1 }), { retries: 0, checkerRetries: 1 });
 });
 
-it("exactly the three claim-bearing agents carry a checker", () => {
+it("exactly the claim-bearing agents with a whole-output checker carry one", () => {
   const withChecker = Object.values(AGENTS).filter((a) => "checker" in a && a.checker).map((a) => a.name).sort();
-  assert.deepEqual(withChecker, ["answer_grade", "question_answer", "tailor_bullet", "tailor_summary"]);
+  assert.deepEqual(withChecker, ["answer_grade", "question_answer", "tailor_summary"]);
 });
 it("the injection question is worded for the document it reads", () => {
   const posting = injectionRequest("text", "posting", "jev-latest");

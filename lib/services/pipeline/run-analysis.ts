@@ -1,11 +1,12 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { analyzeJd } from "@/lib/ai/services/analyze-jd";
-import { tailorBullet, tailorSummary, type TailoredResult } from "@/lib/ai/services/tailor";
+import { tailorRole, tailorSummary, verbatimResult, type TailoredResult } from "@/lib/ai/services/tailor";
 import { generateQuestions } from "@/lib/ai/services/interview";
 import { buildLearningPlan } from "@/lib/services/learning/build-plan";
 import { computeCoverage, scoreAnalysis } from "@/lib/domain/coverage";
 import { orderSkills, rankBullets } from "@/lib/domain/ordering";
+import { planTailorBatches } from "@/lib/domain/tailor-batches";
 import { summariseChanges } from "@/lib/domain/diff";
 import { toQuestionRows } from "@/lib/domain/questions";
 import { canonicalSkill } from "@/lib/catalog/skills";
@@ -59,7 +60,7 @@ import type { StoredResume } from "@/lib/ai/schemas/resume-json";
  * redo, because the unique constraint leaves no other way through.
  */
 /**
- * Tailoring calls in flight at once. Small on purpose: enough to take the
+ * Role batches in flight at once. Small on purpose: enough to take the
  * stage from minutes to well under one, few enough that a single run never
  * crowds the provider's rate limit or the database pool.
  */
@@ -481,7 +482,7 @@ async function executeAnalysis(args: {
   let summaryLine = "";
   let professionalSummary = "";
 
-  // The expensive stage: one model call per bullet plus one for the summary.
+  // The expensive stage: one model call per role batch (≤8 bullets) plus one for the summary.
   // Skipping it is most of what "resume rather than restart" is worth.
   // How stage ③ ended. Reported only after the analysis is marked `ready`
   // (below), because the parsing screen leaves for the Résumés tab the moment
@@ -505,61 +506,54 @@ async function executeAnalysis(args: {
       const budget = new TokenAccumulator(ANALYSIS_TOKEN_CEILING);
       let ceilingHit = false;
 
-      // One call per bullet, each scoped to its single best-matching requirement.
+      // Each bullet keeps its single best-matching requirement (unchanged); one call per
+      // role batch (lib/domain/tailor-batches.ts) — never two roles in one call, never the JD.
       //
-      // A few at a time rather than one after another. Sequential, 20–30
-      // bullets at a few seconds each was most of a run's wall clock, and with
-      // ③–⑤ in series it pushed long profiles past the route's 300s ceiling —
-      // where the platform kills the function mid-stage with no message. The
-      // provider's own 429s are retried with backoff inside `runStructured`,
-      // and the per-user limit (LIMITS.analysis) counts runs, not calls.
+      // A few at a time rather than one after another. Sequential, a long
+      // profile's calls were most of a run's wall clock, and with ③–⑤ in series
+      // it pushed long profiles past the route's 300s ceiling — where the
+      // platform kills the function mid-stage with no message. The provider's
+      // own 429s are retried with backoff inside `runStructured`, and the
+      // per-user limit (LIMITS.analysis) counts runs, not calls.
       //
       // Results land at their ranked index, so the order the drafts are built
       // in — and every `ordinal` — is the same as the sequential loop gave.
-      // The ceiling is checked before each call starts; at most
-      // TAILOR_CONCURRENCY − 1 calls already in flight can finish past it,
-      // a few hundred tokens each against a 60,000 budget.
+      // The ceiling is checked before each batch starts; at most
+      // TAILOR_CONCURRENCY − 1 batches already in flight can finish past it,
+      // each a few thousand tokens against a 60,000 budget.
+      const targets = ranked.map((entry) => ({
+        bullet: entry.bullet,
+        requirement:
+          entry.requirementIds
+            .map((id) => requirementById.get(id))
+            .filter((r): r is DomainRequirement => Boolean(r))
+            .sort((a, b) => weight(b) - weight(a))[0] ?? null,
+      }));
+      const { batches, untargeted } = planTailorBatches(targets);
       const slots: (TailoredResult | null)[] = new Array(ranked.length).fill(null);
-      let nextIndex = 0;
-      let finished = 0;
+      for (const i of untargeted) slots[i] = verbatimResult(targets[i].bullet, null, null, []);
+      let nextBatch = 0;
+      let finished = untargeted.length;
       let aborted = false;
 
       const worker = async () => {
-        while (!aborted && nextIndex < ranked.length) {
-          const i = nextIndex++;
-          const entry = ranked[i];
-
+        while (!aborted && nextBatch < batches.length) {
+          const batch = batches[nextBatch++];
           if (budget.exceeded()) {
             ceilingHit = true;
-            slots[i] = {
-              sourceBulletId: entry.bullet.id,
-              originalText: entry.bullet.text,
-              rewrittenText: entry.bullet.text,
-              transform: "verbatim",
-              targetsRequirementId: null,
-              aiRunId: null,
-              blockedBy: ["token_ceiling"],
-              tokensUsed: 0,
-            };
+            for (const item of batch.items) slots[item.index] = verbatimResult(item.bullet, null, null, ["token_ceiling"]);
           } else {
-            const target = entry.requirementIds
-              .map((id) => requirementById.get(id))
-              .filter((r): r is DomainRequirement => Boolean(r))
-              .sort((a, b) => weight(b) - weight(a))[0];
-
             try {
-              const result = await tailorBullet({
+              const out = await tailorRole({
                 clerkUserId,
                 analysisId,
-                bullet: entry.bullet,
-                requirement: target ?? null,
-                profileTerms: scopedTerms(entry.bullet.scopeRef),
                 jobTitle: jobMeta.title,
+                items: batch.items.map(({ bullet, requirement }) => ({ bullet, requirement })),
+                profileTerms: scopedTerms(batch.scopeRef),
               });
-              if (result.ok) {
-                slots[i] = result.value;
-                budget.add(result.value.tokensUsed);
-              }
+              budget.add(out.tokensUsed);
+              const at = new Map(batch.items.map((item) => [item.bullet.id, item.index]));
+              for (const result of out.results) slots[at.get(result.sourceBulletId)!] = result;
             } catch (e) {
               // Same outcome as the sequential loop's throw: the stage stops
               // and degrades. The other workers take nothing further.
@@ -572,7 +566,7 @@ async function executeAnalysis(args: {
           // 45% for all of it read as broken, not slow — exactly what sends a
           // member reloading mid-run (see `claimRun` above). Interpolated
           // across the stage's own 45–80% band by bullets finished so far.
-          finished++;
+          finished += batch.items.length;
           if (!aborted) {
             emit({
               stage: "rewriting",
@@ -584,7 +578,7 @@ async function executeAnalysis(args: {
       };
 
       await Promise.all(
-        Array.from({ length: Math.min(TAILOR_CONCURRENCY, ranked.length) }, () => worker()),
+        Array.from({ length: Math.min(TAILOR_CONCURRENCY, batches.length) }, () => worker()),
       );
       for (const slot of slots) if (slot) tailored.push(slot);
 

@@ -27,9 +27,11 @@ export interface StageStatus {
 }
 
 /** Which AI purposes belong to which stage of the four-stage run. */
-const PURPOSE_STAGE: Record<string, StageKey> = {
+export const PURPOSE_STAGE: Record<string, StageKey> = {
   extract_profile: "reading",
   analyze_jd: "reading",
+  tailor_role: "rewriting",
+  // historical: rows written before role tailoring (Dec 2026); harmless, remove one release later
   tailor_bullet: "rewriting",
   tailor_summary: "rewriting",
   interview_questions: "preparing",

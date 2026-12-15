@@ -54,8 +54,8 @@ async function main() {
   console.log(`  ${"RUN_ESTIMATE".padEnd(34)} ${RUN_ESTIMATE}`);
 
   console.log(
-    "\nNote: tailor_bullet fires once per bullet (~15-30x a run), not once — sum its p50 by",
-    "the bullet count on a representative profile before comparing to RUN_ESTIMATE by hand.",
+    "\nNote: tailor_role fires once per role batch (≤8 bullets, ~3–6x a run), not once — sum its p50 by",
+    "the batch count on a representative profile before comparing to RUN_ESTIMATE by hand.",
     "This script reports per-CALL cost; a human re-derives per-RUN cost from it, same as the",
     "spec's own instruction (F24 §5.5): edited by hand from this output, not auto-applied.",
   );
