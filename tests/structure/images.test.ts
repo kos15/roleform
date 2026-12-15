@@ -5,9 +5,10 @@ import { describe, it } from "vitest";
  * Every raster under public/ is WebP, except the app icons: iOS reads
  * apple-touch-icon only as PNG, and the manifest, favicon and push-badge icons
  * are PNG for the same reach (app/manifest.ts, app/layout.tsx). The mascot
- * sheets are drawn at most 80 CSS px per frame (components/roleform-guide.tsx),
- * so a 3×3 sheet of 720 px gives 240 px frames: sharp at 3× density with
- * nothing wasted.
+ * sheets are drawn at 60–80 CSS px a frame by the guide
+ * (components/roleform-guide.tsx) and at 96 px (78 px in narrow containers) by
+ * the wait overlay (components/rf-wait/rf-wait.js). A 3×3 sheet of 720 px gives
+ * 240 px frames: sharp at 3× for the guide and at 2.5× for the overlay.
  */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -26,7 +27,7 @@ function walk(dir: string): string[] {
   });
 }
 
-/** Width and height from a VP8X (extended) WebP header. */
+/** Width and height from a WebP header: VP8X (extended), VP8L (lossless) or VP8 (lossy). */
 function webpSize(file: string): { w: number; h: number } {
   const b = readFileSync(join(ROOT, file));
   assert.equal(b.toString("ascii", 0, 4), "RIFF", `${file} is not RIFF`);

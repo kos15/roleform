@@ -270,3 +270,5 @@ own files; what is still open is here.
 
 - [x] ~~Preview: the "show changes" mark reads a paper colour, not `--color-accent-200` — the dark theme made every change invisible on the white paper~~ — 2026-12-15
 - [x] ~~Mascot sheets resized to 720px WebP (drawn ≤80px a frame); unused starter SVGs removed; a structure test keeps non-icon rasters WebP~~ — 2026-12-15
+- [ ] Résumé preview renders on the server; only the "Changes highlighted" toggle is a client island (CSS reads `data-changes`)
+- [ ] Results header renders on the server; only the coverage bucket (the open-requirement state) is a client component
