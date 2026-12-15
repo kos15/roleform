@@ -269,3 +269,4 @@ own files; what is still open is here.
 ## Cost, speed and prep quality — `docs/superpowers/plans/2026-12-15-cost-speed-prep-quality.md`
 
 - [x] ~~Preview: the "show changes" mark reads a paper colour, not `--color-accent-200` — the dark theme made every change invisible on the white paper~~ — 2026-12-15
+- [x] ~~Mascot sheets resized to 720px WebP (drawn ≤80px a frame); unused starter SVGs removed; a structure test keeps non-icon rasters WebP~~ — 2026-12-15
