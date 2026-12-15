@@ -350,7 +350,7 @@ through the flow.
 ## 12. When to revisit
 
 - **Add a job queue** when "Download all" (12 renders + zip) exceeds the function budget, or p95 analysis passes 45s. Most likely trigger to actually fire — measure at M6.
-- **Cache JD analysis** — in v1 via `content_hash`; extend cross-user only if postings genuinely recur.
+- **Cache JD analysis** — cross-user since 2026-12-15 (owner decision): keyed by `content_hash` + prompt version + model, 30-day TTL on read, English postings only. `jd_cache_entries.hits` measures how often postings genuinely recur — read it before widening or dropping the cache.
 - **Add embeddings** only if maintaining the skill alias table becomes the bottleneck. Candidate generation only, never status assignment.
 
 ## 13. Conventions
@@ -365,7 +365,8 @@ through the flow.
   and for durable push (F29.2) `PushDelivery` (the outbox row; "accepted" means the push service took it, never "delivered"),
   and for admin controls (F31) `FeatureSwitch` (with its `FeatureKey`), `PlanConfig` (the live public plan; `PLANS` is only the default),
   and for promos (F32) `PromoCode`, `PromoRedemption` ("captured" means the webhook saw the payment; "granted" means a free trial started — no payment at all),
-  and for deploy-time sync (N25) `CatalogSync` (one row per successful production catalog sync; append-only).
+  and for deploy-time sync (N25) `CatalogSync` (one row per successful production catalog sync; append-only),
+  and for the shared posting cache (F2) `JdCacheEntry` (one verified reading per posting text × prompt version × model; no user id).
   Note in particular: the learning engine's spec calls a catalogued thing a *resource*; in this repo
   it is a **`Course`**. There is one table, not two — a parallel `Resource` model would be exactly
   the synonym this rule exists to prevent.

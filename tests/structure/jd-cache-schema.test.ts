@@ -38,3 +38,12 @@ describe("the posting reader's text inputs", () => {
     for (const f of ["lib/domain/jd-segment.ts", "lib/domain/guardrails.ts"]) expect(sourceOf(f)).toContain("PROMPT_VERSIONS.analyzeJd");
   });
 });
+
+describe("docs", () => {
+  it("CLAUDE.md names JdCacheEntry and the cross-user cache; specs F2 describes it", () => {
+    const doc = sourceOf("CLAUDE.md");
+    expect(doc).toContain("`JdCacheEntry`");
+    expect(doc).toMatch(/Cache JD analysis\*\* — cross-user since 2026-12-15/);
+    expect(sourceOf("docs/product/specs.md")).toContain("jd_cache_entries");
+  });
+});

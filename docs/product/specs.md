@@ -422,6 +422,13 @@ job_search_hits                        -- F22. Cache membership only, no user id
   search_id → job_searches (cascade), listing_id → job_listings (cascade), rank int
   PRIMARY KEY (search_id, listing_id)  -- no `id` column — the composite key is the identity
 
+jd_cache_entries                       -- F2. Shared posting readings, no user id. RLS on, NO policy.
+  id, text_hash text                   -- = analyses.content_hash. CHECK ~ '^[0-9a-f]{64}$'
+  prompt_version text, model text      -- part of the key: a prompt or model change is a miss
+  result jsonb                         -- CHECK object; re-parsed by JdAnalysisSchema on every read
+  hits int default 0, created_at, last_hit_at null   -- CHECK hits ≥ 0; TTL 30 days on read
+  UNIQUE (text_hash, prompt_version, model)
+
 saved_jobs                             -- F22. The only table that pairs a listing with a person.
   id, clerk_user_id, listing_id → job_listings (restrict),
   analysis_id → analyses (set null) null,
@@ -662,6 +669,15 @@ Segmented control: **Upload file** / **Paste text**.
   to save, the screen says so and offers to continue to the analysis rather than dropping it silently.
 
 **Acceptance:** identical JD text (by `content_hash`) reuses the prior analysis, no second charge.
+
+**Shared reading (2026-12-15).** Stage ① reuses one verified reading of a posting across members, held
+in `jd_cache_entries` and keyed by the analysis `content_hash` + the posting reader's prompt version +
+its model; a prompt or model change is a miss. The 30-day TTL is settled on read, with no sweep. Only
+an English job posting is ever written. A hit is re-parsed by `JdAnalysisSchema` and every quote is
+re-checked against this member's own text, else it is a miss that overwrites the entry. A hit writes no
+`ai_runs` row (0 tokens) but still uses one analysis. The Jev injection flag is skipped on a hit while
+the regex scan, the protected filter and the per-member dedupe still run. Account deletion removes the
+entries for every hash the member's analyses carry.
 
 ### F3 — Parsing screen
 
