@@ -296,3 +296,16 @@ own files; what is still open is here.
 - [ ] Task 6: docs — specs §10 table and the "Never send" line, agent.md §4.3/§5, rules.md PR-7
 - [ ] Gate: `pnpm check:fabrication` and `pnpm eval role-tailor --set siblings` on tailor-role@1 — zero fabrications, zero trap migrations (needs OpenAI + TypeSafe keys)
 - [ ] Gate: `pnpm tokens:calibrate` after role tailoring ships — re-derive the "Rewriting your résumé" estimate and check `WORST_CASE.analysis` (120K) against up to 5 chunks in flight past the ceiling; hokage if it moves
+
+## Lazy Prep and Learning — `docs/superpowers/plans/2026-12-15-lazy-prep-learning.md`
+
+- [ ] Task 1: analyses prep/learning outcome markers (migration, CHECKs, backfill, smoke cases)
+- [ ] Task 2: pure lazy-stage state (`lib/domain/lazy-stages.ts`) + `lazyStageStateOf`
+- [ ] Task 3: meter prep and learning as their own SpendKinds; drop "Preparing questions and courses" from TOKEN_STAGES
+- [ ] Task 4: `runLazyStage` — atomic claim on running_at, row-idempotent generators, learning ensures prep
+- [ ] Task 5: stages ④⑤ leave the run; `POST /api/analyze/[id]?stage=prep|learning` replaces `?resume=1`; RUN_STAGES
+- [ ] Task 6: client-only trigger `components/lazy-stage.tsx` on the Prep and Learning tabs
+- [ ] Task 7: "not drawn yet" on tab counts, context rail, roadmap (build refused until settled) and study plan
+- [ ] Task 8: scenario questions — interview-questions@8 on writer-deep (gpt-6-sol), richer context, stricter verify
+- [ ] Task 9: question-writer eval set (5 postings) wired into `pnpm eval`
+- [ ] Task 10: copy and docs — how-it-works, helper, landing, specs.md, CLAUDE.md
