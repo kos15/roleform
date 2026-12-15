@@ -276,3 +276,12 @@ own files; what is still open is here.
 - [ ] Minor: `results-header-server.test.tsx` "Bucket takes a plain Record" never reads `coverage` (openId null) — assert no `new Map(` in results-header.tsx or drive the open state — neji, preview-server review
 - [ ] Minor: no test pins the toggle's Check-icon colour fix (`text-[var(--color-text)]` in changes-toggle.tsx) — neji, preview-server review
 - [ ] Minor: the `[data-changes="off"]` CSS test checks selectors only, not `display: none` / `background: transparent !important` — neji, preview-server review
+
+## Shared JD cache — `docs/superpowers/plans/2026-12-15-shared-jd-cache.md`
+
+- [ ] Task 1: pure `lib/domain/jd-cache.ts` (key, 30-day TTL on read, English-posting-only)
+- [ ] Task 2: `JdCacheEntry` model, `jd_cache_entries` migration with hand-added CHECKs, RLS on/forced/no policy
+- [ ] Task 3: `lib/db/queries/jd-cache.ts` — best-effort read / hit count / upsert / a member's hashes
+- [ ] Task 4: `analyzeJd` reads and writes the shared cache; stage ① passes `contentHash`; evals bypass it
+- [ ] Task 5: account deletion (in-app and Clerk webhook) deletes the member's cached readings before their analyses
+- [ ] Task 6: CLAUDE.md §12/§13 and specs F2 + data model describe the shared cache
