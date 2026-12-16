@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  jdCacheEntry: { findUnique: vi.fn(), update: vi.fn(), upsert: vi.fn() },
-  analysis: { findMany: vi.fn() },
+  jdCacheEntry: { findUnique: vi.fn(), update: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
+  analysis: { findMany: vi.fn(), count: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ db }));
 
-import { jdCacheHashesFor, readJdCache, recordJdCacheHit, writeJdCache } from "@/lib/db/queries/jd-cache";
+import { JD_CACHE_TTL_MS } from "@/lib/domain/jd-cache";
+import { jdCacheHashesFor, jdCacheOwnerExists, readJdCache, recordJdCacheHit, writeJdCache } from "@/lib/db/queries/jd-cache";
 import type { JdAnalysis } from "@/lib/ai/schemas/jd-analysis";
 
 const KEY = { textHash: "a".repeat(64), promptVersion: "analyze-jd@4", model: "gpt-6-luna" };
@@ -57,6 +58,33 @@ describe("jd-cache queries", () => {
       create: { ...KEY, result: ANALYSIS, createdAt: NOW },
       update: { result: ANALYSIS, createdAt: NOW },
     });
+  });
+  it("a write then removes rows older than the TTL (settled on write, no cron)", async () => {
+    await writeJdCache(KEY, ANALYSIS, NOW);
+    expect(db.jdCacheEntry.deleteMany).toHaveBeenCalledWith({
+      where: { createdAt: { lt: new Date(NOW.getTime() - JD_CACHE_TTL_MS) } },
+    });
+    expect(db.jdCacheEntry.upsert.mock.invocationCallOrder[0]).toBeLessThan(db.jdCacheEntry.deleteMany.mock.invocationCallOrder[0]);
+  });
+  it("a failed sweep does not throw and does not skip the write", async () => {
+    db.jdCacheEntry.deleteMany.mockRejectedValue(new Error("x"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(writeJdCache(KEY, ANALYSIS, NOW)).resolves.toBeUndefined();
+    expect(db.jdCacheEntry.upsert).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+  it("the owner check is true while the analysis row exists", async () => {
+    db.analysis.count.mockResolvedValue(1);
+    expect(await jdCacheOwnerExists("user_1", "an1")).toBe(true);
+    expect(db.analysis.count).toHaveBeenCalledWith({ where: { id: "an1", clerkUserId: "user_1" } });
+  });
+  it("the owner check is false once the analysis is gone, and on a failed read", async () => {
+    db.analysis.count.mockResolvedValueOnce(0);
+    expect(await jdCacheOwnerExists("user_1", "an1")).toBe(false);
+    db.analysis.count.mockRejectedValueOnce(new Error("x"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await jdCacheOwnerExists("user_1", "an1")).toBe(false);
+    warn.mockRestore();
   });
   it("a failed write does not throw", async () => {
     db.jdCacheEntry.upsert.mockRejectedValue(new Error("x"));

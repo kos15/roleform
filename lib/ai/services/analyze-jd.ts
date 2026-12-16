@@ -3,11 +3,11 @@ import { runAgent } from "../agents/define";
 import { postingReader } from "../agents/posting-reader";
 import { MODELS } from "../openai/models";
 import { JdAnalysisSchema, type JdAnalysis } from "../schemas/jd-analysis";
-import { readJdCache, recordJdCacheHit, writeJdCache } from "@/lib/db/queries/jd-cache";
+import { jdCacheOwnerExists, readJdCache, recordJdCacheHit, writeJdCache } from "@/lib/db/queries/jd-cache";
 import { JD_MAX_CHARS } from "@/lib/domain/guardrails";
 import { isFresh, isShareable, jdCacheKey } from "@/lib/domain/jd-cache";
 import { stripBoilerplate } from "@/lib/domain/jd-segment";
-import type { Result } from "@/lib/domain/types";
+import { ok, type Result } from "@/lib/domain/types";
 
 export async function analyzeJd(args: {
   clerkUserId: string;
@@ -54,10 +54,8 @@ export async function analyzeJd(args: {
 
   if (!outcome.ok) return outcome;
   const analysis = outcome.value.value;
-  if (key && isShareable(analysis.meta)) await writeJdCache(key, analysis, now);
+  if (key && isShareable(analysis.meta) && (await jdCacheOwnerExists(args.clerkUserId, args.analysisId))) {
+    await writeJdCache(key, analysis, now);
+  }
   return ok({ analysis, truncated, aiRunId: outcome.value.aiRunId, cached: false });
-}
-
-function ok<T>(value: T): { ok: true; value: T } {
-  return { ok: true, value };
 }

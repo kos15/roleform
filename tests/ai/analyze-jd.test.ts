@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/ai/agents/define", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/agents/define")>()), runAgent: vi.fn() }));
 vi.mock("@/lib/ai/typesafe/jev", () => ({ jevAsk: vi.fn(async () => null), noulOf: vi.fn() }));
-vi.mock("@/lib/db/queries/jd-cache", () => ({ readJdCache: vi.fn(), recordJdCacheHit: vi.fn(), writeJdCache: vi.fn() }));
+vi.mock("@/lib/db/queries/jd-cache", () => ({ readJdCache: vi.fn(), recordJdCacheHit: vi.fn(), writeJdCache: vi.fn(), jdCacheOwnerExists: vi.fn() }));
 
 import * as define from "@/lib/ai/agents/define";
 import * as cache from "@/lib/db/queries/jd-cache";
@@ -16,6 +16,7 @@ const runAgent = define.runAgent as unknown as ReturnType<typeof vi.fn>;
 const readJdCache = cache.readJdCache as unknown as ReturnType<typeof vi.fn>;
 const recordJdCacheHit = cache.recordJdCacheHit as unknown as ReturnType<typeof vi.fn>;
 const writeJdCache = cache.writeJdCache as unknown as ReturnType<typeof vi.fn>;
+const jdCacheOwnerExists = cache.jdCacheOwnerExists as unknown as ReturnType<typeof vi.fn>;
 
 const POSTING =
   "Senior Backend Engineer at Acme.\n\nYou will own the payments API.\n\nRequirements:\n- 5+ years of Go in production\n- Experience with PostgreSQL at scale";
@@ -35,6 +36,7 @@ const DAY = 86_400_000;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  jdCacheOwnerExists.mockResolvedValue(true);
   runAgent.mockResolvedValue({ ok: true, value: { value: ANALYSIS, aiRunId: "run1" } });
 });
 
@@ -90,7 +92,32 @@ describe("analyzeJd with the shared cache", () => {
     const r = await analyzeJd(args);
     expect(runAgent).toHaveBeenCalled();
     expect(r.ok && r.value.cached).toBe(false);
+    expect(recordJdCacheHit).not.toHaveBeenCalled();
+    expect(writeJdCache).toHaveBeenCalledWith(KEY, ANALYSIS, expect.any(Date));
     warn.mockRestore();
+  });
+  it("a cached entry whose meta is not shareable is a miss, even though it parses and its quotes match", async () => {
+    const unshareable = { ...ANALYSIS, meta: { ...META, language: "other" } };
+    readJdCache.mockResolvedValue({ id: "e1", result: unshareable, createdAt: new Date() });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const r = await analyzeJd(args);
+    expect(recordJdCacheHit).not.toHaveBeenCalled();
+    expect(runAgent).toHaveBeenCalledTimes(1);
+    expect(r.ok && r.value).toMatchObject({ cached: false, analysis: ANALYSIS });
+    warn.mockRestore();
+  });
+  it("a run whose analysis was deleted meanwhile does not write the cache", async () => {
+    readJdCache.mockResolvedValue(null);
+    jdCacheOwnerExists.mockResolvedValue(false);
+    const r = await analyzeJd(args);
+    expect(jdCacheOwnerExists).toHaveBeenCalledWith("u", "an1");
+    expect(writeJdCache).not.toHaveBeenCalled();
+    expect(r.ok && r.value.cached).toBe(false);
+  });
+  it("a run whose analysis still exists writes the cache", async () => {
+    readJdCache.mockResolvedValue(null);
+    await analyzeJd(args);
+    expect(writeJdCache).toHaveBeenCalledWith(KEY, ANALYSIS, expect.any(Date));
   });
   it.each([[{ isJobPosting: false, language: "en" }], [{ isJobPosting: true, language: "other" }]])(
     "a miss that is not an English posting is never written (%j)",
