@@ -2,13 +2,10 @@ import "server-only";
 import { db } from "@/lib/db";
 import { analyzeJd } from "@/lib/ai/services/analyze-jd";
 import { tailorRole, tailorSummary, verbatimResult, type TailoredResult } from "@/lib/ai/services/tailor";
-import { generateQuestions } from "@/lib/ai/services/interview";
-import { buildLearningPlan } from "@/lib/services/learning/build-plan";
 import { computeCoverage, scoreAnalysis } from "@/lib/domain/coverage";
 import { orderSkills, rankBullets } from "@/lib/domain/ordering";
 import { planTailorBatches } from "@/lib/domain/tailor-batches";
 import { summariseChanges } from "@/lib/domain/diff";
-import { toQuestionRows } from "@/lib/domain/questions";
 import { canonicalSkill } from "@/lib/catalog/skills";
 import { draftCount } from "@/lib/domain/entitlements";
 import { PROTECTED_NOTICE, TokenAccumulator, scanProtected } from "@/lib/domain/guardrails";
@@ -31,12 +28,11 @@ import type { StoredResume } from "@/lib/ai/schemas/resume-json";
  *   ① analyze-jd     → JdMeta + jd_requirements
  *   ② coverage       → coverage_items + score            [PURE, no LLM]
  *   ③ tailor         → 6 × resume_drafts + tailored_bullets
- *   ④ interview      → 10 × interview_questions
- *   ⑤ learning        → skill_gaps + learning_plan + learning_steps
+ *   ④ ⑤ prep, learning → drawn when their tab is first opened (lazy-stages.ts)
  *
  * Degradation rule (specs §11): a failure on one surface degrades THAT tab and
  * nothing else. A failed Prep generation must never lose the résumés — so
- * stages ③–⑤ each catch their own failure, mark themselves degraded, and let
+ * stage ③ catches its own failure, marks itself degraded, and lets
  * the run finish. Only stages ① and ② can fail the whole analysis, because
  * without requirements there is nothing to show at all.
  *
@@ -405,75 +401,6 @@ async function executeAnalysis(args: {
 
   emit({ stage: "matching", state: "done", progressPct: progressFor("matching", "done") });
 
-  /* ------------------------------------- ④ + ⑤ started now, reported after ③ */
-
-  // Prep and Learning read the requirements, the coverage and the bullets —
-  // nothing stage ③ produces — so they start here and run while the bullets
-  // are being rewritten instead of after. Run back to back, the four stages
-  // regularly brushed the route's 300s ceiling, and a run the platform kills
-  // has no `finally`, no failure message and a lock that stays held for six
-  // minutes. Their order relative to each other is unchanged: learning still
-  // waits for the questions it binds to.
-  //
-  // The parsing screen still reports them after ③. Work that began early and
-  // is announced late understates progress; it never claims any.
-  //
-  // Never rejects — each half catches its own failure, exactly as before.
-  const prepAndLearning = (async () => {
-    let prepDegraded = false;
-    if (!done.preparing) {
-      try {
-        await writeQuestions({
-          clerkUserId,
-          analysisId,
-          meta: jobMeta,
-          requirements,
-          bullets,
-          coverage,
-          absent: scored.buckets.absent,
-        });
-      } catch (e) {
-        prepDegraded = true;
-        logStageFailure("prep", e);
-      }
-    }
-
-    let learningDegraded = false;
-    if (!done.learning) {
-      try {
-        // The Learning Engine, S3–S7 (lib/services/learning/build-plan.ts). One large-model
-        // call; everything else is a pure function or a primary-key read against
-        // the precomputed bundles.
-        //
-        // It runs AFTER writeQuestions on purpose: the proof-of-learning loop binds
-        // every recommended resource to an interview question, and a question that
-        // doesn't exist yet cannot be bound to. When Prep degrades, gaps still get
-        // written — they just fall through to roadmap fallbacks rather than steps,
-        // which is the honest consequence rather than a silent one.
-        const learning = await buildLearningPlan({
-          clerkUserId,
-          analysisId,
-          jobTitle: jobMeta.title,
-          requirements,
-          coverage,
-          bullets,
-          profileSkillNames,
-          skillIdByName,
-          // No budget on the analysis run. The knapsack is pure and re-solvable in
-          // milliseconds, so the Learning tab re-plans against whatever budget the
-          // user picks without spending a token or touching the model (spec §10).
-          budgetMin: null,
-        });
-        learningDegraded = learning.narrativeDegraded;
-      } catch (e) {
-        learningDegraded = true;
-        logStageFailure("learning", e);
-      }
-    }
-
-    return { prepDegraded, learningDegraded };
-  })();
-
   /* -------------------------------------------------------------- ③ tailoring */
 
   emit({ stage: "rewriting", state: "running", progressPct: progressFor("rewriting", "running") });
@@ -620,7 +547,7 @@ async function executeAnalysis(args: {
         };
       }
     } catch (e) {
-      // The résumés degrade; Prep and Learning still run below.
+      // The résumés degrade; the other tabs are unaffected.
       rewritingUpdate = {
         stage: "rewriting",
         state: "degraded",
@@ -631,35 +558,11 @@ async function executeAnalysis(args: {
     }
   }
 
-  // The résumés are the first thing a member opens, and they no longer wait
-  // for Prep and Learning. `ready` here means "there is something to show";
-  // ④ and ⑤ keep running in this same invocation (the route hands it to
-  // `after()`), and their tabs show a loader while `runningAt` is held and
-  // their rows are missing — `backgroundRunning` below.
+  // ③ is the run's last stage. `ready` means "there is something to show":
+  // Prep and Learning are not part of the run — each is drawn when its tab is
+  // first opened (lazy-stages.ts), claiming `runningAt` itself.
   await db.analysis.update({ where: { id: analysisId }, data: { status: "ready" } });
   emit(rewritingUpdate);
-
-  /* ------------------------------------------------- ④ + ⑤ prep and learning */
-
-  emit({ stage: "preparing", state: "running", progressPct: progressFor("preparing", "running") });
-
-  // Started before ③ (above); usually finished or nearly so by now. The
-  // member is usually already reading the résumés while this settles.
-  const { prepDegraded, learningDegraded } = await prepAndLearning;
-
-  emit({
-    stage: "preparing",
-    state: prepDegraded || learningDegraded ? "degraded" : "done",
-    progressPct: 100,
-    message:
-      prepDegraded && learningDegraded
-        ? "Prep and Learning didn't generate. Your résumés and match are ready."
-        : prepDegraded
-          ? "Prep didn't generate. Everything else is ready."
-          : learningDegraded
-            ? "Learning didn't generate. Everything else is ready."
-            : undefined,
-  });
 }
 
 /* ------------------------------------------------------------------ helpers */
@@ -680,8 +583,6 @@ function weight(r: DomainRequirement): number {
  * | reading   | one `createManyAndReturn`    | any row       |
  * | matching  | one `createMany`             | any row       |
  * | rewriting | one `create` per template    | the full count |
- * | preparing | one `createMany`             | any row       |
- * | learning  | plan first, then gaps/steps  | the plan row  |
  *
  * A half-written draft set is deleted rather than topped up. `resume_drafts`
  * has a unique on (analysisId, templateId), so a redo over a partial set would
@@ -690,10 +591,6 @@ function weight(r: DomainRequirement): number {
  * one would put two different rewrites of the same history in one analysis.
  * The tailored bullets under them cascade.
  *
- * `learning` is judged by the plan alone. Gaps written under a plan that then
- * failed are left where they are: the plan row is unique per analysis, so they
- * cannot be duplicated by a redo, and a gap the user can read is worth more
- * than the tidiness of deleting it.
  */
 async function resumeState(args: {
   clerkUserId: string;
@@ -703,8 +600,6 @@ async function resumeState(args: {
   reading: boolean;
   matching: boolean;
   rewriting: boolean;
-  preparing: boolean;
-  learning: boolean;
 }> {
   const { clerkUserId, analysisId, expectedDrafts } = args;
 
@@ -716,15 +611,13 @@ async function resumeState(args: {
           jdRequirements: true,
           coverageItems: true,
           resumeDrafts: true,
-          interviewQuestions: true,
         },
       },
-      learningPlan: { select: { id: true } },
     },
   });
 
   if (!row) {
-    return { reading: false, matching: false, rewriting: false, preparing: false, learning: false };
+    return { reading: false, matching: false, rewriting: false };
   }
 
   const drafts = row._count.resumeDrafts;
@@ -736,8 +629,6 @@ async function resumeState(args: {
     reading: row._count.jdRequirements > 0,
     matching: row._count.coverageItems > 0,
     rewriting: expectedDrafts > 0 && drafts >= expectedDrafts,
-    preparing: row._count.interviewQuestions > 0,
-    learning: row.learningPlan !== null,
   };
 }
 
@@ -919,41 +810,3 @@ async function measurePages(
     return bulletCount > 22 ? 2 : 1;
   }
 }
-
-/** Bullets get ranked, not just truncated (PR-5): interview.ts stays unaware of coverage. */
-const MAX_QUESTION_BULLETS = 40;
-
-async function writeQuestions(args: {
-  clerkUserId: string;
-  analysisId: string;
-  meta: { title: string; company: string };
-  requirements: DomainRequirement[];
-  bullets: DomainBullet[];
-  coverage: DomainCoverageItem[];
-  absent: DomainRequirement[];
-}) {
-  // Trimmed by relevance before the call, not by the model (PR-5, G15). A
-  // profile with more than forty bullets used to send every one of them on
-  // every analysis; `rankBullets` (already computed for tailoring, reused
-  // here rather than duplicated) puts the ones a coverage item actually
-  // cited first, so the cut falls on the bullets least likely to matter.
-  const rankedBullets = rankBullets(args.bullets, args.requirements, args.coverage)
-    .slice(0, MAX_QUESTION_BULLETS)
-    .map((r) => r.bullet);
-
-  const result = await generateQuestions({
-    clerkUserId: args.clerkUserId,
-    analysisId: args.analysisId,
-    jobTitle: args.meta.title,
-    company: args.meta.company,
-    requirements: args.requirements,
-    bullets: rankedBullets,
-    absentRequirements: args.absent,
-  });
-  if (!result.ok) throw new Error(result.error.code);
-
-  const byText = new Map(args.requirements.map((r) => [r.text, r.id]));
-  const rows = toQuestionRows({ clerkUserId: args.clerkUserId, analysisId: args.analysisId, questions: result.value.questions, requirementIdByText: byText });
-  if (rows.length > 0) await db.interviewQuestion.createMany({ data: rows });
-}
-

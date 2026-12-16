@@ -40,6 +40,15 @@ export const STAGES = [
 ] as const;
 
 export type StageKey = (typeof STAGES)[number]["key"];
+
+/**
+ * The stages the run itself performs. Prep and Learning are drawn the first
+ * time their tab opens (lib/services/pipeline/lazy-stages.ts), so the run, the
+ * parsing screen and the stalled-run band stop at ③. `STAGES` keeps all four
+ * for the status page's health lines.
+ */
+export const RUN_STAGES = [STAGES[0], STAGES[1], STAGES[2]] as const;
+export type RunStageKey = (typeof RUN_STAGES)[number]["key"];
 export type StageState = "pending" | "running" | "done" | "failed" | "degraded";
 
 export interface StageUpdate {

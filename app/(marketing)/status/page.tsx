@@ -6,7 +6,7 @@ import { BrandMark } from "@/components/brand";
 import { Tag } from "@/components/ui";
 import { anyDegraded, pipelineHealth } from "@/lib/services/status/health";
 import { stalledRun } from "@/lib/services/status/stalled";
-import { STAGES } from "@/lib/services/pipeline/stages";
+import { RUN_STAGES, STAGES } from "@/lib/services/pipeline/stages";
 import { RefreshRing } from "./refresh-ring";
 
 export const metadata: Metadata = pageMetadata({
@@ -104,7 +104,7 @@ export default async function StatusPage() {
             </div>
             <p className="mb-4 text-[15px] leading-relaxed">
               {stalled.label} — stopped part-way through stage {stalled.stageIndex + 1}. It picks up
-              at &ldquo;{STAGES[stalled.stageIndex].label.toLowerCase()}&rdquo; rather than starting
+              at &ldquo;{RUN_STAGES[stalled.stageIndex].label.toLowerCase()}&rdquo; rather than starting
               over, and the posting is already parsed.
             </p>
             <div className="h-2.5 overflow-hidden rounded-[var(--radius-pill)] bg-[rgb(255_255_255/0.55)]">
@@ -115,7 +115,7 @@ export default async function StatusPage() {
             </div>
             <div className="mt-1.5 flex justify-between text-[12.5px] font-bold">
               <span>
-                Stage {stalled.stageIndex + 1} of {STAGES.length}
+                Stage {stalled.stageIndex + 1} of {RUN_STAGES.length}
               </span>
               <span>{stalled.progressPct}%</span>
             </div>
