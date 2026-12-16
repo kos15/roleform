@@ -8,6 +8,7 @@ const db = vi.hoisted(() => ({
   quizRound: { findMany: vi.fn() },
   resumeDraft: { findMany: vi.fn() },
   analysis: { findFirst: vi.fn() },
+  learningPlan: { findFirst: vi.fn() },
   experienceBullet: { findMany: vi.fn() },
 }));
 const getRoadmap = vi.hoisted(() => vi.fn());
@@ -43,7 +44,8 @@ beforeEach(() => {
     { atsRating: "High", tailoredBullets: [{ sourceBulletId: "b1" }, { sourceBulletId: "b2" }] },
     { atsRating: "Low", tailoredBullets: [{ sourceBulletId: "b1" }] },
   ]);
-  db.analysis.findFirst.mockResolvedValue({ profileId: "p1", prepGeneratedAt: new Date(), learningGeneratedAt: null });
+  db.analysis.findFirst.mockResolvedValue({ profileId: "p1", prepGeneratedAt: new Date(), prepFailedAt: null, learningGeneratedAt: null, learningFailedAt: null });
+  db.learningPlan.findFirst.mockResolvedValue(null);
   db.experienceBullet.findMany.mockImplementation(async ({ where }: { where: { retiredAt?: null } }) =>
     "retiredAt" in where
       ? ["b1", "b2", "b3", "b4", "b5", "b6"].map((id) => ({ id }))
@@ -73,7 +75,25 @@ describe("getRailData", () => {
   it("reports which lazy stages have been drawn", async () => {
     const r = await getRailData("user_1", "a1", ON);
     expect(r.drawn).toEqual({ prep: true, learning: false });
-    expect(db.analysis.findFirst.mock.calls[0][0].select).toEqual({ profileId: true, prepGeneratedAt: true, learningGeneratedAt: true });
+    expect(r.failed).toEqual({ prep: false, learning: false });
+    expect(db.analysis.findFirst.mock.calls[0][0].select).toEqual({
+      profileId: true, prepGeneratedAt: true, prepFailedAt: true, learningGeneratedAt: true, learningFailedAt: true,
+    });
+  });
+
+  it("carries a failed stage, so the rail does not say 'not drawn yet'", async () => {
+    db.analysis.findFirst.mockResolvedValue({ profileId: "p1", prepGeneratedAt: new Date(), prepFailedAt: null, learningGeneratedAt: null, learningFailedAt: new Date() });
+    const r = await getRailData("user_1", "a1", ON);
+    expect(r.drawn).toEqual({ prep: true, learning: false });
+    expect(r.failed).toEqual({ prep: false, learning: true });
+  });
+
+  it("rows an old-code run wrote count as drawn though no marker was set", async () => {
+    db.analysis.findFirst.mockResolvedValue({ profileId: "p1", prepGeneratedAt: null, prepFailedAt: null, learningGeneratedAt: null, learningFailedAt: new Date() });
+    db.learningPlan.findFirst.mockResolvedValue({ id: "lp1" });
+    const r = await getRailData("user_1", "a1", ON);
+    expect(r.drawn).toEqual({ prep: true, learning: true });
+    expect(r.failed).toEqual({ prep: false, learning: false });
   });
 
   it("leaves switched-off surfaces out", async () => {

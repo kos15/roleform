@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { nodeFor, roadmapUrl } from "@/lib/catalog/taxonomy";
 import { normaliseSkill } from "@/lib/catalog/skills";
 import { bindBullet, bindQuestion } from "@/lib/domain/binding";
-import { PROTECTED_NOTICE, scanProtected } from "@/lib/domain/guardrails";
+import { PROTECTED_NOTICE } from "@/lib/domain/guardrails";
 import { solvePlan, type PlannableStep } from "@/lib/domain/plan";
 import { resolveTerms, resolutionRate } from "@/lib/domain/resolve";
 import {
@@ -14,7 +14,7 @@ import {
   selectLanes,
   type BundledResource,
 } from "@/lib/domain/selection";
-import { MAX_GAPS, rankGaps, type ScoredGap } from "@/lib/domain/severity";
+import { learningGaps, type ScoredGap } from "@/lib/domain/severity";
 import { isUncapped } from "@/lib/domain/entitlements";
 import { laneOf, perLaneCap, type Lane } from "@/lib/domain/lanes";
 import { synthesisePlan, type SynthesisGap } from "@/lib/ai/services/synthesise-plan";
@@ -125,23 +125,20 @@ export async function buildLearningPlan(args: BuildPlanArgs): Promise<BuildPlanR
 
   // A discriminatory requirement never becomes a gap, never reaches a model,
   // and never produces a course recommendation. It is flagged once, neutrally.
-  let protectedNotice: string | null = null;
-  const admissible = args.requirements.filter((r) => {
-    const scan = scanProtected(`${r.text} ${r.evidenceQuote}`);
-    if (scan.blocked) protectedNotice = PROTECTED_NOTICE;
-    return !scan.blocked;
-  });
-
-  /* ------------------------------------------------------------ S4 · rank gaps */
-
-  const ranked = rankGaps({
-    requirements: admissible,
+  //
+  // The firewall and the ranking are `learningGaps` — the same function the
+  // route's meter asks, so the call below is made exactly when it was metered.
+  const { gaps: ranked, protectedBlocked } = learningGaps({
+    requirements: args.requirements,
     coverage: args.coverage,
     bullets: args.bullets,
     profileSkillNames: args.profileSkillNames,
     jobTitle: args.jobTitle,
-    limit: MAX_GAPS,
-  }).filter((gap) => args.skillIdByName.has(gap.skillName));
+    skillIdByName: args.skillIdByName,
+  });
+  const protectedNotice: string | null = protectedBlocked ? PROTECTED_NOTICE : null;
+
+  /* ------------------------------------------------------------ S4 · rank gaps */
 
   if (ranked.length === 0) {
     // A profile that evidences everything is a real outcome, and an empty tab

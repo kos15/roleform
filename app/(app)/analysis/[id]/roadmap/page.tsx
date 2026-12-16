@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { getAnalysis } from "@/lib/db/queries/analysis";
+import { getAnalysis, getLazyStageRows } from "@/lib/db/queries/analysis";
 import { getRoadmap } from "@/lib/db/queries/roadmap";
 import { EmptyState } from "@/components/ui";
 import { SectionPending } from "@/components/background-pending";
@@ -41,7 +41,7 @@ export default async function RoadmapTab({ params }: { params: Promise<{ id: str
     );
   }
 
-  if (!roadmap && !stagesSettled(analysis)) {
+  if (!roadmap && !stagesSettled(analysis, await getLazyStageRows(userId, id))) {
     return (
       <StageNotDrawn
         title="Open Interview prep and Learning first"

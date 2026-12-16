@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, EmptyState } from "@/components/ui";
 import { SectionPending } from "@/components/background-pending";
-import { lazyStageUrl, nextFire, type LazyStage as Stage, type LazyStageState } from "@/lib/domain/lazy-stages";
+import { lazyStageUrl, nextFire, startFailureMessage, type LazyStage as Stage, type LazyStageState } from "@/lib/domain/lazy-stages";
 
 /**
  * The one place that starts Prep or Learning. It is a client effect on purpose:
@@ -45,13 +45,9 @@ export function LazyStage({
     setError(null);
     try {
       const response = await fetch(lazyStageUrl(analysisId, stage, retry), { method: "POST" });
-      if (response.status === 402) {
-        const body = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
-        setError(body.error?.message ?? "Your limit is used up for now.");
-        return;
-      }
       if (!response.ok) {
-        setError("We couldn’t start this. Try again in a moment.");
+        const body = (await response.json().catch(() => ({}))) as Parameters<typeof startFailureMessage>[1];
+        setError(startFailureMessage(response.status, body));
         return;
       }
       router.refresh();

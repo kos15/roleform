@@ -2,10 +2,10 @@ import { after } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { runAnalysis } from "@/lib/services/pipeline/run-analysis";
 import { RUN_LOCK_STALE_MS, lazyStageStateOf } from "@/lib/services/pipeline/background";
-import { runLazyStage } from "@/lib/services/pipeline/lazy-stages";
-import { parseLazyStage } from "@/lib/domain/lazy-stages";
+import { learningHasGaps, runLazyStage } from "@/lib/services/pipeline/lazy-stages";
+import { parseLazyStage, retryTooSoon, stageSettled } from "@/lib/domain/lazy-stages";
 import { lazyStageEstimate } from "@/lib/domain/tokens";
-import { getAnalysis } from "@/lib/db/queries/analysis";
+import { getAnalysis, getLazyStageRows } from "@/lib/db/queries/analysis";
 import { checkNotSuspended, checkTokenAllowance } from "@/lib/services/auth";
 import { db } from "@/lib/db";
 import type { StageUpdate } from "@/lib/services/pipeline/stages";
@@ -184,6 +184,10 @@ async function startLazyStage(
   const state = lazyStageStateOf(analysis, stage);
   if (state === "generated") return Response.json({ outcome: "generated" });
   if (state === "failed" && !retry) return Response.json({ outcome: "failed" });
+  // A held button must not loop the model: a retry right after a failure waits.
+  if (state === "failed" && retryTooSoon(analysis, stage, Date.now())) {
+    return Response.json({ error: "Give it a moment before trying again." }, { status: 429 });
+  }
   // Someone else holds the claim: follow it through the layout poller. Checking
   // the meter would read a balance that run is in the middle of spending.
   if (state === "running") return Response.json({ outcome: "following" }, { status: 202 });
@@ -192,9 +196,21 @@ async function startLazyStage(
   const allowed = await checkNotSuspended(userId);
   if (!allowed.ok) return Response.json({ error: allowed.error }, { status: 402 });
 
-  const prepSettled = analysis.prepGeneratedAt !== null || analysis.prepFailedAt !== null;
-  const tokens = await checkTokenAllowance(userId, stage, lazyStageEstimate(stage, prepSettled));
-  if (!tokens.ok) return Response.json({ error: tokens.error }, { status: 402 });
+  // Rows an older deploy wrote count as settled prep, as they do everywhere else.
+  const prepSettled =
+    stage === "learning"
+      ? stageSettled(analysis, "prep", await getLazyStageRows(userId, analysis.id))
+      : stageSettled(analysis, "prep");
+
+  // Learning with prep settled and no gap to plan makes no model call, so a member
+  // at the wall is not refused for work that costs nothing. Asked of the engine's
+  // own predicate (`learningGaps`): an evidenced but unquantified bullet is still a
+  // gap, and a count of uncovered requirements would call that run free.
+  const freeRun = stage === "learning" && prepSettled && !(await learningHasGaps(userId, analysis.id));
+  if (!freeRun) {
+    const tokens = await checkTokenAllowance(userId, stage, lazyStageEstimate(stage, prepSettled));
+    if (!tokens.ok) return Response.json({ error: tokens.error }, { status: 402 });
+  }
 
   const start = await runLazyStage({ clerkUserId: userId, analysisId: analysis.id, stage, retry });
   if (start.outcome === "started") after(start.done);

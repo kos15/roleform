@@ -56,16 +56,16 @@ export function ContextRailView({
           prep: data.prep ? (
             <PrepBlock prep={data.prep} base={base} />
           ) : !data.drawn.prep ? (
-            <NotDrawnBlock icon={MessagesSquare} title="Answers" href={`${base}/prep`} link="Open Interview prep">
+            <NotDrawnBlock icon={MessagesSquare} title="Answers" href={`${base}/prep`} link="Open Interview prep" failed={data.failed.prep} what="Prep">
               {" "}
-              to draw this posting&rsquo;s questions.
+              {data.failed.prep ? "to try again." : "to draw this posting’s questions."}
             </NotDrawnBlock>
           ) : null,
           learning:
             !data.drawn.learning && !data.learning ? (
-              <NotDrawnBlock icon={BookOpen} title="Next course" href={`${base}/learning`} link="Open Learning">
+              <NotDrawnBlock icon={BookOpen} title="Next course" href={`${base}/learning`} link="Open Learning" failed={data.failed.learning} what="Learning">
                 {" "}
-                to match this posting&rsquo;s gaps to courses.
+                {data.failed.learning ? "to try again." : "to match this posting’s gaps to courses."}
               </NotDrawnBlock>
             ) : (
               <LearningBlock learning={data.learning} planned={data.planned} base={base} />
@@ -107,18 +107,23 @@ function NotDrawnBlock({
   title,
   href,
   link,
+  failed,
+  what,
   children,
 }: {
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   title: string;
   href: string;
   link: string;
+  /** Tried and did not generate. */
+  failed: boolean;
+  what: string;
   children: React.ReactNode;
 }) {
   return (
     <Block icon={icon} title={title}>
       <p className="m-0 text-[var(--color-text-muted)]">
-        Not drawn yet.{" "}
+        {failed ? `${what} didn't generate.` : "Not drawn yet."}{" "}
         <Link className="rail-link" href={href}>
           {link}
         </Link>

@@ -678,7 +678,9 @@ Segmented control: **Upload file** / **Paste text**.
 
 **Shared reading (2026-12-15).** Stage ① reuses one verified reading of a posting across members, held
 in `jd_cache_entries` and keyed by the analysis `content_hash` + the posting reader's prompt version +
-its model; a prompt or model change is a miss. The 30-day TTL is settled on read, with no sweep. Only
+its model; a prompt or model change is a miss. The 30-day TTL is settled on read, and expired rows are
+removed on the next write (no sweep, no cron); a write is skipped if its analysis was deleted while the
+run was in flight. Only
 an English job posting is ever written. A hit is re-parsed by `JdAnalysisSchema` and every quote is
 re-checked against this member's own text, else it is a miss that overwrites the entry. A hit writes no
 `ai_runs` row (0 tokens) but still uses one analysis. The Jev injection flag is skipped on a hit while
@@ -704,6 +706,20 @@ Prep and Learning are no longer in the run. Each is drawn the first time its tab
 tab counts read `Preparing…`, and the tab, Study plan and Roadmap show a `SectionPending` card. A
 stage that failed offers a retry button on its tab; a claim gone stale is simply re-claimed by the
 next open. `?resume=1` is gone.
+
+*Retry, settled and metered (Dec 2026).* A retry within 10 s of the last failure
+(`RETRY_COOLDOWN_MS`) is refused with a 429 and nothing is metered or run; the client shows the
+server's own message (`startFailureMessage`), so a held button cannot loop the model while the normal
+first retry after "didn't generate" goes through. "Settled" for the Roadmap gate is markers **or**
+rows an older deploy wrote (`stagesSettled`) — but rows count only while no claim is live: a Learning
+retry writes its plan row before its gaps and steps, so Build roadmap refuses while a claim is live
+and compiles once it clears. A stage that was tried and failed reads "didn't generate" on the context
+rail and the Study plan, and "not drawn yet" is reserved for one that was never tried. Learning is
+metered by the engine's own predicate: `learningGaps` (`lib/domain/severity.ts` — IN-6 admissible
+requirements, ranked, with a catalogue skill) is read by both `buildLearningPlan`, which makes its one
+model call only when it is non-empty, and the route, which skips the token meter only when prep is
+settled and `learningHasGaps` is false. An evidenced requirement whose cited bullet carries no
+measured result is still a gap, so that run is metered. Suspension is checked either way.
 
 **The wait card (Oct 2026, design "Roleform waits" v2).** While a run streams, the galaxy card from
 `<rf-wait>` (`components/rf-wait/rf-wait.js`, typed as `components/wait-overlay.tsx`) floats over the
@@ -734,11 +750,13 @@ follower that finds the run's claim gone stale — its invocation killed by the 
 over and resumes it; one that finds the claim released without a finish reports the failure.
 
 **Time budget.** The route caps at 300s, and a run the platform kills has no message and holds its
-claim for six minutes, so the pipeline is built to finish well inside it: stage ③ tailors five
-bullets at a time (results kept in ranked order, so ordinals are unchanged; the token ceiling is
-checked before each call starts, so at most four in-flight calls can finish past it), each tailoring
-attempt times out at 30s and falls back to the original bullet (with the Jev checker a bullet may
-take up to three writer attempts plus a 2s check each — measured at the agent plan's gate, Task 8). ④ and ⑤ are not part of
+claim for six minutes, so the pipeline is built to finish well inside it: stage ③ tailors one role at a time per call (role batches of up to eight bullets, never two roles in
+one call), five calls in flight at once (results kept in ranked order, so ordinals are unchanged). The token ceiling is
+enforced by reservation: a call starts only if what is spent, plus what the calls in flight may still
+spend, plus its own output cap fits under the ceiling (a call that does not fit waits for one in
+flight to settle; with none in flight its bullets go out as written), and a call that fails is charged what it used, or its reservation when the
+provider reported nothing. Each tailoring attempt times out at 60s and falls back to the original bullets (a call may take one
+corrective retry, then one repair call for flagged bullets only, each flagged bullet checked by the Jev checker, four checks at a time per call — measured at the agent plan's gate, Task 8). ④ and ⑤ are not part of
 the run; a learning draw that first needs prep runs both calls inside its own claim and invocation.
 
 **Resuming is enforced, not asserted.** `runAnalysis` consults `resumeState` before each stage and

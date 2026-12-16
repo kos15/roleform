@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { generateQuestions } from "@/lib/ai/services/interview";
 import { buildLearningPlan } from "@/lib/services/learning/build-plan";
 import { scoreAnalysis } from "@/lib/domain/coverage";
+import { hasLearningGaps } from "@/lib/domain/severity";
 import { rankBullets } from "@/lib/domain/ordering";
 import { toQuestionRows } from "@/lib/domain/questions";
 import type { LazyStage } from "@/lib/domain/lazy-stages";
@@ -63,11 +64,11 @@ export async function runLazyStage(args: {
   const claim = await db.analysis.updateMany({ where, data });
   if (claim.count === 0) return { outcome: "following" };
 
-  return { outcome: "started", done: settle(clerkUserId, analysisId, stage) };
+  return { outcome: "started", done: settle(clerkUserId, analysisId, stage, now) };
 }
 
 /** Never rejects. */
-async function settle(clerkUserId: string, analysisId: string, stage: LazyStage): Promise<LazyStageResult> {
+async function settle(clerkUserId: string, analysisId: string, stage: LazyStage, claimedAt: Date): Promise<LazyStageResult> {
   let result: LazyStageResult = "failed";
   try {
     const ctx = await loadContext(clerkUserId, analysisId);
@@ -87,7 +88,9 @@ async function settle(clerkUserId: string, analysisId: string, stage: LazyStage)
     }
   } finally {
     try {
-      await db.analysis.updateMany({ where: { id: analysisId, clerkUserId }, data: { runningAt: null } });
+      // Only the claim this run wrote: `after()` can outlive the stale window, and a
+      // newer claim on the row is not ours to clear.
+      await db.analysis.updateMany({ where: { id: analysisId, clerkUserId, runningAt: claimedAt }, data: { runningAt: null } });
     } catch (e) {
       logFailure(stage, e);
     }
@@ -116,6 +119,34 @@ async function loadContext(clerkUserId: string, analysisId: string): Promise<Con
     absent: scored.buckets.absent,
     profileSkillNames: resume.skills.map((s) => s.name),
   };
+}
+
+/** Profile-skill ids come from this analysis's own requirement rows. */
+async function loadSkillIdByName(clerkUserId: string, analysisId: string): Promise<Map<string, string>> {
+  const rows = await db.jdRequirement.findMany({
+    where: { clerkUserId, analysisId, skillId: { not: null } },
+    select: { skill: { select: { id: true, name: true } } },
+  });
+  const skillIdByName = new Map<string, string>();
+  for (const r of rows) if (r.skill) skillIdByName.set(r.skill.name, r.skill.id);
+  return skillIdByName;
+}
+
+/**
+ * Whether Learning would make its one model call: the same `learningGaps` that
+ * `buildLearningPlan` reads, over the same rows. The route meters on this, so a
+ * run is free exactly when it spends nothing (N12, N22).
+ */
+export async function learningHasGaps(clerkUserId: string, analysisId: string): Promise<boolean> {
+  const ctx = await loadContext(clerkUserId, analysisId);
+  return hasLearningGaps({
+    requirements: ctx.requirements,
+    coverage: ctx.coverage,
+    bullets: ctx.bullets,
+    profileSkillNames: ctx.profileSkillNames,
+    jobTitle: ctx.row.title ?? "",
+    skillIdByName: await loadSkillIdByName(clerkUserId, analysisId),
+  });
 }
 
 async function mark(clerkUserId: string, analysisId: string, stage: LazyStage, outcome: LazyStageResult) {
@@ -153,13 +184,7 @@ async function settleLearning(ctx: Context): Promise<LazyStageResult> {
       select: { id: true },
     });
     if (!plan) {
-      // Profile-skill ids come from this analysis's own requirement rows.
-      const rows = await db.jdRequirement.findMany({
-        where: { clerkUserId: ctx.clerkUserId, analysisId: ctx.analysisId, skillId: { not: null } },
-        select: { skill: { select: { id: true, name: true } } },
-      });
-      const skillIdByName = new Map<string, string>();
-      for (const r of rows) if (r.skill) skillIdByName.set(r.skill.name, r.skill.id);
+      const skillIdByName = await loadSkillIdByName(ctx.clerkUserId, ctx.analysisId);
 
       // The Learning Engine's one model call (N12). No budget here: the tab
       // re-plans against whatever budget the member picks, with no model.

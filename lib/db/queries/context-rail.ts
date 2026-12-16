@@ -35,6 +35,8 @@ export interface RailData {
   resumes: { ratings: Record<AtsRating, number>; used: number; total: number } | null;
   /** Prep and Learning are drawn on first open; false means "not drawn yet", not "empty". */
   drawn: { prep: boolean; learning: boolean };
+  /** A stage that was tried and did not generate: "didn't generate", not "not drawn yet". Never true with `drawn`. */
+  failed: { prep: boolean; learning: boolean };
 }
 
 export interface RailSwitches {
@@ -49,7 +51,7 @@ export async function getRailData(
   on: RailSwitches,
 ): Promise<RailData> {
   const where = { clerkUserId, analysisId };
-  const [roadmap, round, steps, questions, answers, quizzes, drafts, analysis] = await Promise.all([
+  const [roadmap, round, steps, questions, answers, quizzes, drafts, analysis, plan] = await Promise.all([
     getRoadmap(clerkUserId, analysisId),
     on.rounds
       ? db.interviewRound.findFirst({
@@ -87,7 +89,8 @@ export async function getRailData(
       where,
       select: { atsRating: true, tailoredBullets: { select: { sourceBulletId: true } } },
     }),
-    db.analysis.findFirst({ where: { clerkUserId, id: analysisId }, select: { profileId: true, prepGeneratedAt: true, learningGeneratedAt: true } }),
+    db.analysis.findFirst({ where: { clerkUserId, id: analysisId }, select: { profileId: true, prepGeneratedAt: true, prepFailedAt: true, learningGeneratedAt: true, learningFailedAt: true } }),
+    db.learningPlan.findFirst({ where, select: { id: true } }),
   ]);
 
   // Roadmap ticks are the user's own record (N15); a ticked learning step is
@@ -128,8 +131,14 @@ export async function getRailData(
     return [items.data.map((q, i) => ({ topic: q.topic, answerIndex: q.answerIndex, pick: picks.data[i] ?? null }))];
   });
 
+  // Drawn is the marker OR the rows: a run of the old code can write rows after the
+  // backfill and never set a marker.
+  const prepDrawn = analysis?.prepGeneratedAt != null || questions.length > 0;
+  const learningDrawn = analysis?.learningGeneratedAt != null || plan !== null;
+
   return {
-    drawn: { prep: analysis?.prepGeneratedAt != null, learning: analysis?.learningGeneratedAt != null },
+    drawn: { prep: prepDrawn, learning: learningDrawn },
+    failed: { prep: !prepDrawn && analysis?.prepFailedAt != null, learning: !learningDrawn && analysis?.learningFailedAt != null },
     roadmap: on.roadmap && roadmap ? nextRoadmapStep(roadmap.items) : null,
     round: round ? { ...round, leads: round.leads as ReminderLead[] } : null,
     planned: steps.length > 0,

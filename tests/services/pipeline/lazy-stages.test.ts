@@ -20,7 +20,7 @@ vi.mock("@/lib/db/queries/profile", () => ({ getBullets, toDomainBullets }));
 vi.mock("@/lib/ai/services/interview", () => ({ generateQuestions }));
 vi.mock("@/lib/services/learning/build-plan", () => ({ buildLearningPlan }));
 
-import { runLazyStage } from "@/lib/services/pipeline/lazy-stages";
+import { learningHasGaps, runLazyStage } from "@/lib/services/pipeline/lazy-stages";
 import { RUN_LOCK_STALE_MS } from "@/lib/services/pipeline/background";
 
 const NOW = new Date("2026-12-15T10:00:00.000Z");
@@ -198,10 +198,28 @@ describe("runLazyStage", () => {
     expect(datas().at(-1)).toEqual({ runningAt: null });
   });
 
+  it("the release matches only the claim this run wrote", async () => {
+    await finish(await runLazyStage(args()));
+    const release = db.analysis.updateMany.mock.calls.at(-1)![0];
+    expect(release).toEqual({ where: { id: "a1", clerkUserId: "user_1", runningAt: NOW }, data: { runningAt: null } });
+  });
+
   it("a missing profile fails the stage and still releases", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     getProfileById.mockResolvedValue(null);
     expect(await finish(await runLazyStage(args()))).toBe("failed");
     expect(datas().at(-1)).toEqual({ runningAt: null });
+  });
+});
+
+describe("learningHasGaps", () => {
+  it("a quantified evidenced bullet leaves nothing to plan", async () => {
+    expect(await learningHasGaps("user_1", "a1")).toBe(false);
+    expect(db.jdRequirement.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ clerkUserId: "user_1" }) }));
+  });
+
+  it("an evidenced but unquantified bullet still leaves a gap, so Learning is metered", async () => {
+    toDomainBullets.mockReturnValue([{ ...BULLET, text: "Designed PostgreSQL schemas for the billing service" }]);
+    expect(await learningHasGaps("user_1", "a1")).toBe(true);
   });
 });
