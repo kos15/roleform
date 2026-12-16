@@ -308,8 +308,8 @@ export async function rebuildWithConfirmedSkills(
     return err(appError("invalid_input", "Those skills are already on your profile."));
   }
 
-  // Taken before anything is written, atomically: a run still holding its
-  // claim (Prep and Learning finishing behind the résumés) would race the
+  // Taken before anything is written, atomically: a claim still held — by the run or
+  // by a lazy stage (Prep or Learning) — would race the
   // rebuild for the same rows.
   const staleCutoff = new Date(Date.now() - RUN_LOCK_STALE_MS);
   const { count } = await db.analysis.updateMany({

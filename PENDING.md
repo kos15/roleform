@@ -328,6 +328,6 @@ own files; what is still open is here.
 - [ ] Minor: rail ("Not drawn yet") and schedule ("Open Learning first…") copy is wrong for a stage that failed, incl. legacy analyses backfilled `prep_failed_at` — neji, lazy-stage review
 - [ ] Minor: deploy race — an old-code run writing its learning plan after the backfill leaves `learning_generated_at` null and the roadmap refusing forever; treat an existing plan row as settled — neji, lazy-stage review
 - [ ] Minor: legacy zero-gap analyses (`learning_*` null) hit the meter's 2,400 estimate for work that makes no model call — neji, lazy-stage review
-- [ ] Minor: stale "Prep and Learning finishing behind the résumés" comment in `app/actions/analysis.ts` — neji, lazy-stage review
+- [x] ~~Minor: stale "Prep and Learning finishing behind the résumés" comment in `app/actions/analysis.ts` — neji, lazy-stage review~~ — 2026-12-16
 - [ ] Minor: `scripts/ops/tokens-calibrate.ts` doesn't print `LAZY_ESTIMATES` (6,000 / 2,400), though they say it calibrates them — neji, lazy-stage review
 - [ ] Minor: no rate limit on `?stage=…&retry=1` (serial and token-bounded, so low risk) — neji, lazy-stage review
