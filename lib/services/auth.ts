@@ -14,6 +14,7 @@ import {
   formatResetIn,
   headroomFor,
   shortfall,
+  SPEND,
   tokenBalance,
   type SpendKind,
   type TokenWall,
@@ -94,6 +95,7 @@ export async function provisionUser(clerkUserId: string): Promise<void> {
 export async function checkTokenAllowance(
   clerkUserId: string,
   kind: SpendKind,
+  estimate: number = SPEND[kind].estimate,
 ): Promise<Result<null>> {
   // Settled first (PAY-2): a lapsed Pro member's balance is read against the
   // Free allowance, not the plan they stopped paying for last cycle.
@@ -117,7 +119,7 @@ export async function checkTokenAllowance(
     topups: account.balance.topups + headroomFor(kind, account.bonusHeadroom),
     used: account.balance.used,
   });
-  const short = shortfall(balance, kind);
+  const short = shortfall(balance, kind, estimate);
 
   // The wall is built only on the refusal path. It costs a plan read and the
   // whole offer list, and this function sits in front of every analysis and
@@ -136,6 +138,24 @@ export async function checkTokenAllowance(
         : `You've reached this cycle's fair-use limit. It resets on ${wall.resetDate}.`,
     wall,
   });
+}
+
+/**
+ * Suspension, for a metered stage that has no cap of its own (Prep and Learning
+ * draw only from the token meter, which does not look at suspension). Same
+ * refusal the per-action allowances give.
+ */
+export async function checkNotSuspended(clerkUserId: string): Promise<Result<null>> {
+  const row = await db.user.findUnique({ where: { clerkUserId }, select: { suspended: true } });
+  if (row?.suspended) {
+    return err(
+      appError(
+        "quota_exhausted",
+        `Generation is suspended on your account${await askWhom()}. Everything you've already run stays readable.`,
+      ),
+    );
+  }
+  return ok(null);
 }
 
 async function buildWall(

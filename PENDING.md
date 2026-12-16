@@ -311,9 +311,9 @@ own files; what is still open is here.
 ## Lazy Prep and Learning — `docs/superpowers/plans/2026-12-15-lazy-prep-learning.md`
 
 - [x] ~~Task 1: analyses prep/learning outcome markers (migration, CHECKs, backfill, smoke cases)~~ — 2026-12-16
-- [ ] Task 2: pure lazy-stage state (`lib/domain/lazy-stages.ts`) + `lazyStageStateOf`
-- [ ] Task 3: meter prep and learning as their own SpendKinds; drop "Preparing questions and courses" from TOKEN_STAGES
-- [ ] Task 4: `runLazyStage` — atomic claim on running_at, row-idempotent generators, learning ensures prep
+- [x] ~~Task 2: pure lazy-stage state (`lib/domain/lazy-stages.ts`) + `lazyStageStateOf`~~ — 2026-12-16
+- [x] ~~Task 3: meter prep and learning as their own SpendKinds; drop "Preparing questions and courses" from TOKEN_STAGES~~ — 2026-12-16
+- [x] ~~Task 4: `runLazyStage` — atomic claim on running_at, row-idempotent generators, learning ensures prep~~ — 2026-12-16
 - [ ] Task 5: stages ④⑤ leave the run; `POST /api/analyze/[id]?stage=prep|learning` replaces `?resume=1`; RUN_STAGES
 - [ ] Task 6: client-only trigger `components/lazy-stage.tsx` on the Prep and Learning tabs
 - [ ] Task 7: "not drawn yet" on tab counts, context rail, roadmap (build refused until settled) and study plan

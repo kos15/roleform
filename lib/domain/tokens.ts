@@ -31,10 +31,16 @@ export const TOKEN_STAGES: TokenStage[] = [
   { stage: "Reading the posting", estimate: 3_600 },
   { stage: "Matching against your profile", estimate: 4_800 },
   { stage: "Rewriting your résumé", estimate: 8_400 },
-  { stage: "Preparing questions and courses", estimate: 3_200 },
 ];
 
-/** A full four-stage analysis, at the default template cap. */
+/**
+ * Prep and Learning are drawn when their tab first opens, so they are metered
+ * on their own. PROVISIONAL until `pnpm tokens:calibrate` measures
+ * interview_questions on writer-deep.
+ */
+export const LAZY_ESTIMATES = { prep: 6_000, learning: 2_400 } as const;
+
+/** A full three-stage analysis run, at the default template cap. */
 export const RUN_ESTIMATE = TOKEN_STAGES.reduce((sum, s) => sum + s.estimate, 0);
 
 /**
@@ -67,12 +73,14 @@ export const DRILL_ESTIMATES = {
 /** What the member is spending on. Named so a refusal can say which. */
 export const GRADE_ESTIMATE = 4_500;
 
-export type SpendKind = "analysis" | "answer" | "grade" | keyof typeof DRILL_ESTIMATES;
+export type SpendKind = "analysis" | "answer" | "grade" | "prep" | "learning" | keyof typeof DRILL_ESTIMATES;
 
 export const SPEND: Record<SpendKind, { estimate: number; label: string; noun: string }> = {
   analysis: { estimate: RUN_ESTIMATE, label: "this analysis", noun: "This run" },
   answer: { estimate: DRAFT_ESTIMATE, label: "a full answer draft", noun: "A drafted answer" },
   grade: { estimate: GRADE_ESTIMATE, label: "a graded answer", noun: "A graded answer" },
+  prep: { estimate: LAZY_ESTIMATES.prep, label: "your interview questions", noun: "Interview prep" },
+  learning: { estimate: LAZY_ESTIMATES.learning, label: "your learning plan", noun: "A learning plan" },
   revision: { estimate: DRILL_ESTIMATES.revision, label: "a revision deck", noun: "A revision deck" },
   quiz: { estimate: DRILL_ESTIMATES.quiz, label: "a quiz round", noun: "A quiz round" },
   challenge: { estimate: DRILL_ESTIMATES.challenge, label: "a coding challenge", noun: "A generated challenge" },
@@ -117,9 +125,18 @@ export function tokenBalance(ledger: TokenLedger): TokenBalance {
   };
 }
 
+/**
+ * What a lazy stage should be checked against. Learning ensures prep inside
+ * its own claim, so while prep is unsettled it carries prep's estimate too.
+ */
+export function lazyStageEstimate(stage: "prep" | "learning", prepSettled: boolean): number {
+  if (stage === "prep") return SPEND.prep.estimate;
+  return SPEND.learning.estimate + (prepSettled ? 0 : SPEND.prep.estimate);
+}
+
 /** What this spend would leave us short by. 0 when it fits. */
-export function shortfall(balance: TokenBalance, kind: SpendKind): number {
-  return Math.max(0, SPEND[kind].estimate - balance.left);
+export function shortfall(balance: TokenBalance, kind: SpendKind, estimate: number = SPEND[kind].estimate): number {
+  return Math.max(0, estimate - balance.left);
 }
 
 /**
@@ -232,6 +249,9 @@ export const WORST_CASE: Record<SpendKind, number> = {
   challenge: SPEND.challenge.estimate * 3,
   review: SPEND.review.estimate * 3,
   grade: GRADE_ESTIMATE * 3,
+  // Never enter fairUseCeiling — both are inside WORST_CASE.analysis.
+  prep: SPEND.prep.estimate * 3,
+  learning: SPEND.learning.estimate * 3,
 };
 
 /**
@@ -300,7 +320,8 @@ export function fairUseWall(args: {
 /**
  * Unspent extra analyses lift the hidden ceiling — for analyses only. A pack
  * bought for analyses is not a way past the ceiling on answers or practice.
+ * Prep and learning are part of the analysis the pack paid for, drawn later.
  */
 export function headroomFor(kind: SpendKind, bonusHeadroom: number): number {
-  return kind === "analysis" ? bonusHeadroom : 0;
+  return kind === "analysis" || kind === "prep" || kind === "learning" ? bonusHeadroom : 0;
 }

@@ -68,7 +68,7 @@ it("the old token packs stay creditable for orders placed before the switch", ()
   assert.deepEqual(LEGACY_TOKEN_TOPUPS.map((t) => t.id), ["topup-100k", "topup-300k"]);
 });
 it("the ceiling is every metered count at its worst-case cost, plus a quarter, rounded up to 10K", () => {
-  const worst = { analysis: 40_000, answer: 3_000, revision: 6_000, quiz: 4_000, challenge: 8_000, review: 2_000, grade: 13_500 };
+  const worst = { analysis: 40_000, answer: 3_000, revision: 6_000, quiz: 4_000, challenge: 8_000, review: 2_000, grade: 13_500, prep: 18_000, learning: 7_200 };
   const caps = { analyses: 40, answers: 40, practice: 40, grades: 30, resumes: 11, courses: 4, roadmaps: 40, jobSearches: 60 };
   // practice worst = max(deck, round, challenge + one review) = 10,000
   assert.equal(fairUseCeiling(caps, worst), Math.ceil(((40 * 40_000 + 40 * 3_000 + 40 * 10_000 + 30 * 13_500) * 1.25) / 10_000) * 10_000);
@@ -136,8 +136,10 @@ it("M3: analysis packs are offered only on an analysis wall", () => {
   assert.equal(fairUseWall({ kind: "answer", ...wallArgs }).topups.length, 0);
   assert.equal(fairUseWall({ kind: "quiz", ...wallArgs }).topups.length, 0);
 });
-it("M3: a pack's headroom lifts the ceiling for analyses only", () => {
+it("M3: a pack's headroom lifts the ceiling for an analysis and its two later stages", () => {
   assert.equal(headroomFor("analysis", 120_000), 120_000);
+  assert.equal(headroomFor("prep", 120_000), 120_000);
+  assert.equal(headroomFor("learning", 120_000), 120_000);
   assert.equal(headroomFor("answer", 120_000), 0);
   assert.equal(headroomFor("challenge", 120_000), 0);
 });
