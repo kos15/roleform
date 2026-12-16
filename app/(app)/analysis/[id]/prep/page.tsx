@@ -2,12 +2,22 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { getAnalysis, getAnswers, getBulletTexts, getQuestions } from "@/lib/db/queries/analysis";
 import { EmptyState } from "@/components/ui";
-import { ResumeStageButton, SectionPending } from "@/components/background-pending";
-import { backgroundRunning } from "@/lib/services/pipeline/background";
+import { LazyStage, type LazyStageCopy } from "@/components/lazy-stage";
+import { lazyStageStateOf } from "@/lib/services/pipeline/background";
 import { NextRoundStrip } from "@/components/next-round-strip";
 import { PrepSwitch } from "./prep-switch";
 import { QuestionList } from "./question-list";
 import type { QuestionType } from "./types";
+
+const PREP_COPY: LazyStageCopy = {
+  pendingTitle: "Drawing your interview questions",
+  pending:
+    "The questions this posting invites are written the first time you open this tab. It fills in on its own.",
+  failedTitle: "Prep didn't generate for this posting",
+  failed:
+    "Your résumés and match are unaffected. Trying again runs only this step — nothing that already finished is charged twice.",
+  retryLabel: "Generate the questions",
+};
 
 /**
  * F7 — Tab 2: Prep.
@@ -47,24 +57,16 @@ export default async function PrepTab({
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);
 
   if (questions.length === 0) {
-    // The résumés open first; the questions land behind them.
-    if (backgroundRunning(analysis)) {
+    // Drawn the first time this tab opens; the client component starts it.
+    const state = lazyStageStateOf(analysis, "prep");
+    if (state === "generated") {
       return (
-        <SectionPending title="Drawing your interview questions">
-          Your résumés are ready now. The questions this posting invites are still being written —
-          this tab fills in on its own.
-        </SectionPending>
+        <EmptyState title="No questions for this posting">
+          Your résumés and match are unaffected.
+        </EmptyState>
       );
     }
-    return (
-      <div>
-        <EmptyState title="Prep didn't generate for this posting">
-          Your résumés and match are unaffected. Picking it up again runs only this stage — nothing
-          that already finished is charged twice.
-        </EmptyState>
-        <ResumeStageButton analysisId={id} label="Generate the questions" />
-      </div>
-    );
+    return <LazyStage analysisId={id} stage="prep" state={state} copy={PREP_COPY} />;
   }
 
   const bulletIds = [...new Set(questions.flatMap((q) => q.evidenceBulletIds))];
