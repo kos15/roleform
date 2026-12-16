@@ -31,7 +31,7 @@ export const DOCS: Record<DocSlug, Doc> = {
   "how-it-works": {
     slug: "how-it-works",
     kicker: "How it works",
-    title: "Four stages, and what each one refuses to do",
+    title: "Three stages, and what each one refuses to do",
     intro:
       "Roleform is a pipeline, not a chatbot. Each stage has one job, states plainly what it will not do, and hands its output to the next. A stage that fails stops there — we resume rather than restart.",
     sections: [
@@ -66,9 +66,9 @@ export const DOCS: Record<DocSlug, Doc> = {
         ],
       },
       {
-        heading: "04 · Preparing questions and courses",
+        heading: "Then, when you open them: questions and courses",
         body: [
-          "We draw the questions this posting invites, grouped by family, and match what you can't evidence to a vetted course catalog.",
+          "Prep and Learning are drawn the first time you open each tab, not during the run — a posting you only want résumés for never pays for them. We draw the questions this posting invites, grouped by family, and match what you can't evidence to a vetted course catalog.",
         ],
         list: [
           "Won't pad an empty question family to make a tab look full",

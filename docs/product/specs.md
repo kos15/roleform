@@ -217,6 +217,11 @@ analyses                               -- one JD run. The unit of History.
   company, title, location, seniority, employment_type
   score numeric(5,2), score_verdict text, score_note text
   status enum('parsing','ready','failed'), created_at
+  prep_generated_at, prep_failed_at, learning_generated_at, learning_failed_at  timestamptz null
+                                       -- Dec 2026. The lazy stages' outcome markers (a zero-gap
+                                       -- posting writes no plan row, so rows cannot say "settled").
+                                       -- CHECK analyses_prep_one_outcome / analyses_learning_one_outcome:
+                                       -- generated and failed are never both set.
   listing_id → job_listings null      -- F22 §3.5. Set when the run started as "Analyse" on a
                                        -- saved listing; the results header reads it to show
                                        -- "From your saved job" and the roadmap's Apply step
@@ -525,14 +530,15 @@ ONBOARDING (once)
 
 PER ANALYSIS (Step 1 of 3)
   JD paste or upload
-    ↓  parsing screen: galaxy card, streamed; leaves for results when ③ ends (④ ⑤ finish behind)
+    ↓  parsing screen: galaxy card, streamed; leaves for results when ③ ends
   ① analyze-jd      → JdMeta + jd_requirements (with mention_count)
   ② coverage        → coverage_items + score          [PURE, no LLM]
   ③ tailor          → capResumes × resume_drafts + tailored_bullets
-  ④ interview       → 12 × interview_questions
-  ⑤ learning        → skill_gaps + learning_plans + learning_steps
-                      (S3 resolve → S4 score → S5 bundle lookup → S5b select
-                       → S5c bind → S5.5 knapsack → S6 ONE call → S7 validate)
+  ④ interview / ⑤ learning — not in the run: drawn on first open of Prep / Learning
+    (lib/services/pipeline/lazy-stages.ts); learning draws prep first if it never ran
+    interview → 12 × interview_questions; learning → skill_gaps + learning_plans + learning_steps
+    (S3 resolve → S4 score → S5 bundle lookup → S5b select → S5c bind → S5.5 knapsack
+     → S6 ONE call → S7 validate)
 
 RESULTS
   score header + 3 buckets
@@ -689,16 +695,15 @@ a spinner that lies is worse than an error. The route's own `loading.tsx` render
 this screen is the loader. (Until Oct 2026 the card sat over a heading, a progress bar, a row of four
 stage cards and a looping stage figure — the same news four times. All of it went.)
 
-**The screen leaves when the résumés exist (Oct 2026).** The pipeline marks the analysis `ready` the
-moment stage ③ ends — before announcing it — and keeps running ④ + ⑤ in the same `after()`
-invocation, its claim (`runningAt`) held until they finish. The screen stops reading the stream on
-③'s `done`/`degraded` and `router.replace`s to the Résumés tab with no finish delay. While
-`backgroundRunning(analysis)` (`lib/services/pipeline/background.ts`: `ready` + a live claim) is true, the
-layout mounts one 3s `router.refresh()` poller, the Prep and Learning tab counts read
-`Preparing…` instead of a zero, and Prep, Learning, Study plan and Roadmap show a `SectionPending`
-card in place of their empty state. A claim gone stale is not "still generating": the tab shows its
-ordinary empty state, and Prep offers **Generate the questions**, which POSTs `?resume=1` —
-`resumeState` skips every stage whose rows exist, so only the missing one is billed.
+**The screen leaves when the résumés exist (Dec 2026).** Stage ③ is the run's end: the pipeline
+marks the analysis `ready` and the screen `router.replace`s to the Résumés tab with no finish delay.
+Prep and Learning are no longer in the run. Each is drawn the first time its tab opens, through
+`POST /api/analyze/[id]?stage=prep|learning[&retry=1]`, claimed on `runningAt` with one atomic
+`updateMany` (`runLazyStage`, `lib/services/pipeline/lazy-stages.ts`). While a claim is live
+(`backgroundRunning`: `ready` + a live claim) the layout mounts one 3s `router.refresh()` poller, the
+tab counts read `Preparing…`, and the tab, Study plan and Roadmap show a `SectionPending` card. A
+stage that failed offers a retry button on its tab; a claim gone stale is simply re-claimed by the
+next open. `?resume=1` is gone.
 
 **The wait card (Oct 2026, design "Roleform waits" v2).** While a run streams, the galaxy card from
 `<rf-wait>` (`components/rf-wait/rf-wait.js`, typed as `components/wait-overlay.tsx`) floats over the
@@ -733,9 +738,8 @@ claim for six minutes, so the pipeline is built to finish well inside it: stage 
 bullets at a time (results kept in ranked order, so ordinals are unchanged; the token ceiling is
 checked before each call starts, so at most four in-flight calls can finish past it), each tailoring
 attempt times out at 30s and falls back to the original bullet (with the Jev checker a bullet may
-take up to three writer attempts plus a 2s check each — measured at the agent plan's gate, Task 8), and ④ + ⑤ start as soon as ② has
-written coverage — they read nothing ③ produces — and are reported after ③. Learning still waits
-for the questions it binds to.
+take up to three writer attempts plus a 2s check each — measured at the agent plan's gate, Task 8). ④ and ⑤ are not part of
+the run; a learning draw that first needs prep runs both calls inside its own claim and invocation.
 
 **Resuming is enforced, not asserted.** `runAnalysis` consults `resumeState` before each stage and
 returns early where the rows already exist, so a resumed run pays only for what it has not already
@@ -891,6 +895,23 @@ should say so rather than hide the tab. `system_design` is its own enum value, n
 
 **Practice (F34).** A Questions | Practice switch on this tab opens the practice screens; see F34.
 
+**Drawn on first open (Dec 2026).** The run ends at the résumés; the questions are written the first
+time this tab opens. The trigger is a client effect only (`components/lazy-stage.tsx`) — never a
+server component, because Link prefetch renders those and a prefetch must not bill the member. The
+outcome lives in `analyses.prep_generated_at` / `prep_failed_at` (at most one set, CHECK); zero usable
+questions after the post-model drop is a failure, not an empty tab. It is metered as `SpendKind`
+`prep` (provisional estimate 6,000) and the route checks the meter before claiming.
+
+**Scenario questions (interview-questions@8, Dec 2026).** Every question is a scenario with at least
+two stated constraints. A technical question opens on a concrete symptom or trade-off on a named
+tool; a system-design question is a brief with scale, one SLO, one hard constraint and a 45-minute
+expectation. Engineering roles get three or four technical and two or three system-design questions.
+Scenario numbers describe the hypothetical, never the candidate (§3 holds: only the bullets say what
+the candidate did). The writer is `writer-deep` = `gpt-6-sol`, on the owner's decision of 2026-12-15;
+its cost is watched through `ai_runs.model` against §11's <$0.35 target. `verify` sends back a
+system-design question with no number and a technical one with neither a number nor a requirement's
+tool.
+
 ### F7.2 — Worked answers
 
 A framework is right for rehearsing a behavioural answer and wrong for a technical or design one,
@@ -917,6 +938,13 @@ Twelve extra calls on every analysis would buy latency for a surface most users 
 same deterministic matcher the Learning tab uses (N8).
 
 ### F8 — Tab 3: Learning (the Learning Engine)
+
+**Drawn on first open (Dec 2026).** Like Prep, the plan is built the first time this tab opens, by
+the same client-only trigger and the same claim (`?stage=learning`), metered as `SpendKind`
+`learning` (provisional 2,400). Learning ensures prep first inside the claim, because it binds to
+questions; if prep failed it goes on unbound. A zero-gap posting settles free — `build-plan.ts`
+returns before the model call, so `learning_generated_at` is set with no plan row. "Nothing here to
+close" shows only when `learning_generated_at` is set; a failed run shows a retry instead.
 
 Rebuilt against `docs/learning-engine/` — spec, agent, guardrails, rag-strategy and
 prompts. The tab is no longer "gaps with two course cards beside them"; it is a **ranked,
@@ -1176,7 +1204,7 @@ product most needs to make in writing.
 Content lives in `lib/content/` rather than a CMS, because each page is a commitment the code has to
 keep: when §3's fabrication boundary moves, "What we can't tell you" moves in the same commit.
 
-- **How it works** is the four stages, each with what it *refuses* to do. The refusals are set as a
+- **How it works** is the three stages, each with what it *refuses* to do. The refusals are set as a
   list, not buried in prose — they are the load-bearing sentences.
 - **Support us** publishes where the money goes, labelled **planned allocation** rather than a report,
   because we have not taken a quarter of money yet. Presenting a forecast as a result is the same
@@ -1222,7 +1250,7 @@ misconfigured the row is still written and the confirmation does not claim an em
 
 ### F14 — Status
 
-`/status`, public. Per-stage health for the four-stage pipeline, **derived, never authored**: each
+`/status`, public. Per-stage health for the pipeline, **derived, never authored**: each
 stage's state is read back out of `ai_runs` over the last hour — degraded at ≥20% schema-invalid or a
 mean of ≥1 corrective retry. Under five runs a stage reports Operational *and says the sample is too
 small to be a verified one*; "unknown" dressed up as "healthy" is the failure this page exists to
@@ -1492,8 +1520,8 @@ over `ai_runs` (which has recorded real input and output tokens since M1), top-u
 balance, and a run that dies half-way costs exactly the tokens it burned. Same rule that removed the
 analyses refund path in M7.
 
-**Estimates exist for one job: the pre-flight check.** ~20,000 for a full run (3,600 reading / 4,800
-matching / 8,400 rewriting / 3,200 preparing) and 1,600 for a drafted answer. A run we cannot afford
+**Estimates exist for one job: the pre-flight check.** 3,600 reading / 4,800
+matching / 8,400 rewriting for a run (Prep and Learning are metered separately, on first open) and 1,600 for a drafted answer. A run we cannot afford
 to finish is never begun — stopping half-way still spends what it burned, and charging for a résumé
 nobody received is the failure this feature exists to prevent. The UI says "about".
 
@@ -1622,6 +1650,9 @@ Every ATS badge is `ratingFor` (N5), the draft count `TEMPLATES.length`, the loo
 me" never rings nothing; `?` inside a text field types a question mark.
 
 ### F21 — Roadmap
+
+The roadmap refuses to build until Prep and Learning are both settled (generated or failed), since it
+compiles from their rows; until then its tab links to them (`StageNotDrawn`).
 
 A fourth tab on every analysis, `/analysis/[id]/roadmap`: the three result surfaces compiled into
 one ordered checklist, one checkmark per step. Every step is compiled from rows the analysis
@@ -1893,8 +1924,7 @@ characters, stale after this change, was caught and fixed in the same pass). `an
 
 **The whole run carries a ceiling too** (G12): `run-analysis.ts`'s tailoring loop carries a
 `TokenAccumulator` (the learning engine's own class, reused) with a 60,000-token budget for the
-analysis. Past it, remaining bullets are written verbatim rather than left unwritten, stages ④ and
-⑤ still run since they're bounded regardless, and the results header names which bullets were left
+analysis. Past it, remaining bullets are written verbatim rather than left unwritten, and the results header names which bullets were left
 as written (§9 F4's `truncated`/`protectedNotice` plumbing carries this too). The ceiling is
 `ANALYSIS_TOKEN_CEILING` in `lib/domain/tokens.ts`, beside the per-purpose estimates.
 
@@ -2499,7 +2529,7 @@ its latest *rated* attempt** — it is never stored twice, and a graded-only att
 never changes it. The heat map and streak derive from `practice_attempts.created_at`, so a re-rate
 keeps its day. Both tables cascade from `analyses → interview_questions`, so deleting an analysis or
 an account removes them. `checkpoints` (exactly 3), `follow_ups` (1–3) and `red_flag` are written by
-the existing question-writer call (`interview-questions@7`, `maxOutputTokens` 12,000) — no new call.
+the existing question-writer call (`interview-questions@8`, `maxOutputTokens` 16,000) — no new call.
 The verify step rejects a checkpoint or red flag that scripts a candidate claim
 (`scriptsCandidateClaim`, `lib/domain/guardrails.ts`).
 
@@ -2592,7 +2622,7 @@ FAANG question bank (listed in PENDING.md); a scored mock interview (D3).
 **Agents (Oct 2026, `docs/superpowers/specs/2026-10-21-agent-architecture-design.md`).** Every call
 is a named agent in `lib/ai/agents/` run through `runAgent`. Writers are GPT-6 Luna (`writer` and
 `writer-fast` both = `gpt-6-luna`, the cheapest GPT-6 tier, since Nov 2026); they take a reasoning effort, not a temperature, and their output
-ceilings include reasoning tokens, which are metered like any other.
+ceilings include reasoning tokens, which are metered like any other. `writer-deep` = `gpt-6-sol` is used by `interview_questions` alone (owner decision, 2026-12-15).
 
 | Agent (`ai_runs.purpose`) | Function | Schema | Model | Retry | Checker |
 |---|---|---|---|---|---|
@@ -2601,7 +2631,7 @@ ceilings include reasoning tokens, which are metered like any other.
 | `analyze_jd` | `analyzeJd` | `JdAnalysisSchema` | writer-fast | 1 | — |
 | `tailor_role` | `tailorRole` (`tailor-role@1`) | `roleTailorSchema(ids)`: the role's own ids as an enum, one row each | writer, effort low | 1 structural, then the batch stays verbatim | Guard + Jev fabrication per bullet against its own source; one repair call for flagged bullets only, then verbatim |
 | `tailor_summary` | `tailorSummary` | `TailorSummarySchema` | writer-fast | 1, then stock line | Jev fabrication, 1 rewrite, then stock line |
-| `interview_questions` | `generateQuestions` (`interview-questions@7`, F34 adds checkpoints, follow-ups, red flag) | `InterviewQuestionsSchema` | writer | 1 | — |
+| `interview_questions` | `generateQuestions` (`interview-questions@8`, F34 adds checkpoints, follow-ups, red flag) | `InterviewQuestionsSchema` | writer-deep, effort medium | 1 | — |
 | `answer_grade` (F34) | `gradeAnswer` (`answer-grade@1`) | `AnswerGradeSchema` | writer-fast, effort low | 1 | Jev answer claims on the coaching prose, 1 rewrite, then "Try again" |
 | `question_answer` | `generateAnswer` | `QuestionAnswerSchema` | writer-fast | 1 | Jev answer claims, 1 rewrite, then "Try again" |
 | `synthesise_learning_plan` | `synthesisePlan` | `LearningPlanSchema` | writer | 1, then degrade to no narrative | — (N12: one call per run) |
