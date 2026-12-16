@@ -60,7 +60,7 @@ const PINNED: Record<string, string> = {
   posting_reader: "8006639f4f2db2b095fda4732035b11227807b423c3b10866c8a62742bd180e3",
   profile_reader: "9d6a17ec14cf60146c2cc15c30ad1e5c1598be4ba9522a8c2db20ea32cb84545",
   profile_reader_plain: "727f9648afd4bd7393b3be4a27a01b70f34ace81570dba4fdcbc4205a66a3e90",
-  question_writer: "e827ec950557e2e4708d47c4c03b66094ca099e3e1b73a5575aa3acbd9c3eb65",
+  question_writer: "ee89fb665390177854758e30299996e624693af63bb16bdca80ace9db1f729be",
   quiz_round: "1fc300485df073fe3cf09622155d5ddd4c3a5b4c7b836daa2a0dc0572777429f",
   revision_cards: "9e21e56b6e5a7b82244d14dcc5a44f29e331d58b503d604481a90cac9cfdf732",
   role_tailor: "d95c938fda841bfd30b8464bbf672e6cffdcaf3e931489cb5c774a69fc05695a",
@@ -70,6 +70,11 @@ const PINNED: Record<string, string> = {
 
 it("every agent's assembled prompt is byte-identical to the pinned text", () => {
   expect(Object.fromEntries(Object.entries(assembled).map(([k, v]) => [k, sha(v)]))).toEqual(PINNED);
+});
+
+it("the question writer reads the seniority and each requirement's posting quote", () => {
+  expect(assembled.question_writer).toContain("<seniority>senior</seniority>");
+  expect(assembled.question_writer).toContain('- [required, hard_skill, mentioned 2×] React at scale — posting: "You will own a React app serving 2M users"');
 });
 
 it("the typed answer sits once, after the separator, with its closing tag neutralised", () => {

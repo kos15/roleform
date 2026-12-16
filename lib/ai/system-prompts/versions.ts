@@ -8,7 +8,7 @@ export const PROMPT_VERSIONS = {
   analyzeJd: "analyze-jd@4",
   tailorRole: "tailor-role@1",
   tailorSummary: "tailor-summary@5",
-  generateQuestions: "interview-questions@7",
+  generateQuestions: "interview-questions@8",
   answerQuestion: "question-answer@5",
   synthesisePlan: "learning-plan@4",
   revisionCards: "revision-cards@4",

@@ -75,7 +75,8 @@ export const FIXTURES: {
   question_writer: {
     jobTitle: "Frontend Engineer",
     company: "Acme",
-    requirements: [requirement("r1", "React at scale"), requirement("r2", "GraphQL", "preferred")],
+    seniority: "senior",
+    requirements: [{ ...requirement("r1", "React at scale"), evidenceQuote: "You will own a React app serving 2M users" }, requirement("r2", "GraphQL", "preferred")],
     bullets: [b1, b2],
     absentRequirements: [requirement("r2", "GraphQL", "preferred")],
   },

@@ -175,7 +175,7 @@ own files; what is still open is here.
 
 ### GPT-5 agents + Jev checkers — `docs/superpowers/plans/2026-10-21-gpt5-agents-jev-checkers.md`
 
-- [ ] Task 8: the gate — run evals on all three arms, set checker thresholds, measure p95 time and cost from `ai_runs`, `pnpm tokens:calibrate`, set `maxOutputTokens` to measured p99 × 1.3, record results in the agent-architecture spec §7 (needs live OpenAI + TypeSafe keys)
+- [x] ~~Task 8: the gate — run evals on all three arms, set checker thresholds, measure p95 time and cost from `ai_runs`, `pnpm tokens:calibrate`, set `maxOutputTokens` to measured p99 × 1.3, record results in the agent-architecture spec §7 (needs live OpenAI + TypeSafe keys)~~ — 2026-12-16
 
 ### Learning Watch | Read lanes — `docs/superpowers/plans/2026-10-25-learning-watch-read.md` (branch `feat/learning-watch-read`)
 
@@ -317,7 +317,7 @@ own files; what is still open is here.
 - [x] ~~Task 5: stages ④⑤ leave the run; `POST /api/analyze/[id]?stage=prep|learning` replaces `?resume=1`; RUN_STAGES~~ — 2026-12-16
 - [x] ~~Task 6: client-only trigger `components/lazy-stage.tsx` on the Prep and Learning tabs~~ — 2026-12-16
 - [x] ~~Task 7: "not drawn yet" on tab counts, context rail, roadmap (build refused until settled) and study plan~~ — 2026-12-16
-- [ ] Task 8: scenario questions — interview-questions@8 on writer-deep (gpt-6-sol), richer context, stricter verify
+- [x] ~~Task 8: scenario questions — interview-questions@8 on writer-deep (gpt-6-sol), richer context, stricter verify~~ — 2026-12-16
 - [ ] Task 9: question-writer eval set (5 postings) wired into `pnpm eval`
 - [ ] Task 10: copy and docs — how-it-works, helper, landing, specs.md, CLAUDE.md
 - [ ] Gate: `pnpm eval question-writer` — read the raw texts for scenario numbers or tools put in the candidate's mouth (§3) and gap frames that stop coaching honest positioning; record writer-deep's verify-retry rate

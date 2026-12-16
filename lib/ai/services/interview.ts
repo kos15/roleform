@@ -17,6 +17,7 @@ export async function generateQuestions(args: {
   analysisId: string;
   jobTitle: string;
   company: string;
+  seniority: string | null;
   requirements: DomainRequirement[];
   bullets: DomainBullet[];
   absentRequirements: DomainRequirement[];
@@ -28,6 +29,7 @@ export async function generateQuestions(args: {
     {
       jobTitle: args.jobTitle,
       company: args.company,
+      seniority: args.seniority,
       requirements: args.requirements,
       bullets: args.bullets,
       absentRequirements: args.absentRequirements,

@@ -29,6 +29,14 @@ it("writers are GPT-6 Luna, the cheapest GPT-6 tier", () => {
   assert.equal(MODELS.writer, "gpt-6-luna");
   assert.equal(MODELS["writer-fast"], "gpt-6-luna");
 });
+it("interview questions run on the deeper writer", () => {
+  assert.equal(MODELS["writer-deep"], "gpt-6-sol");
+  assert.equal(questionWriter.model, "writer-deep");
+  assert.equal(questionWriter.reasoningEffort, "medium");
+  assert.equal(questionWriter.maxOutputTokens, 16_000);
+  assert.equal(questionWriter.timeoutMs, 120_000);
+  assert.deepEqual(Object.values(AGENTS).filter((a) => a.model === "writer-deep").map((a) => a.name), ["interview_questions"]);
+});
 it("GPT-6 has no 'minimal' effort; the lowest is 'none'", () => {
   assert.deepEqual(openaiOptions("none", "code_review@v3"), {
     openai: { reasoningEffort: "none", promptCacheKey: "code_review@v3" },
@@ -156,14 +164,26 @@ it("QuestionWriter verify demands exactly four likely questions and real bullet 
   const invented = { questions: [q(true, ["b9"]), q(true, ["b1"]), q(true, ["b1"]), q(true, ["b1"])] } as never;
   assert.match((await questionWriter.verify!(invented, input)) ?? "", /do not exist: b9/);
 });
-it("QuestionWriter: 12K ceiling, and a checkpoint or red flag about the candidate is sent back", async () => {
-  assert.equal(questionWriter.maxOutputTokens, 12_000);
+it("QuestionWriter: 16K ceiling, and a checkpoint or red flag about the candidate is sent back", async () => {
+  assert.equal(questionWriter.maxOutputTokens, 16_000);
   const input = { jobTitle: "T", company: "", requirements: [], bullets: [{ id: "b1", text: "x" }], absentRequirements: [] } as never;
-  const ok = { type: "technical", likely: true, evidenceBulletIds: ["b1"], checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" };
+  const ok = { type: "technical", text: "After a deploy p99 went from 80 ms to 900 ms. Diagnose in order.", likely: true, evidenceBulletIds: ["b1"], checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" };
   const four = (q: object) => ({ questions: [q, ok, ok, ok] }) as never;
   assert.equal(await questionWriter.verify!(four(ok), input), null);
   assert.match((await questionWriter.verify!(four({ ...ok, checkpoints: ["Describes the system you have built","Gives one number","States the result"] }), input)) ?? "", /about the answer/);
   assert.match((await questionWriter.verify!(four({ ...ok, redFlag: "Overstates your experience with Kafka" }), input)) ?? "", /about the answer/);
+});
+it("QuestionWriter verify: system design states a scale, technical names a number or a posting tool", async () => {
+  const input = {
+    jobTitle: "T", company: "", seniority: "senior", bullets: [{ id: "b1", text: "x" }], absentRequirements: [],
+    requirements: [{ id: "r1", kind: "hard_skill", text: "Kafka", necessity: "required", mentionCount: 1, skillName: "Kafka", evidenceQuote: "Kafka" }],
+  } as never;
+  const q = (type: string, text: string) => ({ type, text, likely: true, evidenceBulletIds: ["b1"], checkpoints: ["Names the trade-off", "Gives one number", "States the result"], redFlag: "Answers with a definition only" });
+  const four = (x: object) => ({ questions: [x, { ...x, likely: true }, { ...x, likely: true }, { ...x, likely: true }] }) as never;
+  assert.equal(await questionWriter.verify!(four(q("system_design", "Design notifications for 20M users at 5k sends/s; 99.9% within 60 s; the EU region can fail. 45 minutes.")), input), null);
+  assert.match((await questionWriter.verify!(four(q("system_design", "Design a notification system that scales well.")), input)) ?? "", /system_design question\(s\) state no scale/);
+  assert.equal(await questionWriter.verify!(four(q("technical", "Consumers on Kafka fall behind after a rebalance. What do you check first?")), input), null);
+  assert.match((await questionWriter.verify!(four(q("technical", "How do you keep a message queue healthy?")), input)) ?? "", /technical question\(s\) name no number and no tool/);
 });
 it("AnswerWriter verify rejects a hook citing a bullet it was not shown", async () => {
   const input = { evidenceBullets: [{ id: "b1" }], otherBullets: [{ id: "b2" }] } as never;

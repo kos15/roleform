@@ -23,8 +23,10 @@ export const InterviewQuestionSchema = z.object({
   text: z
     .string()
     .min(10)
-    .max(300)
-    .describe("A question this posting would plausibly produce. Never a generic stock question."),
+    .max(600)
+    .describe(
+      "A scenario this posting would plausibly produce, with at least two stated constraints. Never a generic stock question.",
+    ),
   likely: z.boolean().describe("True for the four most probable, given the posting's emphasis."),
   whyTheyAsk: z
     .string()

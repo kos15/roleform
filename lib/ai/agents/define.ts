@@ -1,7 +1,7 @@
 import "server-only";
 import type { z } from "zod";
 import { runStructured, type RunOptions, type RunOutcome } from "../openai/run";
-import type { ReasoningEffort } from "../openai/models";
+import type { ReasoningEffort, WriterRole } from "../openai/models";
 import type { CheckVerdict } from "../typesafe/types";
 import type { Result } from "@/lib/domain/types";
 import { PROMPT_SEPARATOR } from "../prompts/assemble";
@@ -21,7 +21,7 @@ export interface AgentDef<I, S extends z.ZodType> {
   /** Recorded as `ai_runs.purpose`. Stable across prompt versions. */
   name: string;
   promptVersion: string;
-  model: "writer" | "writer-fast";
+  model: WriterRole;
   /** A function when the schema depends on the input (drill: topic enum, exact counts). */
   schema: S | ((input: I) => S);
   system: string;

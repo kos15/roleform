@@ -3,9 +3,16 @@ import type { QuestionWriterInput } from "../agents/question-writer";
 export function staticContext(i: QuestionWriterInput): string {
   return [
     `Role: ${i.jobTitle}${i.company ? ` at ${i.company}` : ""}`,
+    `<seniority>${i.seniority ?? "unstated"}</seniority>`,
     ``,
     `<requirements>`,
-    ...i.requirements.slice(0, 20).map((r) => `- [${r.necessity}, mentioned ${r.mentionCount}×] ${r.text}`),
+    ...i.requirements
+      .slice(0, 20)
+      .map(
+        (r) =>
+          `- [${r.necessity}, ${r.kind}, mentioned ${r.mentionCount}×] ${r.text}` +
+          (r.evidenceQuote !== r.text ? ` — posting: "${r.evidenceQuote.slice(0, 200)}"` : ""),
+      ),
     `</requirements>`,
     ``,
     `<not_evidenced>`,
