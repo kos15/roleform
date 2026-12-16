@@ -4,6 +4,8 @@ import {
   SPEND,
   TOKEN_STAGES,
   WORST_CASE,
+  LAZY_CALIBRATION_PURPOSES,
+  lazyCalibration,
   lazyStageEstimate,
   shortfall,
   tokenBalance,
@@ -26,5 +28,25 @@ describe("lazy-stage metering", () => {
     const b = tokenBalance({ allowance: 10_000, topups: 0, used: 5_000 });
     expect(shortfall(b, "learning", 8_400)).toBe(3_400);
     expect(shortfall(b, "learning")).toBe(0);
+  });
+});
+
+describe("lazyCalibration", () => {
+  it("names the agents whose usage calibrates each lazy estimate", () => {
+    expect(LAZY_CALIBRATION_PURPOSES).toEqual({ prep: "interview_questions", learning: "synthesise_learning_plan" });
+  });
+  it("compares measured p50/p95 per stage against LAZY_ESTIMATES", () => {
+    const runs = [
+      ...[4_000, 5_000, 9_000, 7_000].map((total) => ({ purpose: "interview_questions", total })),
+      { purpose: "synthesise_learning_plan", total: 2_000 },
+      { purpose: "analyze_jd", total: 99_999 },
+    ];
+    expect(lazyCalibration(runs)).toEqual([
+      { stage: "prep", purpose: "interview_questions", n: 4, p50: 7_000, p95: 9_000, estimate: 6_000 },
+      { stage: "learning", purpose: "synthesise_learning_plan", n: 1, p50: 2_000, p95: 2_000, estimate: 2_400 },
+    ]);
+  });
+  it("a stage with no runs reports n 0, never a made-up number", () => {
+    expect(lazyCalibration([])[0]).toEqual({ stage: "prep", purpose: "interview_questions", n: 0, p50: 0, p95: 0, estimate: 6_000 });
   });
 });

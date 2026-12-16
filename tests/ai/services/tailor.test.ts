@@ -110,12 +110,37 @@ describe("tailorRole", () => {
   it("model failure: every bullet verbatim, aiRunId null, no tokens, no checks", async () => {
     runAgent.mockResolvedValueOnce({ ok: false, error: { code: "model_failed", message: "busy", failure: "transient" } });
     const r = await tailorRole(args);
-    expect(r).toEqual({ results: items.map((i) => verbatimResult(i.bullet, i.requirement.id, null, ["model_failed"])), tokensUsed: 0 });
+    expect(r).toEqual({ results: items.map((i) => verbatimResult(i.bullet, i.requirement.id, null, ["model_failed"])), tokensUsed: 0, tokensKnown: false });
     expect(checkWithJev).not.toHaveBeenCalled();
     expect(runAgent).toHaveBeenCalledTimes(1);
   });
+  it("a failed repair call is not a known spend", async () => {
+    runAgent.mockResolvedValueOnce(ok([row("b1"), row("b2", BAD_B2), row("b3")], "run1"))
+            .mockResolvedValueOnce({ ok: false, error: { code: "schema_invalid", message: "x", failure: "verify" } });
+    expect((await tailorRole(args)).tokensKnown).toBe(false);
+  });
+  it("a clean run reports its tokens as known", async () => {
+    runAgent.mockResolvedValueOnce(ok([row("b1"), row("b2"), row("b3")], "run1"));
+    expect((await tailorRole(args)).tokensKnown).toBe(true);
+  });
+  it("runs at most four Jev checks at once", async () => {
+    const six = Array.from({ length: 6 }, (_, i) => ({ bullet: bullet(`m${i}`, `Shipped feature number ${i} for the team.`), requirement: items[0].requirement }));
+    let inFlight = 0;
+    let peak = 0;
+    checkWithJev.mockImplementation(async () => {
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      return CLEAN;
+    });
+    runAgent.mockResolvedValueOnce(ok(six.map((m) => ({ sourceBulletId: m.bullet.id, rewrittenText: `${m.bullet.text} Done.`, transform: "rephrase" })), "run1"));
+    await tailorRole({ ...args, items: six });
+    expect(checkWithJev).toHaveBeenCalledTimes(6);
+    expect(peak).toBe(4);
+  });
   it("no items: no call", async () => {
-    expect(await tailorRole({ ...args, items: [] })).toEqual({ results: [], tokensUsed: 0 });
+    expect(await tailorRole({ ...args, items: [] })).toEqual({ results: [], tokensUsed: 0, tokensKnown: true });
     expect(runAgent).not.toHaveBeenCalled();
   });
   it("refuses a batch that mixes roles or exceeds eight bullets", async () => {

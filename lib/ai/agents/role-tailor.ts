@@ -16,6 +16,9 @@ export interface RoleTailorInput {
   items: RoleTailorItem[];
 }
 
+/** Output ceiling for a role call: 400 a bullet, never under 2,000 (a one-bullet role needs the headroom). */
+export const roleTailorCap = (bullets: number): number => Math.max(2_000, 1_000 + 400 * bullets);
+
 /**
  * RoleTailor — one role's bullets (at most eight), each against its own target
  * requirement (F5). Never the posting and never another role: that scoping is
@@ -39,7 +42,7 @@ export const roleTailor = defineAgent({
   staticContext: prompt.staticContext,
   dynamicContext: prompt.dynamicContext,
   reasoningEffort: "low",
-  maxOutputTokens: (i) => 1_000 + 400 * i.items.length,
+  maxOutputTokens: (i) => roleTailorCap(i.items.length),
   timeoutMs: 60_000,
   retries: 1,
   inputGuards: ["pii"],

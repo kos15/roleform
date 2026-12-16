@@ -24,6 +24,8 @@ describe("planTailorBatches", () => {
   });
   it("honours a smaller max", () =>
     expect(planTailorBatches([t("a0","work.0"), t("a1","work.0"), t("a2","work.0")], 2).batches.map((b) => b.items.map((i) => i.index))).toEqual([[0,1],[2]]));
+  it.each([0, -3])("a max of %i still terminates, one bullet per batch", (max) =>
+    expect(planTailorBatches([t("a0","work.0"), t("a1","work.0")], max).batches.map((b) => b.items.map((i) => i.index))).toEqual([[0],[1]]));
   it("each item carries its own requirement", () => expect(planTailorBatches([t("a0","work.0")]).batches[0].items[0].requirement).toBe(R));
   it("nothing in, nothing out", () => expect(planTailorBatches([])).toEqual({ batches: [], untargeted: [] }));
 });

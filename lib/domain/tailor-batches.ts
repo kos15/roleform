@@ -40,8 +40,10 @@ export function planTailorBatches(
     groups.set(bullet.scopeRef, items);
   });
   const batches: TailorBatch[] = [];
+  // A non-positive size would never advance the loop below.
+  const size = Math.max(1, max);
   for (const [scopeRef, items] of groups) {
-    for (let i = 0; i < items.length; i += max) batches.push({ scopeRef, items: items.slice(i, i + max) });
+    for (let i = 0; i < items.length; i += size) batches.push({ scopeRef, items: items.slice(i, i + size) });
   }
   batches.sort((a, b) => a.items[0].index - b.items[0].index);
   return { batches, untargeted };

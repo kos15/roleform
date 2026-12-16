@@ -300,13 +300,13 @@ own files; what is still open is here.
 - [x] ~~Task 6: docs — specs §10 table and the "Never send" line, agent.md §4.3/§5, rules.md PR-7~~ — 2026-12-15
 - [ ] Gate: `pnpm check:fabrication` and `pnpm eval role-tailor --set siblings` on tailor-role@1 — zero fabrications, zero trap migrations (needs OpenAI + TypeSafe keys)
 - [ ] Gate: `pnpm tokens:calibrate` after role tailoring ships — re-derive the "Rewriting your résumé" estimate and check `WORST_CASE.analysis` (120K) against up to 5 chunks in flight past the ceiling; hokage if it moves
-- [ ] Minor: the token ceiling barely binds — five workers start at budget 0, so it applies from batch 6, and failed calls add 0 while `ai_runs` records them; worst case ≈118K in tailoring alone vs `WORST_CASE.analysis` 120K — fold into the calibrate gate — neji, role-tailoring review
-- [ ] Minor: `roleTailor` output cap `1_000 + 400n` gives a one-bullet role 1,400 tokens (was 2,000) — `Math.max(2_000, 1_000 + 400 * n)` until calibrated — neji, role-tailoring review
-- [ ] Minor: per-bullet Jev checks run under `Promise.all` — up to 40 concurrent TypeSafe calls; a 429 burst fails open to the deterministic guard only — cap concurrency — neji, role-tailoring review
-- [ ] Minor: `buildChangeList` counts every non-empty `blockedBy` (`token_ceiling`, `model_failed`, `schema_invalid`) as "rejected for adding detail you hadn't stated" — count guard tokens and `checker` only — neji, role-tailoring review
-- [ ] Minor: docs drift — specs.md "Time budget" (~732) says five bullets at a time and a 30s timeout; `run-analysis.ts` (~240) says "~25 tailoring calls"; `stages.ts` (~70) "per-bullet loop"; `tokens.ts` (~225) "in-flight bullet calls" — neji, role-tailoring review
-- [ ] Minor: `planTailorBatches` loops forever on `max <= 0` (unreachable at the default) — `Math.max(1, max)` — neji, role-tailoring review
-- [ ] Minor: the stage ③ worker (slot write-back, all-untargeted, ceiling path) has no direct test — neji, role-tailoring review
+- [x] ~~Minor: the token ceiling barely binds — five workers start at budget 0, so it applies from batch 6, and failed calls add 0 while `ai_runs` records them; worst case ≈118K in tailoring alone vs `WORST_CASE.analysis` 120K — fold into the calibrate gate — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: `roleTailor` output cap `1_000 + 400n` gives a one-bullet role 1,400 tokens (was 2,000) — `Math.max(2_000, 1_000 + 400 * n)` until calibrated — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: per-bullet Jev checks run under `Promise.all` — up to 40 concurrent TypeSafe calls; a 429 burst fails open to the deterministic guard only — cap concurrency — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: `buildChangeList` counts every non-empty `blockedBy` (`token_ceiling`, `model_failed`, `schema_invalid`) as "rejected for adding detail you hadn't stated" — count guard tokens and `checker` only — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: docs drift — specs.md "Time budget" (~732) says five bullets at a time and a 30s timeout; `run-analysis.ts` (~240) says "~25 tailoring calls"; `stages.ts` (~70) "per-bullet loop"; `tokens.ts` (~225) "in-flight bullet calls" — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: `planTailorBatches` loops forever on `max <= 0` (unreachable at the default) — `Math.max(1, max)` — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: the stage ③ worker (slot write-back, all-untargeted, ceiling path) has no direct test — neji, role-tailoring review~~ — 2026-12-16
 
 ## Lazy Prep and Learning — `docs/superpowers/plans/2026-12-15-lazy-prep-learning.md`
 

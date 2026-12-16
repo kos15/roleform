@@ -76,8 +76,8 @@ export function progressFor(stage: StageKey, state: StageState): number {
 
 /**
  * A point partway through a stage's own band, for a stage whose "running"
- * state can honestly last minutes — currently only `rewriting`'s per-bullet
- * loop. `done` of `total` never reaches `end` itself; the stage's own
+ * state can honestly last minutes — currently only `rewriting`'s role-batch
+ * calls (bullets finished so far, of the total). `done` of `total` never reaches `end` itself; the stage's own
  * `state: "done"` emit still owns that value, so this can't race it.
  */
 export function progressWithin(stage: StageKey, done: number, total: number): number {

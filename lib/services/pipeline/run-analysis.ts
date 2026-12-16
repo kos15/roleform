@@ -1,15 +1,13 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { analyzeJd } from "@/lib/ai/services/analyze-jd";
-import { tailorRole, tailorSummary, verbatimResult, type TailoredResult } from "@/lib/ai/services/tailor";
+import { tailorSummary, type TailoredResult } from "@/lib/ai/services/tailor";
 import { computeCoverage, scoreAnalysis } from "@/lib/domain/coverage";
 import { orderSkills, rankBullets } from "@/lib/domain/ordering";
-import { planTailorBatches } from "@/lib/domain/tailor-batches";
-import { summariseChanges } from "@/lib/domain/diff";
+import { buildChangeList } from "@/lib/domain/change-list";
 import { canonicalSkill } from "@/lib/catalog/skills";
 import { draftCount } from "@/lib/domain/entitlements";
-import { PROTECTED_NOTICE, TokenAccumulator, scanProtected } from "@/lib/domain/guardrails";
-import { ANALYSIS_TOKEN_CEILING } from "@/lib/domain/tokens";
+import { PROTECTED_NOTICE, scanProtected } from "@/lib/domain/guardrails";
 import { TEMPLATES, ratingFor, type TemplateDef } from "@/lib/render/templates";
 import { buildRenderModel, type RenderModel } from "@/lib/render/model";
 import { renderFitted } from "@/lib/render/pdf";
@@ -17,6 +15,7 @@ import { getBullets, toDomainBullets } from "@/lib/db/queries/profile";
 import { getCoverage, getProfileById, getRequirements } from "@/lib/db/queries/analysis";
 import { progressFor, progressWithin, readStageState, type StageEmitter, type StageUpdate } from "./stages";
 import { RUN_LOCK_STALE_MS } from "./background";
+import { runTailorStage } from "./tailor-stage";
 
 export { RUN_LOCK_STALE_MS };
 import type { AtsRating, DomainBullet, DomainCoverageItem, DomainRequirement } from "@/lib/domain/types";
@@ -55,13 +54,6 @@ import type { StoredResume } from "@/lib/ai/schemas/resume-json";
  * complete only at the full count — and a partial set is deleted before the
  * redo, because the unique constraint leaves no other way through.
  */
-/**
- * Role batches in flight at once. Small on purpose: enough to take the
- * stage from minutes to well under one, few enough that a single run never
- * crowds the provider's rate limit or the database pool.
- */
-const TAILOR_CONCURRENCY = 5;
-
 /**
  * Claims this analysis for the caller, atomically. `updateMany`'s WHERE and
  * SET run as one statement, so there is no read-then-write gap for a second,
@@ -233,7 +225,7 @@ async function executeAnalysis(args: {
   // license "Kubernetes" appearing on a rewrite of a 2024 role that never
   // mentioned it. Scoped instead to the skills a bullet's OWN role evidences,
   // grouped once here by `scopeRef` ("work.1") rather than re-filtered on
-  // every one of the ~25 tailoring calls a run makes.
+  // every one of the role-batch calls a run makes.
   const skillsByScope = new Map<string, string[]>();
   for (const b of bullets) {
     skillsByScope.set(b.scopeRef, [...(skillsByScope.get(b.scopeRef) ?? []), ...b.skillNames]);
@@ -426,28 +418,11 @@ async function executeAnalysis(args: {
       const ranked = rankBullets(bullets, requirements, coverage);
       const requirementById = new Map(requirements.map((r) => [r.id, r]));
 
-      // GR-5: the pipeline's own per-run ceiling. One long profile times one
-      // corrective retry on every bullet had no bound before this — past the
-      // ceiling, remaining bullets go out exactly as written rather than the
-      // run spending whatever it takes to keep rewriting.
-      const budget = new TokenAccumulator(ANALYSIS_TOKEN_CEILING);
-      let ceilingHit = false;
-
       // Each bullet keeps its single best-matching requirement (unchanged); one call per
       // role batch (lib/domain/tailor-batches.ts) — never two roles in one call, never the JD.
-      //
-      // A few at a time rather than one after another. Sequential, a long
-      // profile's calls were most of a run's wall clock, and with ③–⑤ in series
-      // it pushed long profiles past the route's 300s ceiling — where the
-      // platform kills the function mid-stage with no message. The provider's
-      // own 429s are retried with backoff inside `runStructured`, and the
-      // per-user limit (LIMITS.analysis) counts runs, not calls.
-      //
-      // Results land at their ranked index, so the order the drafts are built
-      // in — and every `ordinal` — is the same as the sequential loop gave.
-      // The ceiling is checked before each batch starts; at most
-      // TAILOR_CONCURRENCY − 1 batches already in flight can finish past it,
-      // each a few thousand tokens against a 60,000 budget.
+      // The worker pool, the per-run token ceiling (GR-5) and the ranked write-back
+      // live in ./tailor-stage.ts; results land at their ranked index, so the order
+      // the drafts are built in — and every `ordinal` — is the same as a sequential loop gave.
       const targets = ranked.map((entry) => ({
         bullet: entry.bullet,
         requirement:
@@ -456,58 +431,19 @@ async function executeAnalysis(args: {
             .filter((r): r is DomainRequirement => Boolean(r))
             .sort((a, b) => weight(b) - weight(a))[0] ?? null,
       }));
-      const { batches, untargeted } = planTailorBatches(targets);
-      const slots: (TailoredResult | null)[] = new Array(ranked.length).fill(null);
-      for (const i of untargeted) slots[i] = verbatimResult(targets[i].bullet, null, null, []);
-      let nextBatch = 0;
-      let finished = untargeted.length;
-      let aborted = false;
-
-      const worker = async () => {
-        while (!aborted && nextBatch < batches.length) {
-          const batch = batches[nextBatch++];
-          if (budget.exceeded()) {
-            ceilingHit = true;
-            for (const item of batch.items) slots[item.index] = verbatimResult(item.bullet, null, null, ["token_ceiling"]);
-          } else {
-            try {
-              const out = await tailorRole({
-                clerkUserId,
-                analysisId,
-                jobTitle: jobMeta.title,
-                items: batch.items.map(({ bullet, requirement }) => ({ bullet, requirement })),
-                profileTerms: scopedTerms(batch.scopeRef),
-              });
-              budget.add(out.tokensUsed);
-              const at = new Map(batch.items.map((item) => [item.bullet.id, item.index]));
-              for (const result of out.results) slots[at.get(result.sourceBulletId)!] = result;
-            } catch (e) {
-              // Same outcome as the sequential loop's throw: the stage stops
-              // and degrades. The other workers take nothing further.
-              aborted = true;
-              throw e;
-            }
-          }
-
-          // This is the run's slowest stretch, and a progress bar that sat at
-          // 45% for all of it read as broken, not slow — exactly what sends a
-          // member reloading mid-run (see `claimRun` above). Interpolated
-          // across the stage's own 45–80% band by bullets finished so far.
-          finished += batch.items.length;
-          if (!aborted) {
-            emit({
-              stage: "rewriting",
-              state: "running",
-              progressPct: progressWithin("rewriting", finished, ranked.length),
-            });
-          }
-        }
-      };
-
-      await Promise.all(
-        Array.from({ length: Math.min(TAILOR_CONCURRENCY, batches.length) }, () => worker()),
-      );
-      for (const slot of slots) if (slot) tailored.push(slot);
+      const stage = await runTailorStage({
+        clerkUserId,
+        analysisId,
+        jobTitle: jobMeta.title,
+        targets,
+        scopedTerms,
+        // This is the run's slowest stretch; interpolated across the stage's own
+        // 45–80% band by bullets finished so far (see `claimRun` for why it matters).
+        onProgress: (done, total) =>
+          emit({ stage: "rewriting", state: "running", progressPct: progressWithin("rewriting", done, total) }),
+      });
+      const ceilingHit = stage.ceilingHit;
+      tailored.push(...stage.tailored);
 
       const summary = await tailorSummary({
         clerkUserId,
@@ -770,20 +706,6 @@ async function writeDrafts(args: {
     }));
     if (rows.length > 0) await db.tailoredBullet.createMany({ data: rows });
   }
-}
-
-function buildChangeList(tailored: TailoredResult[]): string[] {
-  const changed = tailored.filter((t) => t.transform !== "verbatim" && t.transform !== "omit");
-  const blocked = tailored.filter((t) => t.blockedBy.length > 0);
-  const out = [summariseChanges(tailored.map((t) => ({ original: t.originalText, rewritten: t.rewrittenText })))];
-  if (changed.length > 0) {
-    out.push(`Bullets reordered to lead with what the posting asks for most often.`);
-  }
-  if (blocked.length > 0) {
-    // Surfaced deliberately: the guard firing is information, not an internal detail.
-    out.push(`${blocked.length} rewrite(s) were rejected for adding detail you hadn't stated, and kept verbatim.`);
-  }
-  return out;
 }
 
 /**

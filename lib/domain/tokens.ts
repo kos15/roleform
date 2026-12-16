@@ -40,6 +40,28 @@ export const TOKEN_STAGES: TokenStage[] = [
  */
 export const LAZY_ESTIMATES = { prep: 6_000, learning: 2_400 } as const;
 
+/** The `ai_runs.purpose` whose usage calibrates each lazy estimate. */
+export const LAZY_CALIBRATION_PURPOSES = { prep: "interview_questions", learning: "synthesise_learning_plan" } as const;
+
+export interface LazyCalibrationRow {
+  stage: keyof typeof LAZY_ESTIMATES;
+  purpose: string;
+  n: number;
+  p50: number;
+  p95: number;
+  estimate: number;
+}
+
+/** Measured per-call usage for Prep and Learning beside LAZY_ESTIMATES. Pure; `scripts/ops/tokens-calibrate.ts` prints it. */
+export function lazyCalibration(runs: { purpose: string; total: number }[]): LazyCalibrationRow[] {
+  const at = (sorted: number[], p: number) => (sorted.length === 0 ? 0 : sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]);
+  return (Object.keys(LAZY_ESTIMATES) as (keyof typeof LAZY_ESTIMATES)[]).map((stage) => {
+    const purpose = LAZY_CALIBRATION_PURPOSES[stage];
+    const sorted = runs.filter((r) => r.purpose === purpose).map((r) => r.total).sort((a, b) => a - b);
+    return { stage, purpose, n: sorted.length, p50: at(sorted, 0.5), p95: at(sorted, 0.95), estimate: LAZY_ESTIMATES[stage] };
+  });
+}
+
 /** A full three-stage analysis run, at the default template cap. */
 export const RUN_ESTIMATE = TOKEN_STAGES.reduce((sum, s) => sum + s.estimate, 0);
 
@@ -239,8 +261,8 @@ export function formatResetIn(date: Date, now: Date = new Date()): string {
  */
 export const WORST_CASE: Record<SpendKind, number> = {
   // Not estimate × 3: one run may spend the whole tailoring ceiling
-  // (ANALYSIS_TOKEN_CEILING, 60K) plus up to four in-flight bullet calls that
-  // finish past it (~10K), the reading, matching and questions stages at × 3
+  // (ANALYSIS_TOKEN_CEILING, 60K) plus whatever a call's input and repair round add beyond the output cap it reserved (the ceiling is
+  // enforced by reservation, so in-flight role calls cannot pile past it; ~10K allowed), the reading, matching and questions stages at × 3
   // (~35K) and the learning engine's own 15K ceiling — ≈ 120K.
   analysis: 120_000,
   answer: SPEND.answer.estimate * 3,

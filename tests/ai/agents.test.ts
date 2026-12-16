@@ -141,7 +141,7 @@ it("ProfileReader ceiling doubles for reasoning and grows after a truncation", (
   });
   it("RoleTailor: writer, low effort, one retry, 60s, ceiling grows per bullet, no agent-level checker", () => {
     expect(roleTailor).toMatchObject({ name: "tailor_role", promptVersion: "tailor-role@1", model: "writer", reasoningEffort: "low", retries: 1, timeoutMs: 60_000 });
-    assert.equal((roleTailor.maxOutputTokens as (i: typeof input) => number)(input), 1_800);
+    assert.equal((roleTailor.maxOutputTokens as (i: typeof input) => number)(input), 2_000);
     assert.deepEqual(roleTailor.inputGuards, ["pii"]);
     assert.deepEqual(roleTailor.outputGuards, []);
     assert.equal(roleTailor.checker, undefined);
@@ -184,6 +184,36 @@ it("QuestionWriter verify: system design states a scale, technical names a numbe
   assert.match((await questionWriter.verify!(four(q("system_design", "Design a notification system that scales well.")), input)) ?? "", /system_design question\(s\) state no scale/);
   assert.equal(await questionWriter.verify!(four(q("technical", "Consumers on Kafka fall behind after a rebalance. What do you check first?")), input), null);
   assert.match((await questionWriter.verify!(four(q("technical", "How do you keep a message queue healthy?")), input)) ?? "", /technical question\(s\) name no number and no tool/);
+});
+it("QuestionWriter verify: a tool named only in a bullet passes; an absent skill in a non-gap question is sent back", async () => {
+  const req = (id: string, skillName: string) => ({ id, kind: "hard_skill", text: skillName, necessity: "required", mentionCount: 1, skillName, evidenceQuote: skillName });
+  const kafka = req("r1", "Kafka");
+  const k8s = req("r2", "Kubernetes");
+  const input = {
+    jobTitle: "T", company: "", seniority: "senior", requirements: [kafka, k8s], absentRequirements: [k8s],
+    bullets: [{ id: "b1", text: "x", skillNames: ["Redis"] }],
+  } as never;
+  const q = (type: string, text: string) => ({ type, text, likely: true, evidenceBulletIds: type === "gap" ? [] : ["b1"], checkpoints: ["Names the trade-off", "Gives one number", "States the result"], redFlag: "Answers with a definition only" });
+  const four = (x: object) => ({ questions: [x, { ...x }, { ...x }, { ...x }] }) as never;
+  // Redis is only on a bullet: a concrete tool.
+  assert.equal(await questionWriter.verify!(four(q("technical", "Redis evictions spike after a deploy. What do you check first?")), input), null);
+  // Kubernetes is absent: only a gap question may name it.
+  assert.match((await questionWriter.verify!(four(q("technical", "Tell me about running Kubernetes in production.")), input)) ?? "", /4 non-gap question\(s\) name Kubernetes, which the profile does not evidence: type them "gap" or ask about something in <candidate_bullets>/);
+  assert.equal(await questionWriter.verify!(four(q("gap", "You have not run Kubernetes. How would you approach it?")), input), null);
+  // An absent requirement's tool is not a concrete tool for a technical question.
+  assert.match((await questionWriter.verify!(four(q("technical", "How do you size Kubernetes nodes?")), input)) ?? "", /name no number and no tool/);
+});
+it("QuestionWriter verify: an absent common-word skill trips only a technical or system_design question, and only on the exact name", async () => {
+  const req = (id: string, skillName: string) => ({ id, kind: "hard_skill", text: skillName, necessity: "required", mentionCount: 1, skillName, evidenceQuote: skillName });
+  const go = req("r1", "Go");
+  const input = {
+    jobTitle: "T", company: "", seniority: "senior", requirements: [go], absentRequirements: [go],
+    bullets: [{ id: "b1", text: "x", skillNames: ["Redis"] }],
+  } as never;
+  const q = (type: string, text: string) => ({ type, text, likely: true, evidenceBulletIds: type === "gap" ? [] : ["b1"], checkpoints: ["Names the trade-off", "Gives one number", "States the result"], redFlag: "Answers with a definition only" });
+  const four = (x: object) => ({ questions: [x, { ...x }, { ...x }, { ...x }] }) as never;
+  assert.equal(await questionWriter.verify!(four(q("behavioural", "A go-live slipped by two weeks and it didn't go to plan. What did you do?")), input), null);
+  assert.match((await questionWriter.verify!(four(q("technical", "Redis latency doubled after the Go service shipped. What do you check first?")), input)) ?? "", /4 non-gap question\(s\) name Go,/);
 });
 it("AnswerWriter verify rejects a hook citing a bullet it was not shown", async () => {
   const input = { evidenceBullets: [{ id: "b1" }], otherBullets: [{ id: "b2" }] } as never;
@@ -349,3 +379,16 @@ it("AnswerGrader: writer-fast, low effort, one retry, no_verdict among its guard
   assert.deepEqual(answerGrader.inputGuards, ["pii", "injection_regex", "protected"]);
   assert.deepEqual(answerGrader.outputGuards, ["no_urls", "tone_prep", "no_verdict"]);
 });
+
+{
+  const cap = roleTailor.maxOutputTokens as (i: { items: unknown[] }) => number;
+  const n = (k: number) => ({ items: Array.from({ length: k }) });
+  it("roleTailor's output cap never drops below 2,000, so a one-bullet role keeps its headroom", () => {
+    assert.equal(cap(n(1)), 2_000);
+    assert.equal(cap(n(2)), 2_000);
+  });
+  it("roleTailor's output cap grows 400 per bullet past that", () => {
+    assert.equal(cap(n(3)), 2_200);
+    assert.equal(cap(n(8)), 4_200);
+  });
+}

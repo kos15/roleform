@@ -65,6 +65,23 @@ export function verbatimResult(
 type Judgement = { ok: true } | { ok: false; blockedBy: string[]; correction: string };
 type Row = { sourceBulletId: string; rewrittenText: string; transform: Transform };
 
+/** Jev checks in flight at once within one role call; a burst of 429s fails open (N6 second lock). */
+const JEV_CONCURRENCY = 4;
+
+/** `fn` over `xs` with at most `limit` in flight, results in input order. */
+async function mapLimited<T, R>(xs: T[], limit: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(xs.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < xs.length) {
+      const i = next++;
+      out[i] = await fn(xs[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, xs.length) }, worker));
+  return out;
+}
+
 export async function tailorRole(args: {
   clerkUserId: string;
   analysisId: string;
@@ -72,9 +89,14 @@ export async function tailorRole(args: {
   items: Array<{ bullet: DomainBullet; requirement: DomainRequirement }>;
   /** The role's scoped allowlist: global skills + this scopeRef's skills (run-analysis `scopedTerms`). */
   profileTerms: string[];
-}): Promise<{ results: TailoredResult[]; tokensUsed: number }> {
+}): Promise<{
+  results: TailoredResult[];
+  tokensUsed: number;
+  /** False when a call failed and the provider's usage never reached us: the caller should charge its reservation. */
+  tokensKnown: boolean;
+}> {
   const { items, profileTerms } = args;
-  if (items.length === 0) return { results: [], tokensUsed: 0 };
+  if (items.length === 0) return { results: [], tokensUsed: 0, tokensKnown: true };
   if (new Set(items.map((i) => i.bullet.scopeRef)).size > 1) throw new Error("tailorRole: items must come from one role");
   if (items.length > ROLE_BATCH_MAX) throw new Error("tailorRole: at most 8 bullets per call");
 
@@ -87,6 +109,7 @@ export async function tailorRole(args: {
     return {
       results: items.map(({ bullet, requirement }) => verbatimResult(bullet, requirement.id, null, [first.error.code])),
       tokensUsed: 0,
+      tokensKnown: false,
     };
   }
   let tokensUsed = first.value.inputTokens + first.value.outputTokens;
@@ -126,9 +149,11 @@ export async function tailorRole(args: {
 
   const firstRows = rowsOf(first.value.value as { bullets: Row[] });
   const firstRunId = first.value.aiRunId;
-  const judged = await Promise.all(
-    items.map(async (item) => ({ item, row: firstRows.get(item.bullet.id)!, verdict: await judge(item, firstRows.get(item.bullet.id)!) })),
-  );
+  const judged = await mapLimited(items, JEV_CONCURRENCY, async (item) => ({
+    item,
+    row: firstRows.get(item.bullet.id)!,
+    verdict: await judge(item, firstRows.get(item.bullet.id)!),
+  }));
 
   const byId = new Map<string, TailoredResult>();
   const failing: Array<{ item: (typeof items)[number]; blockedBy: string[]; correction: string }> = [];
@@ -137,6 +162,7 @@ export async function tailorRole(args: {
     else failing.push({ item, blockedBy: verdict.blockedBy, correction: verdict.correction });
   }
 
+  let tokensKnown = true;
   if (failing.length > 0) {
     const repair = await runAgent(
       roleTailor,
@@ -144,13 +170,16 @@ export async function tailorRole(args: {
       ctx,
     );
     if (!repair.ok) {
+      tokensKnown = false;
       for (const f of failing) byId.set(f.item.bullet.id, verbatimResult(f.item.bullet, f.item.requirement.id, firstRunId, f.blockedBy));
     } else {
       tokensUsed += repair.value.inputTokens + repair.value.outputTokens;
       const repairRunId = repair.value.aiRunId;
       const repairRows = rowsOf(repair.value.value as { bullets: Row[] });
-      await Promise.all(
-        failing.map(async (f) => {
+      await mapLimited(
+        failing,
+        JEV_CONCURRENCY,
+        async (f) => {
           const row = repairRows.get(f.item.bullet.id)!;
           const verdict = await judge(f.item, row);
           byId.set(
@@ -159,12 +188,12 @@ export async function tailorRole(args: {
               ? clean(f.item, row, repairRunId)
               : verbatimResult(f.item.bullet, f.item.requirement.id, repairRunId, verdict.blockedBy),
           );
-        }),
+        },
       );
     }
   }
 
-  return { results: items.map((i) => byId.get(i.bullet.id)!), tokensUsed };
+  return { results: items.map((i) => byId.get(i.bullet.id)!), tokensUsed, tokensKnown };
 }
 
 /** The one-line `tailorSummary` and the résumé summary paragraph (F5). */

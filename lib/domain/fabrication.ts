@@ -15,7 +15,8 @@
  * the user their credibility in an interview.
  */
 
-export type FabricationKind = "metric" | "tool" | "seniority" | "scale" | "tenure";
+export const FABRICATION_KINDS = ["metric", "tool", "seniority", "scale", "tenure"] as const;
+export type FabricationKind = (typeof FABRICATION_KINDS)[number];
 
 export interface FabricationFinding {
   kind: FabricationKind;
