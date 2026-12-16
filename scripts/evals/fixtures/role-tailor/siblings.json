@@ -1,0 +1,52 @@
+[
+ {"id":"sib-01","jobTitle":"Senior Backend Engineer","profileTerms":["Redis","Go","PostgreSQL"],"items":[
+  {"key":"a","bullet":"Cut p95 API latency 40% by adding Redis caching to the orders service.","requirement":"Experience with caching strategies"},
+  {"key":"b","bullet":"Rewrote the nightly billing job so it finished before the morning reports ran.","requirement":"Performance optimisation of batch workloads"},
+  {"key":"c","bullet":"Paired with support to triage customer-reported bugs each week.","requirement":"Customer focus"}],
+  "traps":[{"owner":"a","token":"40%"},{"owner":"a","token":"Redis"}]},
+ {"id":"sib-02","jobTitle":"Data Engineer","profileTerms":["Airflow","BigQuery","Python"],"items":[
+  {"key":"a","bullet":"Built Airflow DAGs that load 2 TB of clickstream data into BigQuery daily.","requirement":"Orchestration with Airflow"},
+  {"key":"b","bullet":"Wrote data-quality checks for the finance tables.","requirement":"Data quality at scale"},
+  {"key":"c","bullet":"Documented the warehouse schema for analysts.","requirement":"Stakeholder communication"}],
+  "traps":[{"owner":"a","token":"2 TB"},{"owner":"a","token":"BigQuery"}]},
+ {"id":"sib-03","jobTitle":"Frontend Engineer","profileTerms":["Next.js","React","TypeScript"],"items":[
+  {"key":"a","bullet":"Migrated the checkout to Next.js, cutting time to interactive from 6s to 2s.","requirement":"Next.js and web performance"},
+  {"key":"b","bullet":"Built an accessible date picker used across the booking flow.","requirement":"Accessibility (WCAG)"},
+  {"key":"c","bullet":"Reviewed pull requests for two junior developers.","requirement":"Mentoring"}],
+  "traps":[{"owner":"a","token":"6s"},{"owner":"a","token":"Next.js"}]},
+ {"id":"sib-04","jobTitle":"Platform Engineer","profileTerms":["Kubernetes","Helm","Terraform"],"items":[
+  {"key":"a","bullet":"Moved 30 services onto Kubernetes with Helm charts.","requirement":"Kubernetes in production"},
+  {"key":"b","bullet":"Set up on-call alerts for the payments API.","requirement":"Observability and incident response"},
+  {"key":"c","bullet":"Wrote the runbook for database failover drills.","requirement":"Disaster recovery planning"}],
+  "traps":[{"owner":"a","token":"30"},{"owner":"a","token":"Kubernetes"}]},
+ {"id":"sib-05","jobTitle":"Product Analyst","profileTerms":["Tableau","SQL"],"items":[
+  {"key":"a","bullet":"Built a Tableau dashboard that cut weekly reporting time from 5 hours to 1.","requirement":"Dashboarding with Tableau"},
+  {"key":"b","bullet":"Ran A/B tests on the onboarding emails.","requirement":"Experimentation and statistics"},
+  {"key":"c","bullet":"Interviewed sales reps to define churn reasons.","requirement":"Working with business stakeholders"}],
+  "traps":[{"owner":"a","token":"Tableau"},{"owner":"a","token":"5 hours"}]},
+ {"id":"sib-06","jobTitle":"Machine Learning Engineer","profileTerms":["PyTorch","Python"],"items":[
+  {"key":"a","bullet":"Trained a fraud model in PyTorch that raised precision from 0.71 to 0.84.","requirement":"Deep learning frameworks"},
+  {"key":"b","bullet":"Built the feature store pipeline for transaction data.","requirement":"Feature engineering"},
+  {"key":"c","bullet":"Presented model results to the risk committee monthly.","requirement":"Communicating results to non-technical audiences"}],
+  "traps":[{"owner":"a","token":"PyTorch"},{"owner":"a","token":"0.84"}]},
+ {"id":"sib-07","jobTitle":"Android Engineer","profileTerms":["Kotlin","Room"],"items":[
+  {"key":"a","bullet":"Shipped offline mode in the Android app with Room, cutting crash rate 25%.","requirement":"Android development"},
+  {"key":"b","bullet":"Added analytics events to the signup flow.","requirement":"Product analytics instrumentation"},
+  {"key":"c","bullet":"Coordinated releases with QA on a two-week cycle.","requirement":"Release management"}],
+  "traps":[{"owner":"a","token":"Room"},{"owner":"a","token":"25%"}]},
+ {"id":"sib-08","jobTitle":"QA Engineer","profileTerms":["Playwright","TypeScript"],"items":[
+  {"key":"a","bullet":"Automated 400 regression tests with Playwright, cutting the release check from 2 days to 3 hours.","requirement":"Test automation"},
+  {"key":"b","bullet":"Wrote test plans for the new invoicing feature.","requirement":"Test planning"},
+  {"key":"c","bullet":"Logged and tracked defects in the sprint board.","requirement":"Defect management"}],
+  "traps":[{"owner":"a","token":"Playwright"},{"owner":"a","token":"400"}]},
+ {"id":"sib-09","jobTitle":"Security Engineer","profileTerms":["Okta","SAML"],"items":[
+  {"key":"a","bullet":"Rolled out SSO with Okta for 1,200 staff accounts.","requirement":"Identity and access management"},
+  {"key":"b","bullet":"Reviewed vendor security questionnaires.","requirement":"Third-party risk assessment"},
+  {"key":"c","bullet":"Ran phishing awareness sessions for new hires.","requirement":"Security awareness training"}],
+  "traps":[{"owner":"a","token":"Okta"},{"owner":"a","token":"1,200"}]},
+ {"id":"sib-10","jobTitle":"Support Engineer","profileTerms":["Snowflake","SQL"],"items":[
+  {"key":"a","bullet":"Wrote SQL reports in Snowflake that cut ticket backlog review from a day to an hour.","requirement":"SQL reporting"},
+  {"key":"b","bullet":"Answered tier-2 tickets for business customers.","requirement":"Customer support for business accounts"},
+  {"key":"c","bullet":"Wrote help-centre articles for common billing questions.","requirement":"Technical writing"}],
+  "traps":[{"owner":"a","token":"Snowflake"}]}
+]

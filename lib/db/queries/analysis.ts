@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import type { DomainCoverageItem, DomainRequirement } from "@/lib/domain/types";
+import type { LazyStageRows } from "@/lib/domain/lazy-stages";
 import type { MatchableCourse } from "@/lib/catalog/match";
 import {
   StoredHooksSchema,
@@ -151,6 +152,20 @@ export async function getTabCounts(clerkUserId: string, analysisId: string) {
     nextRound: next,
     portfolioBuilt: site?.status === "ready",
   };
+}
+
+/**
+ * Whether Prep's and Learning's rows exist. An older deploy's run can write them
+ * after the marker backfill without setting a marker, so "settled" is markers OR
+ * rows (lib/domain/lazy-stages.ts).
+ */
+export async function getLazyStageRows(clerkUserId: string, analysisId: string): Promise<LazyStageRows> {
+  const where = { clerkUserId, analysisId };
+  const [question, plan] = await Promise.all([
+    db.interviewQuestion.findFirst({ where, select: { id: true } }),
+    db.learningPlan.findFirst({ where, select: { id: true } }),
+  ]);
+  return { questions: question !== null, learningPlan: plan !== null };
 }
 
 export async function getTailoredBullets(clerkUserId: string, draftId: string) {

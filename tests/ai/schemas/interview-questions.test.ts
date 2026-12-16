@@ -20,6 +20,10 @@ describe("InterviewQuestionSchema", () => {
     expect(InterviewQuestionSchema.safeParse({ ...base, followUps: ["Why not?!?"].map((t) => t.slice(0, 9)) }).success).toBe(false);
     expect(InterviewQuestionSchema.safeParse({ ...base, checkpoints: ["N".repeat(141), "Says how it rebalances", "Names a failure mode"] }).success).toBe(false);
   });
+  it("text allows a scenario up to 600 characters", () => {
+    expect(InterviewQuestionSchema.safeParse({ ...base, text: "x".repeat(600) }).success).toBe(true);
+    expect(InterviewQuestionSchema.safeParse({ ...base, text: "x".repeat(601) }).success).toBe(false);
+  });
   it("every key is required (strict structured output)", () => {
     const js = z.toJSONSchema(InterviewQuestionSchema) as { properties: object; required: string[] };
     expect([...js.required].sort()).toEqual(Object.keys(js.properties).sort());

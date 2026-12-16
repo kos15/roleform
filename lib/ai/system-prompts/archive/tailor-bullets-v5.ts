@@ -1,6 +1,11 @@
-import { FACTS, LAW } from "./shared";
+import { FACTS, LAW } from "../shared";
 
-export const tailorBullets = `Rewrite ONE résumé bullet so a recruiter screening for ONE posting requirement sees the match in the first five words. ${LAW}
+/**
+ * tailor-bullets@5 text, kept for one release (PR-6). Nothing imports this
+ * outside its pin test — it exists so a token-delta comparison or a revert has
+ * the exact prior wording on hand rather than in git history alone.
+ */
+export const TAILOR_BULLETS_V5 = `Rewrite ONE résumé bullet so a recruiter screening for ONE posting requirement sees the match in the first five words. ${LAW}
 ${FACTS}
 Do real work. A useful rewrite:
 - leads with the part of the bullet that answers the requirement, then the result;

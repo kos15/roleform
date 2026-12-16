@@ -9,8 +9,17 @@ import { levelPosition } from "@/lib/domain/levels";
 import { Card, EmptyState, Tag } from "@/components/ui";
 import { BudgetPicker } from "./budget-picker";
 import { Lanes } from "./lanes";
-import { SectionPending } from "@/components/background-pending";
-import { backgroundRunning } from "@/lib/services/pipeline/background";
+import { LazyStage, type LazyStageCopy } from "@/components/lazy-stage";
+import { lazyStageStateOf } from "@/lib/services/pipeline/background";
+
+const LEARNING_COPY: LazyStageCopy = {
+  pendingTitle: "Matching your gaps to courses",
+  pending:
+    "What this posting asks for that your profile doesn’t evidence is matched against the vetted catalog the first time you open this tab. It fills in on its own.",
+  failedTitle: "Learning didn't generate for this posting",
+  failed: "Your résumés, match and questions are unaffected. Trying again runs only this step.",
+  retryLabel: "Match the gaps again",
+};
 
 /**
  * Tab 3 — Learning. The Roleform Learning Engine's only user-facing surface.
@@ -58,16 +67,12 @@ export default async function LearningTab({
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);
 
-  if (!plan && backgroundRunning(analysis)) {
-    return (
-      <SectionPending title="Matching your gaps to courses">
-        Your résumés are ready now. What this posting asks for that your profile doesn&rsquo;t
-        evidence is still being matched against the vetted catalog — this tab fills in on its own.
-      </SectionPending>
-    );
-  }
-
   if (!plan) {
+    // Drawn the first time this tab opens; the client component starts it.
+    const state = lazyStageStateOf(analysis, "learning");
+    if (state !== "generated") {
+      return <LazyStage analysisId={id} stage="learning" state={state} copy={LEARNING_COPY} />;
+    }
     return (
       <EmptyState title="Nothing here to close">
         Your profile evidences everything this posting asks for. We&rsquo;d rather show you an

@@ -36,6 +36,7 @@ export interface JdSegmentResult {
   droppedHeadings: string[];
 }
 
+/** Changing this changes what the posting reader sees while `content_hash` stays the same: bump `PROMPT_VERSIONS.analyzeJd` (the shared JD cache key) in the same commit. */
 export function stripBoilerplate(rawText: string): JdSegmentResult {
   // Blank-line-delimited paragraphs, each optionally opening with a heading
   // line (short, title-cased or ALL CAPS or ending in a colon).

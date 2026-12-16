@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { jdCacheHashesFor } from "@/lib/db/queries/jd-cache";
 import { requireUser } from "@/lib/services/auth";
 import { BUCKET_EXPORTS, BUCKET_RESUMES, removePrefix } from "@/lib/supabase/storage";
 import { appError, err, ok, type Result } from "@/lib/domain/types";
@@ -28,7 +29,11 @@ export async function deleteAccount(): Promise<Result<{ objectsDeleted: number }
     (await removePrefix(BUCKET_EXPORTS, clerkUserId)) +
     (await removePrefix(BUCKET_RESUMES, clerkUserId));
 
+  const hashes = await jdCacheHashesFor(clerkUserId);
+
   await db.$transaction([
+    // JD text is user data (specs §11) and cached quotes are verbatim: the shared readings of this member's postings go before the analyses that name their hashes.
+    db.jdCacheEntry.deleteMany({ where: { textHash: { in: hashes } } }),
     // F34: question_practice and practice_attempts cascade from analyses → interview_questions.
     // analyses cascade into requirements, coverage, drafts, tailored bullets,
     // questions, gaps and roadmaps (ON DELETE CASCADE). saved_jobs and

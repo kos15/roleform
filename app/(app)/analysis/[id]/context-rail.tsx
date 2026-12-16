@@ -53,8 +53,23 @@ export function ContextRailView({
       <RailSwitch
         blocks={{
           resumes: data.resumes ? <ResumesBlock resumes={data.resumes} /> : null,
-          prep: data.prep ? <PrepBlock prep={data.prep} base={base} /> : null,
-          learning: <LearningBlock learning={data.learning} planned={data.planned} base={base} />,
+          prep: data.prep ? (
+            <PrepBlock prep={data.prep} base={base} />
+          ) : !data.drawn.prep ? (
+            <NotDrawnBlock icon={MessagesSquare} title="Answers" href={`${base}/prep`} link="Open Interview prep" failed={data.failed.prep} what="Prep">
+              {" "}
+              {data.failed.prep ? "to try again." : "to draw this posting’s questions."}
+            </NotDrawnBlock>
+          ) : null,
+          learning:
+            !data.drawn.learning && !data.learning ? (
+              <NotDrawnBlock icon={BookOpen} title="Next course" href={`${base}/learning`} link="Open Learning" failed={data.failed.learning} what="Learning">
+                {" "}
+                {data.failed.learning ? "to try again." : "to match this posting’s gaps to courses."}
+              </NotDrawnBlock>
+            ) : (
+              <LearningBlock learning={data.learning} planned={data.planned} base={base} />
+            ),
           rapid: data.rapid ? <RapidBlock rapid={data.rapid} base={base} /> : null,
           rounds: on.rounds ? round ?? <NoRound /> : null,
         }}
@@ -83,6 +98,38 @@ function Block({
       </h2>
       {children}
     </section>
+  );
+}
+
+/** Prep and Learning are drawn when their tab opens; the rail only links there. */
+function NotDrawnBlock({
+  icon,
+  title,
+  href,
+  link,
+  failed,
+  what,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  title: string;
+  href: string;
+  link: string;
+  /** Tried and did not generate. */
+  failed: boolean;
+  what: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Block icon={icon} title={title}>
+      <p className="m-0 text-[var(--color-text-muted)]">
+        {failed ? `${what} didn't generate.` : "Not drawn yet."}{" "}
+        <Link className="rail-link" href={href}>
+          {link}
+        </Link>
+        {children}
+      </p>
+    </Block>
   );
 }
 
@@ -186,7 +233,7 @@ function LearningBlock({ learning, planned, base }: { learning: RailData["learni
     return (
       <Block icon={BookOpen} title="Next course">
         <p className="m-0 text-[var(--color-text-muted)]">
-          {planned ? "Every course in the plan is ticked on your roadmap." : "No learning plan for this posting yet."}
+          {planned ? "Every course in the plan is ticked on your roadmap." : "No course in the plan for this posting."}
         </p>
       </Block>
     );

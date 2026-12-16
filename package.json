@@ -25,7 +25,7 @@
     "push:keys": "pnpm script scripts/ops/push-keys.ts",
     "icons": "pnpm script scripts/ops/app-icons.ts",
     "check:constraints": "pnpm script scripts/db/smoke-constraints.ts",
-    "check:fabrication": "pnpm eval bullet-tailor --set adversarial",
+    "check:fabrication": "pnpm eval role-tailor --set adversarial",
     "check:roundtrip": "pnpm script scripts/ops/docx-roundtrip.ts",
     "check:drill": "pnpm script scripts/catalog/drill-bank.ts",
     "render:samples": "pnpm script scripts/ops/render-samples.ts",

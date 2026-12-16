@@ -14,7 +14,7 @@
  */
 import "../env";
 import { db } from "../../lib/db";
-import { RUN_ESTIMATE, TOKEN_STAGES } from "../../lib/domain/tokens";
+import { LAZY_ESTIMATES, RUN_ESTIMATE, TOKEN_STAGES, lazyCalibration } from "../../lib/domain/tokens";
 
 const WINDOW_DAYS = 30;
 
@@ -53,9 +53,18 @@ async function main() {
   for (const s of TOKEN_STAGES) console.log(`  ${s.stage.padEnd(34)} ${s.estimate}`);
   console.log(`  ${"RUN_ESTIMATE".padEnd(34)} ${RUN_ESTIMATE}`);
 
+  console.log("\nLAZY_ESTIMATES (lib/domain/tokens.ts) against measured per-call usage:");
+  console.log(`  ${"stage (purpose)".padEnd(40)} n      p50      p95      estimate`);
+  const measured = lazyCalibration(rows.map((r) => ({ purpose: r.purpose, total: r.inputTokens + r.outputTokens })));
+  for (const c of measured) {
+    const label = `${c.stage} (${c.purpose})`;
+    const verdict = c.n === 0 ? "no runs yet" : c.p95 > LAZY_ESTIMATES[c.stage] ? "p95 above the estimate" : "p95 within the estimate";
+    console.log(`  ${label.padEnd(40)} ${String(c.n).padEnd(6)} ${String(c.p50).padEnd(8)} ${String(c.p95).padEnd(8)} ${c.estimate}  ${verdict}`);
+  }
+
   console.log(
-    "\nNote: tailor_bullet fires once per bullet (~15-30x a run), not once — sum its p50 by",
-    "the bullet count on a representative profile before comparing to RUN_ESTIMATE by hand.",
+    "\nNote: tailor_role fires once per role batch (≤8 bullets, ~3–6x a run), not once — sum its p50 by",
+    "the batch count on a representative profile before comparing to RUN_ESTIMATE by hand.",
     "This script reports per-CALL cost; a human re-derives per-RUN cost from it, same as the",
     "spec's own instruction (F24 §5.5): edited by hand from this output, not auto-applied.",
   );

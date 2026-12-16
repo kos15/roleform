@@ -175,7 +175,7 @@ own files; what is still open is here.
 
 ### GPT-5 agents + Jev checkers — `docs/superpowers/plans/2026-10-21-gpt5-agents-jev-checkers.md`
 
-- [ ] Task 8: the gate — run evals on all three arms, set checker thresholds, measure p95 time and cost from `ai_runs`, `pnpm tokens:calibrate`, set `maxOutputTokens` to measured p99 × 1.3, record results in the agent-architecture spec §7 (needs live OpenAI + TypeSafe keys)
+- [x] ~~Task 8: the gate — run evals on all three arms, set checker thresholds, measure p95 time and cost from `ai_runs`, `pnpm tokens:calibrate`, set `maxOutputTokens` to measured p99 × 1.3, record results in the agent-architecture spec §7 (needs live OpenAI + TypeSafe keys)~~ — 2026-12-16
 
 ### Learning Watch | Read lanes — `docs/superpowers/plans/2026-10-25-learning-watch-read.md` (branch `feat/learning-watch-read`)
 
@@ -265,3 +265,71 @@ own files; what is still open is here.
 - [ ] Minor: `judge` treats any refusal as matching any refusal; match on SQLSTATE 42501 / row-level security if a drill ever needs to tell refusals apart — neji, F26.4 review
 - [ ] Click through `/analysis/[id]/rapid/db` and the light side panel on the production deploy (signed in) — PGlite under `next build --turbopack` verified only in `next dev`
 - [ ] Minor: worker messages in `db-guard.ts` / `db-worker.ts` are typed, not Zod-parsed — an internal same-origin channel, noted against N6/N18 for completeness — neji, worker-deadline review
+
+## Cost, speed and prep quality — `docs/superpowers/plans/2026-12-15-cost-speed-prep-quality.md`
+
+- [x] ~~Preview: the "show changes" mark reads a paper colour, not `--color-accent-200` — the dark theme made every change invisible on the white paper~~ — 2026-12-15
+- [x] ~~Mascot sheets resized to 720px WebP (drawn ≤80px a frame); unused starter SVGs removed; a structure test keeps non-icon rasters WebP~~ — 2026-12-15
+- [x] ~~Résumé preview renders on the server; only the "Changes highlighted" toggle is a client island (CSS reads `data-changes`)~~ — 2026-12-15
+- [x] ~~Results header renders on the server; only the coverage bucket (the open-requirement state) is a client component~~ — 2026-12-15
+- [x] ~~Minor: with changes off the `<mark>` stays in the DOM, so VoiceOver/NVDA still announce "highlighted" around rewritten words — a styled `<span>` with visually-hidden "added" text hidden under `[data-changes="off"]` — neji, preview-server review~~ — 2026-12-16
+- [x] ~~Minor: `results-header-server.test.tsx` "Bucket takes a plain Record" never reads `coverage` (openId null) — assert no `new Map(` in results-header.tsx or drive the open state — neji, preview-server review~~ — 2026-12-16
+- [x] ~~Minor: no test pins the toggle's Check-icon colour fix (`text-[var(--color-text)]` in changes-toggle.tsx) — neji, preview-server review~~ — 2026-12-16
+- [x] ~~Minor: the `[data-changes="off"]` CSS test checks selectors only, not `display: none` / `background: transparent !important` — neji, preview-server review~~ — 2026-12-16
+
+## Shared JD cache — `docs/superpowers/plans/2026-12-15-shared-jd-cache.md`
+
+- [x] ~~Task 1: pure `lib/domain/jd-cache.ts` (key, 30-day TTL on read, English-posting-only)~~ — 2026-12-15
+- [x] ~~Task 2: `JdCacheEntry` model, `jd_cache_entries` migration with hand-added CHECKs, RLS on/forced/no policy~~ — 2026-12-15
+- [x] ~~Task 3: `lib/db/queries/jd-cache.ts` — best-effort read / hit count / upsert / a member's hashes~~ — 2026-12-15
+- [x] ~~Task 4: `analyzeJd` reads and writes the shared cache; stage ① passes `contentHash`; evals bypass it~~ — 2026-12-15
+- [x] ~~Task 5: account deletion (in-app and Clerk webhook) deletes the member's cached readings before their analyses~~ — 2026-12-15
+- [x] ~~Task 6: CLAUDE.md §12/§13 and specs F2 + data model describe the shared cache~~ — 2026-12-15
+- [x] ~~Minor: `analyze-jd.ts` defines a local `ok()` that duplicates `ok` from `lib/domain/types` — neji, JD-cache review~~ — 2026-12-16
+- [x] ~~Minor: analyze-jd test 6 never asserts the overwrite, and no test feeds a hit whose cached meta is not shareable (the hit-side `isShareable` lock is untested) — neji, JD-cache review~~ — 2026-12-16
+- [x] ~~Minor: the JD cache key pins the system prompt version and model but not the posting-reader user-message builder, `JdAnalysisSchema` field descriptions, effort or token cap — put the "bump `PROMPT_VERSIONS.analyzeJd`" note on those too, or extend the structure test — neji, JD-cache review~~ — 2026-12-16
+- [x] ~~Minor: stale `jd_cache_entries` rows past 30 days are never deleted (TTL on read, no sweep, N24); an in-flight run can write a row after its owner's deletion transaction — retention note in specs §11 or re-check the analysis exists before `writeJdCache` — neji, JD-cache review~~ — 2026-12-16
+
+## Role tailoring — `docs/superpowers/plans/2026-12-15-role-tailoring.md`
+
+- [x] ~~Task 1: pure `planTailorBatches` in `lib/domain/tailor-batches.ts` — groups by `scopeRef` in ranked order, chunks at 8, no-requirement bullets never batched~~ — 2026-12-15
+- [x] ~~Task 2: `tailor_role` agent (`tailor-role@1`) — `roleTailorSchema(ids)` (id enum, exact length), structural verify, prompt builder with per-item requirement and correction, system prompt carrying every tailor-bullets rule~~ — 2026-12-15
+- [x] ~~Task 3: `tailorRole` service (per-bullet guard + Jev, one repair call for flagged bullets only, verbatim fallback, tokens once per call) and pipeline stage ③ on role batches; `tailorBullet` and `TailoredResult.tokensUsed` removed~~ — 2026-12-15
+- [x] ~~Task 4: retire `tailor_bullet` — delete the agent and its prompt builder, archive tailor-bullets@5 (PR-6), roster/SYSTEM/versions swap, health maps `tailor_role`, tokens-calibrate note~~ — 2026-12-15
+- [x] ~~Task 5: evals — `bullet-tailor` fixtures move to `role-tailor`, new `siblings` set (10 roles, each with a trap number or tool), `check:fabrication` repointed~~ — 2026-12-15
+- [x] ~~Task 6: docs — specs §10 table and the "Never send" line, agent.md §4.3/§5, rules.md PR-7~~ — 2026-12-15
+- [ ] Gate: `pnpm check:fabrication` and `pnpm eval role-tailor --set siblings` on tailor-role@1 — zero fabrications, zero trap migrations (needs OpenAI + TypeSafe keys)
+- [ ] Gate: `pnpm tokens:calibrate` after role tailoring ships — re-derive the "Rewriting your résumé" estimate and check `WORST_CASE.analysis` (120K) against up to 5 chunks in flight past the ceiling; hokage if it moves
+- [x] ~~Minor: the token ceiling barely binds — five workers start at budget 0, so it applies from batch 6, and failed calls add 0 while `ai_runs` records them; worst case ≈118K in tailoring alone vs `WORST_CASE.analysis` 120K — fold into the calibrate gate — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: `roleTailor` output cap `1_000 + 400n` gives a one-bullet role 1,400 tokens (was 2,000) — `Math.max(2_000, 1_000 + 400 * n)` until calibrated — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: per-bullet Jev checks run under `Promise.all` — up to 40 concurrent TypeSafe calls; a 429 burst fails open to the deterministic guard only — cap concurrency — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: `buildChangeList` counts every non-empty `blockedBy` (`token_ceiling`, `model_failed`, `schema_invalid`) as "rejected for adding detail you hadn't stated" — count guard tokens and `checker` only — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: docs drift — specs.md "Time budget" (~732) says five bullets at a time and a 30s timeout; `run-analysis.ts` (~240) says "~25 tailoring calls"; `stages.ts` (~70) "per-bullet loop"; `tokens.ts` (~225) "in-flight bullet calls" — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: `planTailorBatches` loops forever on `max <= 0` (unreachable at the default) — `Math.max(1, max)` — neji, role-tailoring review~~ — 2026-12-16
+- [x] ~~Minor: the stage ③ worker (slot write-back, all-untargeted, ceiling path) has no direct test — neji, role-tailoring review~~ — 2026-12-16
+
+## Lazy Prep and Learning — `docs/superpowers/plans/2026-12-15-lazy-prep-learning.md`
+
+- [x] ~~Task 1: analyses prep/learning outcome markers (migration, CHECKs, backfill, smoke cases)~~ — 2026-12-16
+- [x] ~~Task 2: pure lazy-stage state (`lib/domain/lazy-stages.ts`) + `lazyStageStateOf`~~ — 2026-12-16
+- [x] ~~Task 3: meter prep and learning as their own SpendKinds; drop "Preparing questions and courses" from TOKEN_STAGES~~ — 2026-12-16
+- [x] ~~Task 4: `runLazyStage` — atomic claim on running_at, row-idempotent generators, learning ensures prep~~ — 2026-12-16
+- [x] ~~Task 5: stages ④⑤ leave the run; `POST /api/analyze/[id]?stage=prep|learning` replaces `?resume=1`; RUN_STAGES~~ — 2026-12-16
+- [x] ~~Task 6: client-only trigger `components/lazy-stage.tsx` on the Prep and Learning tabs~~ — 2026-12-16
+- [x] ~~Task 7: "not drawn yet" on tab counts, context rail, roadmap (build refused until settled) and study plan~~ — 2026-12-16
+- [x] ~~Task 8: scenario questions — interview-questions@8 on writer-deep (gpt-6-sol), richer context, stricter verify~~ — 2026-12-16
+- [x] ~~Task 9: question-writer eval set (5 postings) wired into `pnpm eval`~~ — 2026-12-16
+- [x] ~~Task 10: copy and docs — how-it-works, helper, landing, specs.md, CLAUDE.md~~ — 2026-12-16
+- [ ] Gate: `pnpm eval question-writer` — read the raw texts for scenario numbers or tools put in the candidate's mouth (§3) and gap frames that stop coaching honest positioning; record writer-deep's verify-retry rate
+- [ ] Gate: measure gpt-6-sol cost per run from `ai_runs.model` against specs §11's <$0.35 target; the token meter counts Sol tokens like Luna tokens
+- [ ] Gate: Learning on a fresh analysis draws prep first — up to 4 × 120 s of writer-deep in one invocation against `maxDuration` 300; measure real latency and split the claim if it gets killed
+- [x] ~~Minor: `runLazyStage`'s release (`lib/services/pipeline/lazy-stages.ts:90`) matches `{id, clerkUserId}` only — add `runningAt: now` so it cannot clear a newer claim where `after()` outlives the 360 s stale window — neji, lazy-stage review~~ — 2026-12-16
+- [x] ~~Minor: question-writer verify (`lib/ai/agents/question-writer.ts:59-61`) rejects a technical question on a tool named only in `<candidate_bullets>`, and counts absent requirements' tools as concrete — build skills from evidenced requirements + bullet skills; send back a non-gap question naming an absent skill — neji, lazy-stage review~~ — 2026-12-16
+- [x] ~~Minor: rail ("Not drawn yet") and schedule ("Open Learning first…") copy is wrong for a stage that failed, incl. legacy analyses backfilled `prep_failed_at` — neji, lazy-stage review~~ — 2026-12-16
+- [x] ~~Minor: deploy race — an old-code run writing its learning plan after the backfill leaves `learning_generated_at` null and the roadmap refusing forever; treat an existing plan row as settled — neji, lazy-stage review~~ — 2026-12-16
+- [x] ~~Minor: legacy zero-gap analyses (`learning_*` null) hit the meter's 2,400 estimate for work that makes no model call — neji, lazy-stage review~~ — 2026-12-16
+- [x] ~~Minor: stale "Prep and Learning finishing behind the résumés" comment in `app/actions/analysis.ts` — neji, lazy-stage review~~ — 2026-12-16
+- [x] ~~Minor: `scripts/ops/tokens-calibrate.ts` doesn't print `LAZY_ESTIMATES` (6,000 / 2,400), though they say it calibrates them — neji, lazy-stage review~~ — 2026-12-16
+- [x] ~~Minor: no rate limit on `?stage=…&retry=1` (serial and token-bounded, so low risk) — neji, lazy-stage review~~ — 2026-12-16
+- [ ] Minor: the `jd_cache_entries` sweep on write has no index on `created_at` (full scan per cache-miss write), and deleting expired rows drops the `hits` history §12 says to read before widening or dropping the cache — add an index in a migration, or keep a per-day hits tally before the sweep — neji, minors review
+- [ ] Minor: the stage ③ reservation is the output cap only — input tokens, the corrective retry and the repair round are not reserved, so five in-flight calls can overshoot the ceiling by more than the `WORST_CASE` comment's ~10K; size reservations from calibrated per-call totals at the calibrate gate — neji, minors review

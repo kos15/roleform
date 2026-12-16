@@ -31,6 +31,7 @@
  */
 
 import { hops, nodeFor } from "@/lib/catalog/taxonomy";
+import { scanProtected } from "./guardrails";
 import type {
   CoverageStatus,
   DomainBullet,
@@ -338,6 +339,42 @@ export function rankGaps(args: {
       return a.skillName.localeCompare(b.skillName);
     })
     .slice(0, args.limit ?? MAX_GAPS);
+}
+
+/**
+ * The gaps the learning engine will plan: IN-6 admissible requirements, ranked,
+ * then only those whose skill has a catalogue id. The ONE definition — the
+ * route's meter and `buildLearningPlan`'s model call both read it, so what is
+ * metered is exactly what can spend (N12, N22).
+ */
+export function learningGaps(args: {
+  requirements: DomainRequirement[];
+  coverage: DomainCoverageItem[];
+  bullets: DomainBullet[];
+  profileSkillNames: string[];
+  jobTitle: string;
+  skillIdByName: ReadonlyMap<string, string>;
+}): { gaps: ScoredGap[]; protectedBlocked: boolean } {
+  let protectedBlocked = false;
+  const admissible = args.requirements.filter((r) => {
+    const scan = scanProtected(`${r.text} ${r.evidenceQuote}`);
+    if (scan.blocked) protectedBlocked = true;
+    return !scan.blocked;
+  });
+  const gaps = rankGaps({
+    requirements: admissible,
+    coverage: args.coverage,
+    bullets: args.bullets,
+    profileSkillNames: args.profileSkillNames,
+    jobTitle: args.jobTitle,
+    limit: MAX_GAPS,
+  }).filter((gap) => args.skillIdByName.has(gap.skillName));
+  return { gaps, protectedBlocked };
+}
+
+/** True when Learning has a gap to plan — and so a model call to meter. */
+export function hasLearningGaps(args: Parameters<typeof learningGaps>[0]): boolean {
+  return learningGaps(args).gaps.length > 0;
 }
 
 /* --------------------------------------------------------------------- utils */

@@ -1,3 +1,4 @@
+// A change here must bump PROMPT_VERSIONS.analyzeJd (it invalidates the shared JD cache).
 import "server-only";
 import { JdAnalysisSchema } from "../schemas/jd-analysis";
 import { PROMPT_VERSIONS, SYSTEM } from "../system-prompts";

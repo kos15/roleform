@@ -805,6 +805,16 @@ model Analysis {
   /// stranding the row forever behind a lock nothing will ever release.
   runningAt DateTime? @map("running_at") @db.Timestamptz
 
+  /// Prep and Learning are drawn the first time their tab opens, not during the
+  /// run. The claim is `runningAt` above; these record the OUTCOME. Markers
+  /// exist because a zero-gap posting writes no learning_plans row, so "no
+  /// row" cannot tell "settled with nothing to close" from "never drawn".
+  /// A stage carries at most one of generated / failed (CHECK).
+  prepGeneratedAt     DateTime? @map("prep_generated_at") @db.Timestamptz
+  prepFailedAt        DateTime? @map("prep_failed_at") @db.Timestamptz
+  learningGeneratedAt DateTime? @map("learning_generated_at") @db.Timestamptz
+  learningFailedAt    DateTime? @map("learning_failed_at") @db.Timestamptz
+
   profile            MasterProfile       @relation(fields: [profileId], references: [id], onDelete: Restrict)
   listing            JobListing?         @relation(fields: [listingId], references: [id], onDelete: SetNull)
   jdRequirements     JdRequirement[]
@@ -1527,6 +1537,22 @@ model CatalogSync {
 
   @@index([syncedAt])
   @@map("catalog_syncs")
+}
+
+/// F2 shared reading of a posting. No clerk_user_id: keyed by analyses.content_hash.
+/// Deleted per member on account deletion (app/actions/account.ts). RLS on, no policy.
+model JdCacheEntry {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  textHash      String    @map("text_hash")
+  promptVersion String    @map("prompt_version")
+  model         String
+  result        Json
+  hits          Int       @default(0)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastHitAt     DateTime? @map("last_hit_at") @db.Timestamptz
+
+  @@unique([textHash, promptVersion, model], map: "jd_cache_entries_key")
+  @@map("jd_cache_entries")
 }
 
 /**

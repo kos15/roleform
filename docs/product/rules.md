@@ -63,7 +63,7 @@ still applies unchanged. A rule here wins over a convenience in `PRD.md` or `pla
 - PR-4 One corrective retry per stage. `retries > 1` needs a written reason in the call site.
 - PR-5 Inputs are trimmed by pure ranking before the call: bullets by relevance, JD by boilerplate stripping. Never by a model.
 - PR-6 A version bump per text change; the old version stays in the file for one release; the token delta is measured through `ai_runs` and written into the PR body.
-- PR-7 The fabrication eval runs after every change to `tailor-bullets` or `tailor-summary`. Zero or revert.
+- PR-7 The fabrication eval runs after every change to `tailor-role` or `tailor-summary`. Zero or revert.
 - PR-8 Static text sits above the variable block. A variable token in the prefix is a prompt that is not cached.
 - PR-9 A prompt is never expanded to fix a bad output that the pipeline or a validator should fix. Prompts grow monotonically and are billed forever.
 

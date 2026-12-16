@@ -68,7 +68,7 @@ export const HELP: Record<HelpKey, HelpScreen> = {
     tips: [
       { text: "Start my switch takes you through adding your résumé first. After that, every posting is one paste away.", target: "landing-cta" },
       { text: "Each tool below has its own button — it opens that tool on your newest analysis." },
-      { text: "Want the detail first? How it works explains all four stages in plain words." },
+      { text: "Want the detail first? How it works explains all three stages in plain words." },
     ],
   },
   analyze: {
@@ -78,14 +78,14 @@ export const HELP: Record<HelpKey, HelpScreen> = {
     tips: [
       { text: "Paste the whole posting — title, responsibilities and requirements. More of it means a fairer coverage score.", target: "jd" },
       { text: "No posting handy? Load the sample to see a full run.", target: "load-sample" },
-      { text: "When it looks right, Analyse posting starts the four stages.", target: "analyze-btn" },
+      { text: "When it looks right, Analyse posting starts the three stages.", target: "analyze-btn" },
     ],
   },
   parsing: {
     title: "Analysing",
     noIdle: true,
     tips: [
-      { text: "Four stages run in order. If one fails it stops there and says what failed — earlier stages are kept." },
+      { text: "Three stages run in order. If one fails it stops there and says what failed — earlier stages are kept." },
       { text: "A stopped run resumes rather than restarts. You’ll find it in History." },
     ],
   },

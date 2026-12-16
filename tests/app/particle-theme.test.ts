@@ -84,7 +84,7 @@ describe("particle theme", () => {
     expect(css).toMatch(/\.bucket-list \{[^}]*max-height: 15rem;[^}]*overflow-y: auto;/);
     // Overflow clips at the padding edge; the focus ring reaches 4px out.
     expect(css).toMatch(/\.bucket-list \{[^}]*padding: 4px 8px 4px 4px;/);
-    const header = sourceOf("app/(app)/analysis/[id]/results-header.tsx");
+    const header = sourceOf("app/(app)/analysis/[id]/coverage-bucket.tsx");
     expect(header).toContain('className="bucket-list');
   });
 });

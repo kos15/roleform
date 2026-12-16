@@ -24,4 +24,8 @@ describe("analysis layout", () => {
     expect(layout).not.toContain("ResultsHeader");
     expect(sourceOf("app/(app)/analysis/[id]/resumes/page.tsx")).toContain("<ResultsHeader");
   });
+
+  it("tells the nav which lazy stages were drawn", () => {
+    expect(sourceOf("app/(app)/analysis/[id]/layout.tsx")).toContain("prepDrawn: analysis.prepGeneratedAt !== null");
+  });
 });

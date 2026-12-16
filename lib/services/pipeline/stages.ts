@@ -40,6 +40,15 @@ export const STAGES = [
 ] as const;
 
 export type StageKey = (typeof STAGES)[number]["key"];
+
+/**
+ * The stages the run itself performs. Prep and Learning are drawn the first
+ * time their tab opens (lib/services/pipeline/lazy-stages.ts), so the run, the
+ * parsing screen and the stalled-run band stop at ③. `STAGES` keeps all four
+ * for the status page's health lines.
+ */
+export const RUN_STAGES = [STAGES[0], STAGES[1], STAGES[2]] as const;
+export type RunStageKey = (typeof RUN_STAGES)[number]["key"];
 export type StageState = "pending" | "running" | "done" | "failed" | "degraded";
 
 export interface StageUpdate {
@@ -67,8 +76,8 @@ export function progressFor(stage: StageKey, state: StageState): number {
 
 /**
  * A point partway through a stage's own band, for a stage whose "running"
- * state can honestly last minutes — currently only `rewriting`'s per-bullet
- * loop. `done` of `total` never reaches `end` itself; the stage's own
+ * state can honestly last minutes — currently only `rewriting`'s role-batch
+ * calls (bullets finished so far, of the total). `done` of `total` never reaches `end` itself; the stage's own
  * `state: "done"` emit still owns that value, so this can't race it.
  */
 export function progressWithin(stage: StageKey, done: number, total: number): number {

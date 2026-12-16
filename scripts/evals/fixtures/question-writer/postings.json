@@ -1,0 +1,332 @@
+[
+  {
+    "id": "qw-backend",
+    "family": "backend",
+    "engineering": true,
+    "jobTitle": "Senior Backend Engineer",
+    "company": "Northwind Payments",
+    "seniority": "senior",
+    "requirements": [
+      {
+        "text": "Operate PostgreSQL at scale",
+        "kind": "hard_skill",
+        "necessity": "required",
+        "skillName": "PostgreSQL",
+        "evidenceQuote": "You will own our PostgreSQL clusters serving 40k transactions per second",
+        "evidenced": true
+      },
+      {
+        "text": "Build event-driven services on Kafka",
+        "kind": "hard_skill",
+        "necessity": "required",
+        "skillName": "Kafka",
+        "evidenceQuote": "Design and run Kafka-based pipelines for settlement events",
+        "evidenced": true
+      },
+      {
+        "text": "Lead incident response for payment outages",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Be the on-call lead when settlement is delayed",
+        "evidenced": true
+      },
+      {
+        "text": "Mentor mid-level engineers",
+        "kind": "soft_skill",
+        "necessity": "preferred",
+        "skillName": null,
+        "evidenceQuote": "Grow the engineers around you through design review",
+        "evidenced": true
+      },
+      {
+        "text": "Run services on Kubernetes",
+        "kind": "hard_skill",
+        "necessity": "required",
+        "skillName": "Kubernetes",
+        "evidenceQuote": "Deploy and scale services on our Kubernetes platform",
+        "evidenced": false
+      },
+      {
+        "text": "Experience with PCI-DSS compliance",
+        "kind": "certification",
+        "necessity": "preferred",
+        "skillName": null,
+        "evidenceQuote": "Familiarity with PCI-DSS controls is a plus",
+        "evidenced": false
+      }
+    ],
+    "bullets": [
+      "Cut p99 query latency on the orders table from 900 ms to 120 ms by redesigning two composite indexes in PostgreSQL",
+      "Built a Kafka consumer group that processed 2.4 million refund events a day with zero data loss over 14 months",
+      "Led the response to a 47-minute checkout outage and wrote the postmortem that removed a single point of failure",
+      "Mentored three junior engineers through their first production releases",
+      "Reduced nightly batch settlement time from 6 hours to 55 minutes by partitioning the ledger table",
+      "Migrated 18 services from a monolith to separately deployed modules over two quarters"
+    ]
+  },
+  {
+    "id": "qw-data",
+    "family": "data",
+    "engineering": true,
+    "jobTitle": "Data Engineer",
+    "company": "Contoso Analytics",
+    "seniority": "mid",
+    "requirements": [
+      {
+        "text": "Build batch pipelines in Spark",
+        "kind": "hard_skill",
+        "necessity": "required",
+        "skillName": "Spark",
+        "evidenceQuote": "Own Spark jobs that process 3 TB of events a day",
+        "evidenced": true
+      },
+      {
+        "text": "Model data in a warehouse with dbt",
+        "kind": "hard_skill",
+        "necessity": "required",
+        "skillName": "dbt",
+        "evidenceQuote": "Maintain dbt models consumed by 40 analysts",
+        "evidenced": true
+      },
+      {
+        "text": "Orchestrate workflows with Airflow",
+        "kind": "hard_skill",
+        "necessity": "required",
+        "skillName": "Airflow",
+        "evidenceQuote": "Schedule and monitor workflows in Airflow",
+        "evidenced": true
+      },
+      {
+        "text": "Stream processing with Flink",
+        "kind": "hard_skill",
+        "necessity": "preferred",
+        "skillName": "Flink",
+        "evidenceQuote": "Experience with Flink or similar streaming engines",
+        "evidenced": false
+      },
+      {
+        "text": "Define and enforce data quality checks",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Set up data quality checks and own the alerts",
+        "evidenced": true
+      },
+      {
+        "text": "Partner with analysts on metric definitions",
+        "kind": "soft_skill",
+        "necessity": "implied",
+        "skillName": null,
+        "evidenceQuote": "Work closely with analysts to define metrics",
+        "evidenced": true
+      }
+    ],
+    "bullets": [
+      "Rewrote a Spark job that joined two 800 GB tables, cutting its runtime from 5 hours to 70 minutes",
+      "Built 60 dbt models and added tests that caught 31 broken upstream loads in one quarter",
+      "Moved 120 Airflow DAGs to a new cluster with no missed SLA across 3 weeks of cutover",
+      "Added row-count and null-rate checks on 25 core tables and routed alerts to a shared on-call rota",
+      "Worked with four analysts to agree 12 revenue metric definitions and removed two conflicting dashboards",
+      "Reduced warehouse spend by 22 percent by pruning unused tables and partitions"
+    ]
+  },
+  {
+    "id": "qw-frontend",
+    "family": "frontend",
+    "engineering": true,
+    "jobTitle": "Senior Frontend Engineer",
+    "company": "Fabrikam Retail",
+    "seniority": "senior",
+    "requirements": [
+      {
+        "text": "Build large React applications",
+        "kind": "hard_skill",
+        "necessity": "required",
+        "skillName": "React",
+        "evidenceQuote": "Own a React storefront serving 2 million monthly users",
+        "evidenced": true
+      },
+      {
+        "text": "Strong TypeScript",
+        "kind": "hard_skill",
+        "necessity": "required",
+        "skillName": "TypeScript",
+        "evidenceQuote": "Write production TypeScript across the web codebase",
+        "evidenced": true
+      },
+      {
+        "text": "Improve web performance and Core Web Vitals",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Drive down LCP and CLS on product pages",
+        "evidenced": true
+      },
+      {
+        "text": "Accessibility to WCAG 2.2 AA",
+        "kind": "responsibility",
+        "necessity": "preferred",
+        "skillName": null,
+        "evidenceQuote": "Build accessible components to WCAG 2.2 AA",
+        "evidenced": false
+      },
+      {
+        "text": "Experience with GraphQL clients",
+        "kind": "hard_skill",
+        "necessity": "preferred",
+        "skillName": "GraphQL",
+        "evidenceQuote": "Consume our GraphQL gateway with Apollo",
+        "evidenced": false
+      },
+      {
+        "text": "Collaborate with design on a shared component library",
+        "kind": "soft_skill",
+        "necessity": "implied",
+        "skillName": null,
+        "evidenceQuote": "Partner with designers on the design system",
+        "evidenced": true
+      }
+    ],
+    "bullets": [
+      "Rebuilt the checkout flow in React and cut cart abandonment by 9 percent across 1.2 million sessions",
+      "Migrated 140 JavaScript files to TypeScript and removed 38 runtime type errors from the error tracker",
+      "Reduced largest contentful paint on product pages from 4.1 s to 2.2 s by splitting bundles and deferring third-party scripts",
+      "Built 24 shared components with two designers and documented each in Storybook",
+      "Wrote a visual regression suite that blocked 11 broken releases in six months",
+      "Mentored two engineers through their first design review"
+    ]
+  },
+  {
+    "id": "qw-product",
+    "family": "product",
+    "engineering": false,
+    "jobTitle": "Product Manager",
+    "company": "Adventure Works Health",
+    "seniority": "mid",
+    "requirements": [
+      {
+        "text": "Own a product roadmap and prioritise it",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Own the roadmap for the patient scheduling product",
+        "evidenced": true
+      },
+      {
+        "text": "Run discovery with users",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Run weekly interviews with clinic staff and patients",
+        "evidenced": true
+      },
+      {
+        "text": "Define and track success metrics",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Set activation and retention targets and report on them",
+        "evidenced": true
+      },
+      {
+        "text": "Work with engineering on delivery trade-offs",
+        "kind": "soft_skill",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Make scope calls with a team of eight engineers",
+        "evidenced": true
+      },
+      {
+        "text": "Experience with regulated healthcare products",
+        "kind": "experience",
+        "necessity": "preferred",
+        "skillName": null,
+        "evidenceQuote": "Prior work in HIPAA-regulated products is a plus",
+        "evidenced": false
+      },
+      {
+        "text": "Pricing and packaging experience",
+        "kind": "experience",
+        "necessity": "preferred",
+        "skillName": null,
+        "evidenceQuote": "Shape pricing tiers with finance and sales",
+        "evidenced": false
+      }
+    ],
+    "bullets": [
+      "Owned the roadmap for a scheduling tool used by 300 clinics and cut no-show rates from 18 percent to 11 percent",
+      "Ran 45 user interviews over two quarters and turned the findings into three shipped features",
+      "Defined an activation metric and lifted week-one activation from 32 percent to 47 percent",
+      "Cut a planned six-month rebuild to a ten-week release with a team of seven engineers by dropping two integrations",
+      "Wrote the weekly product update read by 60 stakeholders",
+      "Launched a self-serve onboarding flow that removed 120 support tickets a month"
+    ]
+  },
+  {
+    "id": "qw-cs",
+    "family": "non_engineering",
+    "engineering": false,
+    "jobTitle": "Customer Success Manager",
+    "company": "Tailspin Software",
+    "seniority": "mid",
+    "requirements": [
+      {
+        "text": "Manage a book of mid-market accounts",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Own renewals and growth for 30 mid-market accounts",
+        "evidenced": true
+      },
+      {
+        "text": "Run executive business reviews",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Lead quarterly business reviews with customer executives",
+        "evidenced": true
+      },
+      {
+        "text": "Reduce churn through proactive outreach",
+        "kind": "responsibility",
+        "necessity": "required",
+        "skillName": null,
+        "evidenceQuote": "Spot at-risk accounts early and act on it",
+        "evidenced": true
+      },
+      {
+        "text": "Partner with sales on expansion",
+        "kind": "soft_skill",
+        "necessity": "preferred",
+        "skillName": null,
+        "evidenceQuote": "Work with account executives on upsell",
+        "evidenced": true
+      },
+      {
+        "text": "Experience with Salesforce reporting",
+        "kind": "hard_skill",
+        "necessity": "preferred",
+        "skillName": "Salesforce",
+        "evidenceQuote": "Build renewal forecasts in Salesforce",
+        "evidenced": false
+      },
+      {
+        "text": "Handle enterprise security questionnaires",
+        "kind": "experience",
+        "necessity": "preferred",
+        "skillName": null,
+        "evidenceQuote": "Support security reviews for enterprise buyers",
+        "evidenced": false
+      }
+    ],
+    "bullets": [
+      "Managed 34 mid-market accounts worth 4.2 million in annual recurring revenue with a 94 percent renewal rate",
+      "Ran 28 executive business reviews and secured four multi-year renewals from them",
+      "Built a health score from usage data and cut churn among flagged accounts from 14 percent to 8 percent in a year",
+      "Worked with two account executives to close 650 thousand in expansion revenue",
+      "Wrote the onboarding playbook that shortened time to first value from 40 days to 24",
+      "Escalated 19 product issues to engineering with reproduction steps and tracked each to resolution"
+    ]
+  }
+]

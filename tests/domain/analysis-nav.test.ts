@@ -135,6 +135,8 @@ describe("sectionCountLabels", () => {
     nextRound: null,
     study: "Set a date",
     portfolioBuilt: false,
+    prepDrawn: true,
+    learningDrawn: true,
   };
   it("phrases each section's count", () => {
     expect(sectionCountLabels(counts, false)).toEqual({
@@ -151,9 +153,19 @@ describe("sectionCountLabels", () => {
   it("says Built once the portfolio exists", () =>
     expect(sectionCountLabels({ ...counts, portfolioBuilt: true }, false).portfolio).toBe("Built"));
   it("says Preparing… rather than a zero while the stage still writes", () => {
-    const labels = sectionCountLabels({ ...counts, gaps: 0 }, true);
+    const labels = sectionCountLabels({ ...counts, questions: 0, gaps: 0, prepDrawn: false, learningDrawn: false }, true);
     expect(labels.prep).toBe("Preparing…");
     expect(labels.learning).toBe("Preparing…");
+  });
+  it("says — for a stage nobody has opened yet", () => {
+    const labels = sectionCountLabels({ ...counts, questions: 0, gaps: 0, prepDrawn: false, learningDrawn: false }, false);
+    expect(labels.prep).toBe("—");
+    expect(labels.learning).toBe("—");
+  });
+  it("says 0 only once the stage was drawn and held nothing", () => {
+    const labels = sectionCountLabels({ ...counts, questions: 0, gaps: 0 }, false);
+    expect(labels.prep).toBe("0");
+    expect(labels.learning).toBe("0 gaps");
   });
   it("reads roadmap progress as n/m, never a percentage (N16)", () => {
     expect(sectionCountLabels({ ...counts, roadmapProgress: { done: 3, total: 9 } }, false).roadmap).toBe("3/9");

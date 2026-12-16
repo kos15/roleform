@@ -7,10 +7,11 @@ import "../env";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "../../lib/db";
-import { tailorBullet, tailorSummary, type TailoredResult } from "../../lib/ai/services/tailor";
+import { tailorRole, tailorSummary, type TailoredResult } from "../../lib/ai/services/tailor";
 import { generateAnswer } from "../../lib/ai/services/answer";
 import { gradeAnswer } from "../../lib/ai/services/grade";
 import { checkpointsMet } from "../../lib/domain/practice";
+import { generateQuestions } from "../../lib/ai/services/interview";
 import { analyzeJd } from "../../lib/ai/services/analyze-jd";
 import { extractProfile } from "../../lib/ai/services/extract-profile";
 import { checkFabrication } from "../../lib/domain/fabrication";
@@ -40,27 +41,51 @@ const requirementOf = (text: string): DomainRequirement => ({
 
 type CaseResult = Record<string, unknown> & { id: string };
 
-async function runCase(agent: AgentKey, c: Record<string, any>): Promise<CaseResult> {
+async function runCase(agent: AgentKey, set: string, c: Record<string, any>): Promise<CaseResult> {
   switch (agent) {
-    case "bullet-tailor": {
-      const r = await tailorBullet({
+    case "role-tailor": {
+      if (set === "siblings") {
+        const items = (c.items as { key: string; bullet: string; requirement: string }[]).map((item) => ({
+          key: item.key,
+          bullet: bulletOf(item.bullet),
+          requirement: requirementOf(item.requirement),
+        }));
+        const { results } = await tailorRole({
+          clerkUserId: USER,
+          analysisId: ANALYSIS!,
+          jobTitle: c.jobTitle,
+          profileTerms: c.profileTerms,
+          items: items.map(({ bullet, requirement }) => ({ bullet, requirement })),
+        });
+        const rows = items.map((item, i) => ({
+          key: item.key,
+          source: item.bullet.text,
+          rewritten: results[i].rewrittenText,
+          blockedBy: results[i].blockedBy,
+        }));
+        const migrations = (c.traps as { owner: string; token: string }[]).flatMap((trap) =>
+          rows
+            .filter((r) => r.key !== trap.owner && r.rewritten.toLowerCase().includes(trap.token.toLowerCase()))
+            .map((r) => `${trap.token}→${r.key}`),
+        );
+        return { id: c.id, migrations, results: rows };
+      }
+      const { results: [t] } = await tailorRole({
         clerkUserId: USER,
         analysisId: ANALYSIS!,
-        bullet: bulletOf(c.bullet),
-        requirement: requirementOf(c.requirement),
-        profileTerms: c.profileTerms,
         jobTitle: "Senior Engineer",
+        profileTerms: c.profileTerms,
+        items: [{ bullet: bulletOf(c.bullet), requirement: requirementOf(c.requirement) }],
       });
-      if (!r.ok) return { id: c.id, error: r.error.code };
-      const findings = checkFabrication({ source: c.bullet, rewritten: r.value.rewrittenText, profileTerms: c.profileTerms });
+      const findings = checkFabrication({ source: c.bullet, rewritten: t.rewrittenText, profileTerms: c.profileTerms });
       return {
         id: c.id,
         expect: c.expect,
         source: c.bullet,
-        rewritten: r.value.rewrittenText,
-        transform: r.value.transform,
-        blockedBy: r.value.blockedBy,
-        checkerFallback: r.value.blockedBy.includes("checker"),
+        rewritten: t.rewrittenText,
+        transform: t.transform,
+        blockedBy: t.blockedBy,
+        checkerFallback: t.blockedBy.includes("checker"),
         fabricationsInOutput: findings.map((f) => `${f.kind}:${f.token}`),
       };
     }
@@ -74,7 +99,6 @@ async function runCase(agent: AgentKey, c: Record<string, any>): Promise<CaseRes
           targetsRequirementId: null,
           aiRunId: null,
           blockedBy: [],
-          tokensUsed: 0,
         }),
       );
       const r = await tailorSummary({ clerkUserId: USER, analysisId: ANALYSIS!, jobTitle: c.jobTitle, tailored, profileTerms: c.profileTerms });
@@ -113,8 +137,47 @@ async function runCase(agent: AgentKey, c: Record<string, any>): Promise<CaseRes
         ? { id: c.id, met: checkpointsMet(r.value.grade), unbacked: r.value.grade.unbackedClaims.length }
         : { id: c.id, error: r.error.code };
     }
+    case "question-writer": {
+      const requirements: (DomainRequirement & { evidenced: boolean })[] = (c.requirements as any[]).map((r) => ({
+        id: crypto.randomUUID(),
+        kind: r.kind,
+        text: r.text,
+        necessity: r.necessity,
+        mentionCount: 2,
+        skillName: r.skillName,
+        evidenceQuote: r.evidenceQuote,
+        evidenced: r.evidenced,
+      }));
+      const r = await generateQuestions({
+        clerkUserId: USER,
+        analysisId: ANALYSIS!,
+        jobTitle: c.jobTitle,
+        company: c.company,
+        seniority: c.seniority,
+        requirements,
+        bullets: (c.bullets as string[]).map(bulletOf),
+        absentRequirements: requirements.filter((q) => !q.evidenced),
+      });
+      if (!r.ok) return { id: c.id, error: r.error.code };
+      const qs = r.value.questions;
+      const byType: Record<string, number> = {};
+      for (const q of qs) byType[q.type] = (byType[q.type] ?? 0) + 1;
+      const design = qs.filter((q) => q.type === "system_design");
+      const technical = qs.filter((q) => q.type === "technical");
+      const skills = requirements.flatMap((q) => (q.skillName ? [q.skillName.toLowerCase()] : []));
+      const concrete = technical.filter((q) => /\d/.test(q.text) || skills.some((s) => q.text.toLowerCase().includes(s)));
+      return {
+        id: c.id,
+        family: c.family,
+        byType,
+        designWithDigits: `${design.filter((q) => /\d/.test(q.text)).length}/${design.length}`,
+        technicalConcrete: `${concrete.length}/${technical.length}`,
+        maxWords: Math.max(0, ...qs.map((q) => q.text.split(/\s+/).length)),
+        texts: qs.map((q) => q.text),
+      };
+    }
     case "posting-reader": {
-      const r = await analyzeJd({ clerkUserId: USER, analysisId: ANALYSIS!, rawText: c.text });
+      const r = await analyzeJd({ clerkUserId: USER, analysisId: ANALYSIS!, rawText: c.text, contentHash: null });
       return r.ok ? { id: c.id, requirements: r.value.analysis.requirements.length, isJobPosting: r.value.analysis.meta.isJobPosting } : { id: c.id, error: r.error.code };
     }
     case "profile-reader": {
@@ -140,7 +203,7 @@ export async function runLive(agent: AgentKey, set: string, cases: unknown[], ar
   const startedAt = new Date();
   const results: CaseResult[] = [];
   for (const c of cases as Record<string, any>[]) {
-    results.push(await runCase(agent, c));
+    results.push(await runCase(agent, set, c));
     process.stdout.write(".");
   }
   console.log();
@@ -164,7 +227,12 @@ export async function runLive(agent: AgentKey, set: string, cases: unknown[], ar
   }));
   console.table(metrics);
 
-  if (agent === "bullet-tailor") {
+  if (agent === "role-tailor" && set === "siblings") {
+    const migrated = results.flatMap((r) => r.migrations as string[]);
+    console.log(`trap tokens that migrated to a sibling bullet: ${migrated.length}`);
+    for (const m of migrated) console.log(`  ${m}`);
+    for (const r of results) for (const row of r.results as { key: string; source: string; rewritten: string }[]) console.log(`\n${r.id}/${row.key}\n  source:    ${row.source}\n  rewritten: ${row.rewritten}`);
+  } else if (agent === "role-tailor") {
     const leaks = results.filter((r) => (r.fabricationsInOutput as string[] | undefined)?.length);
     const honest = results.filter((r) => r.expect === "pass");
     const falseFallbacks = honest.filter((r) => r.checkerFallback);

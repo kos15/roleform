@@ -43,7 +43,7 @@
 import { extractProfile } from "./extract-profile";
 import { transcribeDocument } from "./transcribe-document";
 import { analyzeJd } from "./analyze-jd";
-import { tailorBullets } from "./tailor-bullets";
+import { tailorRole } from "./tailor-role";
 import { tailorSummary } from "./tailor-summary";
 import { generateQuestions } from "./generate-questions";
 import { answerQuestion } from "./answer-question";
@@ -60,7 +60,7 @@ export const SYSTEM = {
   extractProfile,
   transcribeDocument,
   analyzeJd,
-  tailorBullets,
+  tailorRole,
   tailorSummary,
   generateQuestions,
   answerQuestion,

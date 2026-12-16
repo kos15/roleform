@@ -1,7 +1,5 @@
-"use client";
-
-import { useState } from "react";
-import { Check } from "lucide-react";
+import * as React from "react";
+import { ChangesToggle } from "./changes-toggle";
 import { diffWords } from "@/lib/domain/diff";
 import type { RenderModel } from "@/lib/render/model";
 import type { TemplateDef } from "@/lib/render/templates";
@@ -25,6 +23,14 @@ import type { TemplateDef } from "@/lib/render/templates";
  */
 const PAPER = "#ffffff";
 const INK = "#201e1d";
+/** Exported so the change-mark test reads the same ink the paper uses. */
+export const PAPER_INK = INK;
+/**
+ * The added-word highlight. A paper colour, not a theme token: the paper is
+ * white in both themes, and `--color-accent-200` is near-black in dark mode,
+ * which made every change invisible there. Light ember, readable under INK.
+ */
+export const CHANGE_MARK = "#f5cbb8";
 const QUIET = "#645c50";
 const RULE = "#dcd3c4";
 /** The tinted card behind the skills list in the creative family. */
@@ -77,45 +83,25 @@ export function PreviewSurface({
    *  the toggle can sit in the same row without lifting them into the client. */
   actions?: React.ReactNode;
 }) {
-  const [showChanges, setShowChanges] = useState(true);
   const byRewritten = new Map(pairs.map((p) => [p.rewritten, p]));
 
+  // Marks are always rendered; the toggle hides them with CSS (data-changes).
   const bullet = (text: string, key: number) => (
-    <Bullet key={key} text={text} pair={byRewritten.get(text)} showChanges={showChanges} />
+    <ChangedBullet key={key} text={text} pair={byRewritten.get(text)} showChanges />
   );
 
-  return (
-    <div>
-      <div className="mb-[18px] flex flex-wrap items-center gap-2.5">
-        {actions}
-        <button
-          type="button"
-          data-help="diff-toggle"
-          aria-pressed={showChanges}
-          onClick={() => setShowChanges((v) => !v)}
-          className="ml-auto flex min-h-10 items-center gap-2 rounded-[var(--radius-pill)] border-[1.5px] border-[var(--color-line)] bg-[var(--color-bg-raised)] py-0 pl-1.5 pr-3.5 text-sm font-bold"
-        >
-          <span
-            className={`grid h-[30px] w-[30px] place-items-center rounded-[var(--radius-pill)] ${
-              showChanges ? "bg-[var(--color-accent-500)]" : "bg-[var(--color-chip)]"
-            }`}
-          >
-            <Check className="lucide h-[13px] w-[13px]" strokeWidth={3} />
-          </span>
-          Changes highlighted
-        </button>
-      </div>
-
-      <div className="rounded-[var(--radius-xl)] bg-[var(--color-bg-sunken)] p-[clamp(1rem,3vw,2.5rem)]">
-        <div
-          className="mx-auto max-w-[720px] overflow-hidden rounded-[6px] shadow-[var(--shadow-lg)]"
-          style={{ background: PAPER, color: INK, fontFamily: template.fontStack }}
-        >
-          <Layout model={model} template={template} bullet={bullet} />
-        </div>
+  const paper = (
+    <div className="rounded-[var(--radius-xl)] bg-[var(--color-bg-sunken)] p-[clamp(1rem,3vw,2.5rem)]">
+      <div
+        className="mx-auto max-w-[720px] overflow-hidden rounded-[6px] shadow-[var(--shadow-lg)]"
+        style={{ background: PAPER, color: INK, fontFamily: template.fontStack }}
+      >
+        <Layout model={model} template={template} bullet={bullet} />
       </div>
     </div>
   );
+
+  return <ChangesToggle actions={actions}>{paper}</ChangesToggle>;
 }
 
 type BulletRenderer = (text: string, key: number) => React.ReactNode;
@@ -162,7 +148,7 @@ function Layout(props: LayoutProps) {
  * different promises: the first says we changed the words, the second says we
  * moved a number that was already in your bullet (CLAUDE.md §3).
  */
-function Bullet({
+export function ChangedBullet({
   text,
   pair,
   showChanges,
@@ -180,21 +166,25 @@ function Bullet({
         op.kind === "same" ? (
           <span key={k}>{op.text}</span>
         ) : op.kind === "added" ? (
-          <mark
-            key={k}
-            className="rounded-[3px] px-0.5"
-            style={{ background: "var(--color-accent-200)", color: INK }}
-          >
-            {op.text}
-          </mark>
+          // A styled span, not <mark>: with changes off a <mark> would still be
+          // announced as "highlighted". The "added: " cue is hidden by CSS too.
+          <React.Fragment key={k}>
+            <span className="rf-change-sr sr-only">added: </span>
+            <span
+              className="rf-change-add rounded-[3px] px-0.5"
+              style={{ background: CHANGE_MARK, color: INK }}
+            >
+              {op.text}
+            </span>
+          </React.Fragment>
         ) : (
-          <del key={k} style={{ color: QUIET, opacity: 0.7 }}>
+          <del key={k} className="rf-change-del" style={{ color: QUIET, opacity: 0.7 }}>
             {op.text}
           </del>
         ),
       )}
       <span
-        className="ml-1.5 align-middle text-[10px] uppercase tracking-[0.08em]"
+        className="rf-change-tag ml-1.5 align-middle text-[10px] uppercase tracking-[0.08em]"
         style={{ color: QUIET }}
       >
         {pair.transform}

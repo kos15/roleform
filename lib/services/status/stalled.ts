@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { STAGES, type StageKey } from "@/lib/services/pipeline/stages";
+import { RUN_STAGES, type RunStageKey } from "@/lib/services/pipeline/stages";
 
 /**
  * The run that stopped part-way (F14).
@@ -17,7 +17,7 @@ import { STAGES, type StageKey } from "@/lib/services/pipeline/stages";
  * Not read from a progress field — there isn't one worth trusting across a
  * crashed request. It is counted from what the run actually managed to persist:
  * requirements mean reading finished, coverage items mean matching finished,
- * drafts mean rewriting finished, questions mean preparing finished.
+ * drafts mean rewriting finished. Prep and Learning are drawn later, on first open, so the run ends there.
  *
  * That makes the number on the status page a fact about rows in a table rather
  * than a guess about a worker, which is the only kind of progress bar worth
@@ -28,18 +28,17 @@ export interface StalledRun {
   id: string;
   label: string;
   /** The first stage with no output yet — where the run picks back up. */
-  resumesAt: StageKey;
+  resumesAt: RunStageKey;
   stageIndex: number;
   progressPct: number;
   startedAt: Date;
 }
 
 /** End of each stage's band, matching lib/services/pipeline/stages.ts. */
-const BAND_END: Record<StageKey, number> = {
+const BAND_END: Record<RunStageKey, number> = {
   reading: 25,
   matching: 45,
   rewriting: 80,
-  preparing: 100,
 };
 
 /**
@@ -75,7 +74,6 @@ export async function stalledRun(clerkUserId: string): Promise<StalledRun | null
           jdRequirements: true,
           coverageItems: true,
           resumeDrafts: true,
-          interviewQuestions: true,
         },
       },
     },
@@ -83,20 +81,19 @@ export async function stalledRun(clerkUserId: string): Promise<StalledRun | null
 
   if (!analysis) return null;
 
-  const done: Record<StageKey, boolean> = {
+  const done: Record<RunStageKey, boolean> = {
     reading: analysis._count.jdRequirements > 0,
     matching: analysis._count.coverageItems > 0,
     rewriting: analysis._count.resumeDrafts > 0,
-    preparing: analysis._count.interviewQuestions > 0,
   };
 
-  const firstUnfinished = STAGES.findIndex((s) => !done[s.key]);
-  const stageIndex = firstUnfinished === -1 ? STAGES.length - 1 : firstUnfinished;
-  const resumesAt = STAGES[stageIndex].key;
+  const firstUnfinished = RUN_STAGES.findIndex((s) => !done[s.key]);
+  const stageIndex = firstUnfinished === -1 ? RUN_STAGES.length - 1 : firstUnfinished;
+  const resumesAt = RUN_STAGES[stageIndex].key;
 
   // Credit only the stages that finished. A stage in flight contributes nothing,
   // because we cannot see inside it and rounding up would be an invention.
-  const completed = STAGES.slice(0, stageIndex);
+  const completed = RUN_STAGES.slice(0, stageIndex);
   const progressPct = completed.length === 0 ? 0 : BAND_END[completed[completed.length - 1].key];
 
   const label = [analysis.company, analysis.title].filter(Boolean).join(" · ") || "Your analysis";

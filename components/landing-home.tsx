@@ -229,7 +229,7 @@ export function LandingHome({ hrefs }: { hrefs: LandingHrefs }) {
       <InfoNote className="mt-11 max-w-[760px]">
         The match score is requirement coverage — how much of the posting your profile can evidence. It isn&rsquo;t
         an ATS score, and it doesn&rsquo;t predict a callback. Nobody can honestly sell you that number.{" "}
-        <Link href="/how-it-works">Read how the four stages work</Link>.
+        <Link href="/how-it-works">Read how the three stages work</Link>.
       </InfoNote>
     </LandingReveal>
   );

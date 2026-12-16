@@ -186,7 +186,7 @@ Rules:
 | Framework | Next.js 15 App Router, TS strict | Server Actions remove most API boilerplate | High |
 | UI | Tailwind + shadcn/ui, restyled to `particle` tokens | DS bundle is authoritative | Low |
 | ORM | Prisma over Supabase Postgres | Typed schema; migrations in-repo, not dashboard-clicked; swapping the underlying database later is a datasource/adapter change, not a query rewrite | Medium |
-| LLM | One agent per task (`lib/ai/agents/`) on GPT-6 Luna writers via the Vercel AI SDK (`generateObject` + Zod); Jev checkers (TypeSafe, plain `fetch` + Zod) on tailoring and answers | Provider-agnostic writers; checkers add a second, independent lock on fabrication | Low — the point |
+| LLM | One agent per task (`lib/ai/agents/`) on GPT-6 Luna writers (interview questions on GPT-6 Sol, owner decision 2026-12-15) via the Vercel AI SDK (`generateObject` + Zod); Jev checkers (TypeSafe, plain `fetch` + Zod) on tailoring and answers | Provider-agnostic writers; checkers add a second, independent lock on fabrication | Low — the point |
 | PDF | `@react-pdf/renderer` | Chromium ~100 MB vs Vercel's 50 MB function limit; renders <500ms vs 2–5s | Medium |
 | DOCX | `docx` (npm) | Real named paragraph styles | Medium |
 | Extraction | `unpdf` (PDF), `mammoth` (DOCX), `word-extractor` (DOC), `fflate` (ODT), pure readers for RTF/HTML/MD/TXT, one vision call for scans and photos (specs F1) | Raw text only; the LLM does the structuring | Low |
@@ -274,7 +274,7 @@ lib/
     learning/                the learning engine's I/O half: bundles (PK lookup) · build-plan (ONE model call) · validate · refresh-catalog (daily link re-check)
     mail/
     payments/                Razorpay
-    pipeline/                the analysis run
+    pipeline/                the analysis run (①–③) · lazy-stages: Prep and Learning on first open
     plans/                   F31 live plan catalog — every price read goes here
     promo/                   F32 price a code, list banners
     push/                    F29 send (SERVER ONLY) · dispatch · outbox · client (browser, no server imports)
@@ -350,7 +350,7 @@ through the flow.
 ## 12. When to revisit
 
 - **Add a job queue** when "Download all" (12 renders + zip) exceeds the function budget, or p95 analysis passes 45s. Most likely trigger to actually fire — measure at M6.
-- **Cache JD analysis** — in v1 via `content_hash`; extend cross-user only if postings genuinely recur.
+- **Cache JD analysis** — cross-user since 2026-12-15 (owner decision): keyed by `content_hash` + prompt version + model, 30-day TTL on read, English postings only. `jd_cache_entries.hits` measures how often postings genuinely recur — read it before widening or dropping the cache.
 - **Add embeddings** only if maintaining the skill alias table becomes the bottleneck. Candidate generation only, never status assignment.
 
 ## 13. Conventions
@@ -365,7 +365,8 @@ through the flow.
   and for durable push (F29.2) `PushDelivery` (the outbox row; "accepted" means the push service took it, never "delivered"),
   and for admin controls (F31) `FeatureSwitch` (with its `FeatureKey`), `PlanConfig` (the live public plan; `PLANS` is only the default),
   and for promos (F32) `PromoCode`, `PromoRedemption` ("captured" means the webhook saw the payment; "granted" means a free trial started — no payment at all),
-  and for deploy-time sync (N25) `CatalogSync` (one row per successful production catalog sync; append-only).
+  and for deploy-time sync (N25) `CatalogSync` (one row per successful production catalog sync; append-only),
+  and for the shared posting cache (F2) `JdCacheEntry` (one verified reading per posting text × prompt version × model; no user id).
   Note in particular: the learning engine's spec calls a catalogued thing a *resource*; in this repo
   it is a **`Course`**. There is one table, not two — a parallel `Resource` model would be exactly
   the synonym this rule exists to prevent.

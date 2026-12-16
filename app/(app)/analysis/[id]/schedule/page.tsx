@@ -1,12 +1,14 @@
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { getAnalysis } from "@/lib/db/queries/analysis";
+import { getAnalysis, getLazyStageRows } from "@/lib/db/queries/analysis";
 import { getStudyContext } from "@/lib/db/queries/study";
 import { localDate } from "@/lib/domain/study-plan";
 import { pushConfigured } from "@/lib/services/push/send";
 import { EmptyState } from "@/components/ui";
 import { SectionPending } from "@/components/background-pending";
-import { backgroundRunning } from "@/lib/services/pipeline/background";
+import { backgroundRunning, lazyStageStateOf } from "@/lib/services/pipeline/background";
+import { stageGenerated } from "@/lib/domain/lazy-stages";
+import { StageNotDrawn } from "@/components/stage-not-drawn";
 import { StudyPlanClient } from "./study-plan-client";
 import { requireFeaturePage } from "@/lib/services/features";
 
@@ -37,6 +39,20 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
         The study plan is built from the courses your Learning tab recommends, which are still
         being matched. This tab fills in on its own.
       </SectionPending>
+    );
+  }
+
+  if (ctx.topics.length === 0 && !stageGenerated(analysis, "learning", await getLazyStageRows(userId, id))) {
+    const failed = lazyStageStateOf(analysis, "learning") === "failed";
+    return (
+      <StageNotDrawn
+        title={failed ? "Learning didn't generate" : "Open Learning first"}
+        links={[{ href: `/analysis/${id}/learning`, label: "Learning" }]}
+      >
+        {failed
+          ? "Your study plan is built from the Learning tab, which didn't generate for this posting. Open it to try again."
+          : "Your study plan is built from the Learning tab, which is drawn the first time you open it."}
+      </StageNotDrawn>
     );
   }
 

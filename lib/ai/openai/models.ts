@@ -16,12 +16,18 @@ import type { LanguageModel } from "ai";
  * output tokens and are metered like any other (owner decision, 2026-10-21).
  */
 
-export type ModelRole = "writer" | "writer-fast" | "checker";
+export type ModelRole = "writer" | "writer-fast" | "writer-deep" | "checker";
 export type WriterRole = Exclude<ModelRole, "checker">;
 
 export const MODELS: Record<ModelRole, string> = {
   writer: "gpt-6-luna",
   "writer-fast": "gpt-6-luna",
+  // Interview questions only. The owner allowed a more capable model for them
+  // on 2026-12-15 because Luna's scenarios were generic, especially technical
+  // and system-design. Cost per run must be watched via `ai_runs.model`
+  // against specs §11's <$0.35 target; no price is recorded here until it has
+  // been measured.
+  "writer-deep": "gpt-6-sol",
   // TypeSafe's alias for its current Jev release. Confirm against
   // `GET https://api.typesafe.ai/v1/models` when the key is provisioned.
   checker: "jev-latest",

@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { getAnalysis } from "@/lib/db/queries/analysis";
+import { getAnalysis, getLazyStageRows } from "@/lib/db/queries/analysis";
 import { getRoadmap } from "@/lib/db/queries/roadmap";
 import { EmptyState } from "@/components/ui";
 import { SectionPending } from "@/components/background-pending";
 import { backgroundRunning } from "@/lib/services/pipeline/background";
+import { stagesSettled } from "@/lib/domain/lazy-stages";
+import { StageNotDrawn } from "@/components/stage-not-drawn";
 import { Checklist } from "./checklist";
 import { BuildButton } from "./build-button";
 import { requireFeaturePage } from "@/lib/services/features";
@@ -33,9 +35,24 @@ export default async function RoadmapTab({ params }: { params: Promise<{ id: str
   if (!roadmap && backgroundRunning(analysis)) {
     return (
       <SectionPending title="Waiting on your questions and courses">
-        The roadmap is assembled from Prep and Learning, which are still being written. This tab
-        fills in on its own.
+        The roadmap is assembled from Prep and Learning, which are being drawn now. This tab fills
+        in on its own.
       </SectionPending>
+    );
+  }
+
+  if (!roadmap && !stagesSettled(analysis, await getLazyStageRows(userId, id))) {
+    return (
+      <StageNotDrawn
+        title="Open Interview prep and Learning first"
+        links={[
+          { href: `/analysis/${id}/prep`, label: "Interview prep" },
+          { href: `/analysis/${id}/learning`, label: "Learning" },
+        ]}
+      >
+        The roadmap is assembled from this posting’s questions and courses, and each is drawn the
+        first time you open its tab.
+      </StageNotDrawn>
     );
   }
 

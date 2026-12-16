@@ -106,6 +106,9 @@ export interface SectionCounts {
   study: string;
   /** F28: this account's portfolio build has finished. */
   portfolioBuilt: boolean;
+  /** Prep / Learning are drawn on first open: has that happened (generated, rows or not)? */
+  prepDrawn: boolean;
+  learningDrawn: boolean;
 }
 
 /**
@@ -113,13 +116,19 @@ export interface SectionCounts {
  * purpose: a surface that generated nothing is visible as empty from the bar.
  */
 export function sectionCountLabels(counts: SectionCounts, generating: boolean): Record<SectionSlug, string> {
-  // A zero while the stage is still writing would read as "generated nothing".
+  // A zero before the stage was drawn would read as "generated nothing".
   const PENDING = "Preparing…";
   return {
     resumes: String(counts.resumes),
     portfolio: counts.portfolioBuilt ? "Built" : "Not built",
-    prep: generating && counts.questions === 0 ? PENDING : String(counts.questions),
-    learning: generating && counts.gaps === 0 ? PENDING : `${counts.gaps} gap${counts.gaps === 1 ? "" : "s"}`,
+    // A stage nobody has opened is "—", not a zero that reads as "generated nothing".
+    prep: counts.questions > 0 || counts.prepDrawn ? String(counts.questions) : generating ? PENDING : "—",
+    learning:
+      counts.gaps > 0 || counts.learningDrawn
+        ? `${counts.gaps} gap${counts.gaps === 1 ? "" : "s"}`
+        : generating
+          ? PENDING
+          : "—",
     schedule: counts.study,
     // N16: a count, never a percentage.
     roadmap: counts.roadmapProgress ? `${counts.roadmapProgress.done}/${counts.roadmapProgress.total}` : "—",

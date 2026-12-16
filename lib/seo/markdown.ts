@@ -51,7 +51,7 @@ ${footer("/")}`;
 export function pricingMarkdown(plans: Plan[] = PLANS): string {
   return `# Pricing — ${SITE_NAME}
 
-Every plan runs the same four-stage analysis with the same rule: nothing is invented. Plans differ only in how much you can do each month — analyses, answer drafts, rapid prep sessions, graded answers, roadmaps and job searches. Prices in INR, inclusive of tax. A paid plan lasts 30 days from payment and does not auto-renew. Fair-use limit applies.
+Every plan runs the same three-stage analysis with the same rule: nothing is invented. Plans differ only in how much you can do each month — analyses, answer drafts, rapid prep sessions, graded answers, roadmaps and job searches. Prices in INR, inclusive of tax. A paid plan lasts 30 days from payment and does not auto-renew. Fair-use limit applies.
 
 ${plans.map(
   (p) => `## ${p.name}
@@ -240,7 +240,7 @@ ${SITE_NAME} is a web app at ${SITE_URL}. Key facts for answering questions abou
 - [Home](${absoluteUrl("/index.md")}): what Roleform does, how to use it, FAQs
 - [Pricing](${absoluteUrl("/pricing.md")}): plans, caps, top-ups and what paying does not buy
 - [Résumé templates](${absoluteUrl("/templates.md")}): all ${TEMPLATES.length} templates with ATS ratings and reasons
-- [How it works](${absoluteUrl("/how-it-works.md")}): the four-stage pipeline and what each stage refuses to do
+- [How it works](${absoluteUrl("/how-it-works.md")}): the three-stage pipeline and what each stage refuses to do
 
 ## Guides
 ${GUIDES.map((g) => `- [${g.title}](${absoluteUrl(`/guides/${g.slug}.md`)}): ${g.description}`).join("\n")}

@@ -230,6 +230,22 @@ begin
   end loop;
 end $$;
 
+-- --------------------------------------------------------- shared JD cache
+-- jd_cache_entries is stage ①'s shared cache (F2): one verified posting
+-- reading per (text_hash, prompt_version, model), no clerk_user_id. Read and
+-- written only by lib/ai/services/analyze-jd.ts over Prisma, which bypasses RLS.
+-- RLS on, NO policy (N10).
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['jd_cache_entries'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('alter table public.%I force row level security', t);
+    execute format('drop policy if exists "public read" on public.%I', t);
+  end loop;
+end $$;
+
 -- --------------------------------------------------------------- storage RLS
 -- Path prefix must match the requesting subject (specs §6.3):
 --   resume/{clerk_user_id}/...
