@@ -33,3 +33,21 @@ describe("role-tailor eval sets", () => {
     }
   });
 });
+
+describe("question-writer eval set", () => {
+  type QCase = { id: string; family: string; engineering: boolean; requirements: { skillName: string | null; evidenced: boolean }[]; bullets: string[] };
+  const cases = () => loadSet("question-writer", "postings") as QCase[];
+  it("covers five posting families", () => {
+    expect(cases().length).toBeGreaterThanOrEqual(5);
+    expect(new Set(cases().map((c) => c.family))).toEqual(new Set(["backend", "data", "frontend", "product", "non_engineering"]));
+  });
+  it("every case demands something the bullets lack", () => {
+    for (const c of cases()) expect(c.requirements.some((r) => !r.evidenced)).toBe(true);
+  });
+  it("engineering cases name at least two tools", () => {
+    for (const c of cases().filter((x) => x.engineering)) expect(c.requirements.filter((r) => r.skillName !== null).length).toBeGreaterThanOrEqual(2);
+  });
+  it("product and non-engineering cases are not engineering", () => {
+    for (const c of cases().filter((x) => x.family === "product" || x.family === "non_engineering")) expect(c.engineering).toBe(false);
+  });
+});

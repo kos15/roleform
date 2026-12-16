@@ -11,6 +11,7 @@ import { tailorRole, tailorSummary, type TailoredResult } from "../../lib/ai/ser
 import { generateAnswer } from "../../lib/ai/services/answer";
 import { gradeAnswer } from "../../lib/ai/services/grade";
 import { checkpointsMet } from "../../lib/domain/practice";
+import { generateQuestions } from "../../lib/ai/services/interview";
 import { analyzeJd } from "../../lib/ai/services/analyze-jd";
 import { extractProfile } from "../../lib/ai/services/extract-profile";
 import { checkFabrication } from "../../lib/domain/fabrication";
@@ -135,6 +136,45 @@ async function runCase(agent: AgentKey, set: string, c: Record<string, any>): Pr
       return r.ok
         ? { id: c.id, met: checkpointsMet(r.value.grade), unbacked: r.value.grade.unbackedClaims.length }
         : { id: c.id, error: r.error.code };
+    }
+    case "question-writer": {
+      const requirements: (DomainRequirement & { evidenced: boolean })[] = (c.requirements as any[]).map((r) => ({
+        id: crypto.randomUUID(),
+        kind: r.kind,
+        text: r.text,
+        necessity: r.necessity,
+        mentionCount: 2,
+        skillName: r.skillName,
+        evidenceQuote: r.evidenceQuote,
+        evidenced: r.evidenced,
+      }));
+      const r = await generateQuestions({
+        clerkUserId: USER,
+        analysisId: ANALYSIS!,
+        jobTitle: c.jobTitle,
+        company: c.company,
+        seniority: c.seniority,
+        requirements,
+        bullets: (c.bullets as string[]).map(bulletOf),
+        absentRequirements: requirements.filter((q) => !q.evidenced),
+      });
+      if (!r.ok) return { id: c.id, error: r.error.code };
+      const qs = r.value.questions;
+      const byType: Record<string, number> = {};
+      for (const q of qs) byType[q.type] = (byType[q.type] ?? 0) + 1;
+      const design = qs.filter((q) => q.type === "system_design");
+      const technical = qs.filter((q) => q.type === "technical");
+      const skills = requirements.flatMap((q) => (q.skillName ? [q.skillName.toLowerCase()] : []));
+      const concrete = technical.filter((q) => /\d/.test(q.text) || skills.some((s) => q.text.toLowerCase().includes(s)));
+      return {
+        id: c.id,
+        family: c.family,
+        byType,
+        designWithDigits: `${design.filter((q) => /\d/.test(q.text)).length}/${design.length}`,
+        technicalConcrete: `${concrete.length}/${technical.length}`,
+        maxWords: Math.max(0, ...qs.map((q) => q.text.split(/\s+/).length)),
+        texts: qs.map((q) => q.text),
+      };
     }
     case "posting-reader": {
       const r = await analyzeJd({ clerkUserId: USER, analysisId: ANALYSIS!, rawText: c.text, contentHash: null });

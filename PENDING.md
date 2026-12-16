@@ -318,7 +318,7 @@ own files; what is still open is here.
 - [x] ~~Task 6: client-only trigger `components/lazy-stage.tsx` on the Prep and Learning tabs~~ — 2026-12-16
 - [x] ~~Task 7: "not drawn yet" on tab counts, context rail, roadmap (build refused until settled) and study plan~~ — 2026-12-16
 - [x] ~~Task 8: scenario questions — interview-questions@8 on writer-deep (gpt-6-sol), richer context, stricter verify~~ — 2026-12-16
-- [ ] Task 9: question-writer eval set (5 postings) wired into `pnpm eval`
+- [x] ~~Task 9: question-writer eval set (5 postings) wired into `pnpm eval`~~ — 2026-12-16
 - [ ] Task 10: copy and docs — how-it-works, helper, landing, specs.md, CLAUDE.md
 - [ ] Gate: `pnpm eval question-writer` — read the raw texts for scenario numbers or tools put in the candidate's mouth (§3) and gap frames that stop coaching honest positioning; record writer-deep's verify-retry rate
 - [ ] Gate: measure gpt-6-sol cost per run from `ai_runs.model` against specs §11's <$0.35 target; the token meter counts Sol tokens like Luna tokens
