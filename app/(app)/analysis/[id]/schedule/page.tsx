@@ -7,6 +7,7 @@ import { pushConfigured } from "@/lib/services/push/send";
 import { EmptyState } from "@/components/ui";
 import { SectionPending } from "@/components/background-pending";
 import { backgroundRunning } from "@/lib/services/pipeline/background";
+import { StageNotDrawn } from "@/components/stage-not-drawn";
 import { StudyPlanClient } from "./study-plan-client";
 import { requireFeaturePage } from "@/lib/services/features";
 
@@ -37,6 +38,14 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
         The study plan is built from the courses your Learning tab recommends, which are still
         being matched. This tab fills in on its own.
       </SectionPending>
+    );
+  }
+
+  if (ctx.topics.length === 0 && analysis.learningGeneratedAt === null) {
+    return (
+      <StageNotDrawn title="Open Learning first" links={[{ href: `/analysis/${id}/learning`, label: "Learning" }]}>
+        Your study plan is built from the Learning tab, which is drawn the first time you open it.
+      </StageNotDrawn>
     );
   }
 

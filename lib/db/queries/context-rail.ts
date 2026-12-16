@@ -33,6 +33,8 @@ export interface RailData {
   prep: { answered: number; total: number; next: { id: string; text: string; gap: boolean; evidence: { id: string; text: string }[] } | null } | null;
   rapid: { rounds: number; weak: WeakTopic[] } | null;
   resumes: { ratings: Record<AtsRating, number>; used: number; total: number } | null;
+  /** Prep and Learning are drawn on first open; false means "not drawn yet", not "empty". */
+  drawn: { prep: boolean; learning: boolean };
 }
 
 export interface RailSwitches {
@@ -85,7 +87,7 @@ export async function getRailData(
       where,
       select: { atsRating: true, tailoredBullets: { select: { sourceBulletId: true } } },
     }),
-    db.analysis.findFirst({ where: { clerkUserId, id: analysisId }, select: { profileId: true } }),
+    db.analysis.findFirst({ where: { clerkUserId, id: analysisId }, select: { profileId: true, prepGeneratedAt: true, learningGeneratedAt: true } }),
   ]);
 
   // Roadmap ticks are the user's own record (N15); a ticked learning step is
@@ -127,6 +129,7 @@ export async function getRailData(
   });
 
   return {
+    drawn: { prep: analysis?.prepGeneratedAt != null, learning: analysis?.learningGeneratedAt != null },
     roadmap: on.roadmap && roadmap ? nextRoadmapStep(roadmap.items) : null,
     round: round ? { ...round, leads: round.leads as ReminderLead[] } : null,
     planned: steps.length > 0,

@@ -43,7 +43,7 @@ beforeEach(() => {
     { atsRating: "High", tailoredBullets: [{ sourceBulletId: "b1" }, { sourceBulletId: "b2" }] },
     { atsRating: "Low", tailoredBullets: [{ sourceBulletId: "b1" }] },
   ]);
-  db.analysis.findFirst.mockResolvedValue({ profileId: "p1" });
+  db.analysis.findFirst.mockResolvedValue({ profileId: "p1", prepGeneratedAt: new Date(), learningGeneratedAt: null });
   db.experienceBullet.findMany.mockImplementation(async ({ where }: { where: { retiredAt?: null } }) =>
     "retiredAt" in where
       ? ["b1", "b2", "b3", "b4", "b5", "b6"].map((id) => ({ id }))
@@ -68,6 +68,12 @@ describe("getRailData", () => {
     expect(r.planned).toBe(true);
     expect(r.rapid).toEqual({ rounds: 1, weak: [{ topic: "SQL", missed: 1, asked: 1 }] });
     expect(r.resumes).toEqual({ ratings: { High: 1, Medium: 0, Low: 1 }, used: 2, total: 6 });
+  });
+
+  it("reports which lazy stages have been drawn", async () => {
+    const r = await getRailData("user_1", "a1", ON);
+    expect(r.drawn).toEqual({ prep: true, learning: false });
+    expect(db.analysis.findFirst.mock.calls[0][0].select).toEqual({ profileId: true, prepGeneratedAt: true, learningGeneratedAt: true });
   });
 
   it("leaves switched-off surfaces out", async () => {

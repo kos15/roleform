@@ -316,7 +316,7 @@ own files; what is still open is here.
 - [x] ~~Task 4: `runLazyStage` — atomic claim on running_at, row-idempotent generators, learning ensures prep~~ — 2026-12-16
 - [x] ~~Task 5: stages ④⑤ leave the run; `POST /api/analyze/[id]?stage=prep|learning` replaces `?resume=1`; RUN_STAGES~~ — 2026-12-16
 - [x] ~~Task 6: client-only trigger `components/lazy-stage.tsx` on the Prep and Learning tabs~~ — 2026-12-16
-- [ ] Task 7: "not drawn yet" on tab counts, context rail, roadmap (build refused until settled) and study plan
+- [x] ~~Task 7: "not drawn yet" on tab counts, context rail, roadmap (build refused until settled) and study plan~~ — 2026-12-16
 - [ ] Task 8: scenario questions — interview-questions@8 on writer-deep (gpt-6-sol), richer context, stricter verify
 - [ ] Task 9: question-writer eval set (5 postings) wired into `pnpm eval`
 - [ ] Task 10: copy and docs — how-it-works, helper, landing, specs.md, CLAUDE.md

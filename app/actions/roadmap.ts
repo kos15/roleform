@@ -7,6 +7,7 @@ import { getAnalysis } from "@/lib/db/queries/analysis";
 import { createRoadmap, getRoadmap, roadmapExists } from "@/lib/db/queries/roadmap";
 import { appError, err, ok, type Result } from "@/lib/domain/types";
 import { requireFeature } from "@/lib/services/features";
+import { stagesSettled } from "@/lib/domain/lazy-stages";
 
 /**
  * Building a roadmap (F21).
@@ -37,6 +38,11 @@ export async function buildRoadmap(analysisId: string): Promise<Result<{ roadmap
   if (await roadmapExists(user.value, analysisId)) {
     const existing = await getRoadmap(user.value, analysisId);
     if (existing) return ok({ roadmapId: existing.id });
+  }
+
+  // Prep and Learning are drawn on first open; the roadmap compiles from both.
+  if (!stagesSettled(analysis)) {
+    return err(appError("invalid_input", "Open Interview prep and Learning first — the roadmap is built from them."));
   }
 
   const allowance = await checkRoadmapAllowance(user.value);

@@ -51,13 +51,18 @@ export default async function AnalysisLayout({
     !features.rapid && "rapid",
     !features.rounds && "rounds",
   ].filter((slug): slug is string => Boolean(slug));
-  const counts = { ...tabCounts, study };
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") return <>{children}</>;
+  const counts = {
+    ...tabCounts,
+    study,
+    prepDrawn: analysis.prepGeneratedAt !== null,
+    learningDrawn: analysis.learningGeneratedAt !== null,
+  };
 
   const b = coverageBuckets(requirements, coverage);
-  // Prep and Learning still landing behind the résumés: one poller for the
-  // whole analysis, and the sections that wait on them say so.
+  // A Prep or Learning stage being drawn right now: one poller for the whole
+  // analysis, and the sections that wait on it say so.
   const generating = backgroundRunning(analysis);
   const labels = sectionCountLabels(counts, generating);
 
