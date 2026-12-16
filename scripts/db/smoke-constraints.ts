@@ -13,6 +13,7 @@
  *   5. a severity outside 0–100                                 → RLE §5/§6
  *   6. a cross-user SELECT under RLS                            → N10
  *   7. the F34 practice shapes and cap_grades — 14 CHECKs        → F34
+ *   8. a lazy stage both generated and failed — 2 CHECKs        → F7 / F8
  *
  * Guards 1 and 2 run against the database connection. Guard 3 MUST run through
  * an anon Supabase client, because the Prisma connection uses database
@@ -207,6 +208,44 @@ async function main() {
             (clerk_user_id, profile_id, jd_source, raw_text, content_hash, status, queued_at)
           values ('smoke-user', '00000000-0000-4000-8000-00000000dead',
                   'paste', 'x', 'smoke', 'ready', now())`,
+      },
+      "23514",
+    ),
+  );
+
+  results.push(
+    await expectRejection(
+      sql,
+      {
+        name: "analysis with prep both generated and failed (analyses_prep_one_outcome)",
+        rule: "F7",
+        statement: `${SEED_USER}
+          insert into master_profiles (id, clerk_user_id, resume_json)
+          values ('00000000-0000-4000-8000-00000000fee1', 'smoke-user', '{}'::jsonb);
+          insert into analyses
+            (clerk_user_id, profile_id, jd_source, raw_text, content_hash, status,
+             prep_generated_at, prep_failed_at)
+          values ('smoke-user', '00000000-0000-4000-8000-00000000fee1',
+                  'paste', 'x', 'smoke', 'ready', now(), now())`,
+      },
+      "23514",
+    ),
+  );
+
+  results.push(
+    await expectRejection(
+      sql,
+      {
+        name: "analysis with learning both generated and failed (analyses_learning_one_outcome)",
+        rule: "F8",
+        statement: `${SEED_USER}
+          insert into master_profiles (id, clerk_user_id, resume_json)
+          values ('00000000-0000-4000-8000-00000000fee2', 'smoke-user', '{}'::jsonb);
+          insert into analyses
+            (clerk_user_id, profile_id, jd_source, raw_text, content_hash, status,
+             learning_generated_at, learning_failed_at)
+          values ('smoke-user', '00000000-0000-4000-8000-00000000fee2',
+                  'paste', 'x', 'smoke', 'ready', now(), now())`,
       },
       "23514",
     ),

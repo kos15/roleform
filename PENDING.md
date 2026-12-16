@@ -310,7 +310,7 @@ own files; what is still open is here.
 
 ## Lazy Prep and Learning — `docs/superpowers/plans/2026-12-15-lazy-prep-learning.md`
 
-- [ ] Task 1: analyses prep/learning outcome markers (migration, CHECKs, backfill, smoke cases)
+- [x] ~~Task 1: analyses prep/learning outcome markers (migration, CHECKs, backfill, smoke cases)~~ — 2026-12-16
 - [ ] Task 2: pure lazy-stage state (`lib/domain/lazy-stages.ts`) + `lazyStageStateOf`
 - [ ] Task 3: meter prep and learning as their own SpendKinds; drop "Preparing questions and courses" from TOKEN_STAGES
 - [ ] Task 4: `runLazyStage` — atomic claim on running_at, row-idempotent generators, learning ensures prep
@@ -320,3 +320,14 @@ own files; what is still open is here.
 - [ ] Task 8: scenario questions — interview-questions@8 on writer-deep (gpt-6-sol), richer context, stricter verify
 - [ ] Task 9: question-writer eval set (5 postings) wired into `pnpm eval`
 - [ ] Task 10: copy and docs — how-it-works, helper, landing, specs.md, CLAUDE.md
+- [ ] Gate: `pnpm eval question-writer` — read the raw texts for scenario numbers or tools put in the candidate's mouth (§3) and gap frames that stop coaching honest positioning; record writer-deep's verify-retry rate
+- [ ] Gate: measure gpt-6-sol cost per run from `ai_runs.model` against specs §11's <$0.35 target; the token meter counts Sol tokens like Luna tokens
+- [ ] Gate: Learning on a fresh analysis draws prep first — up to 4 × 120 s of writer-deep in one invocation against `maxDuration` 300; measure real latency and split the claim if it gets killed
+- [ ] Minor: `runLazyStage`'s release (`lib/services/pipeline/lazy-stages.ts:90`) matches `{id, clerkUserId}` only — add `runningAt: now` so it cannot clear a newer claim where `after()` outlives the 360 s stale window — neji, lazy-stage review
+- [ ] Minor: question-writer verify (`lib/ai/agents/question-writer.ts:59-61`) rejects a technical question on a tool named only in `<candidate_bullets>`, and counts absent requirements' tools as concrete — build skills from evidenced requirements + bullet skills; send back a non-gap question naming an absent skill — neji, lazy-stage review
+- [ ] Minor: rail ("Not drawn yet") and schedule ("Open Learning first…") copy is wrong for a stage that failed, incl. legacy analyses backfilled `prep_failed_at` — neji, lazy-stage review
+- [ ] Minor: deploy race — an old-code run writing its learning plan after the backfill leaves `learning_generated_at` null and the roadmap refusing forever; treat an existing plan row as settled — neji, lazy-stage review
+- [ ] Minor: legacy zero-gap analyses (`learning_*` null) hit the meter's 2,400 estimate for work that makes no model call — neji, lazy-stage review
+- [ ] Minor: stale "Prep and Learning finishing behind the résumés" comment in `app/actions/analysis.ts` — neji, lazy-stage review
+- [ ] Minor: `scripts/ops/tokens-calibrate.ts` doesn't print `LAZY_ESTIMATES` (6,000 / 2,400), though they say it calibrates them — neji, lazy-stage review
+- [ ] Minor: no rate limit on `?stage=…&retry=1` (serial and token-bounded, so low risk) — neji, lazy-stage review
