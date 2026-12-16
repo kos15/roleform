@@ -272,10 +272,10 @@ own files; what is still open is here.
 - [x] ~~Mascot sheets resized to 720px WebP (drawn ≤80px a frame); unused starter SVGs removed; a structure test keeps non-icon rasters WebP~~ — 2026-12-15
 - [x] ~~Résumé preview renders on the server; only the "Changes highlighted" toggle is a client island (CSS reads `data-changes`)~~ — 2026-12-15
 - [x] ~~Results header renders on the server; only the coverage bucket (the open-requirement state) is a client component~~ — 2026-12-15
-- [ ] Minor: with changes off the `<mark>` stays in the DOM, so VoiceOver/NVDA still announce "highlighted" around rewritten words — a styled `<span>` with visually-hidden "added" text hidden under `[data-changes="off"]` — neji, preview-server review
-- [ ] Minor: `results-header-server.test.tsx` "Bucket takes a plain Record" never reads `coverage` (openId null) — assert no `new Map(` in results-header.tsx or drive the open state — neji, preview-server review
-- [ ] Minor: no test pins the toggle's Check-icon colour fix (`text-[var(--color-text)]` in changes-toggle.tsx) — neji, preview-server review
-- [ ] Minor: the `[data-changes="off"]` CSS test checks selectors only, not `display: none` / `background: transparent !important` — neji, preview-server review
+- [x] ~~Minor: with changes off the `<mark>` stays in the DOM, so VoiceOver/NVDA still announce "highlighted" around rewritten words — a styled `<span>` with visually-hidden "added" text hidden under `[data-changes="off"]` — neji, preview-server review~~ — 2026-12-16
+- [x] ~~Minor: `results-header-server.test.tsx` "Bucket takes a plain Record" never reads `coverage` (openId null) — assert no `new Map(` in results-header.tsx or drive the open state — neji, preview-server review~~ — 2026-12-16
+- [x] ~~Minor: no test pins the toggle's Check-icon colour fix (`text-[var(--color-text)]` in changes-toggle.tsx) — neji, preview-server review~~ — 2026-12-16
+- [x] ~~Minor: the `[data-changes="off"]` CSS test checks selectors only, not `display: none` / `background: transparent !important` — neji, preview-server review~~ — 2026-12-16
 
 ## Shared JD cache — `docs/superpowers/plans/2026-12-15-shared-jd-cache.md`
 
@@ -331,3 +331,5 @@ own files; what is still open is here.
 - [x] ~~Minor: stale "Prep and Learning finishing behind the résumés" comment in `app/actions/analysis.ts` — neji, lazy-stage review~~ — 2026-12-16
 - [ ] Minor: `scripts/ops/tokens-calibrate.ts` doesn't print `LAZY_ESTIMATES` (6,000 / 2,400), though they say it calibrates them — neji, lazy-stage review
 - [ ] Minor: no rate limit on `?stage=…&retry=1` (serial and token-bounded, so low risk) — neji, lazy-stage review
+- [ ] Minor: the `jd_cache_entries` sweep on write has no index on `created_at` (full scan per cache-miss write), and deleting expired rows drops the `hits` history §12 says to read before widening or dropping the cache — add an index in a migration, or keep a per-day hits tally before the sweep — neji, minors review
+- [ ] Minor: the stage ③ reservation is the output cap only — input tokens, the corrective retry and the repair round are not reserved, so five in-flight calls can overshoot the ceiling by more than the `WORST_CASE` comment's ~10K; size reservations from calibrated per-call totals at the calibrate gate — neji, minors review

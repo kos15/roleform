@@ -94,5 +94,18 @@ describe("preview server split", () => {
     const css = read("app/globals.css");
     assert.ok(css.includes('[data-changes="off"] .rf-change-add'));
     assert.ok(css.includes('[data-changes="off"] .rf-change-del'));
+    assert.ok(css.includes('[data-changes="off"] .rf-change-sr'));
+    const rule = (sel: string) => {
+      const m = css.match(new RegExp(`${sel.replace(/[[\]".]/g, "\\$&")}[^{]*\\{([^}]*)\\}`));
+      assert.ok(m, `no rule for ${sel}`);
+      return m[1];
+    };
+    assert.match(rule('[data-changes="off"] .rf-change-add'), /background:\s*transparent\s*!important/);
+    assert.match(rule('[data-changes="off"] .rf-change-del, [data-changes="off"] .rf-change-tag'), /display:\s*none/);
+    assert.match(rule('[data-changes="off"] .rf-change-sr'), /display:\s*none/);
+  });
+
+  it("changes-toggle keeps the Check icon on the text token", () => {
+    assert.ok(read(`${dir}/changes-toggle.tsx`).includes("text-[var(--color-text)]"));
   });
 });

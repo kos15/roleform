@@ -16,14 +16,17 @@ export function Bucket({
   requirements,
   coverage,
   bulletTexts,
+  defaultOpenId = null,
 }: {
   title: string;
   tone: keyof typeof BUCKET_TONE;
   requirements: DomainRequirement[];
   coverage: Record<string, DomainCoverageItem>;
   bulletTexts: Record<string, string>;
+  /** Which requirement starts expanded; the header leaves it closed. */
+  defaultOpenId?: string | null;
 }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(defaultOpenId);
   const paint = BUCKET_TONE[tone];
   const open = requirements.find((r) => r.id === openId);
   const item = open ? coverage[open.id] : undefined;

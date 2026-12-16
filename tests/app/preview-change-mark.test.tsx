@@ -43,8 +43,8 @@ describe("preview change marks", () => {
   );
 
   it("draws the added-word mark in a paper colour, never a theme token", () => {
-    assert.ok(html.includes("<mark"), "no <mark> rendered for a changed bullet");
-    assert.ok(!/<mark[^>]*var\(--color/.test(html), "mark still reads a theme token");
+    assert.ok(/<span[^>]*class="rf-change-add[^"]*"/.test(html), "no styled span for a changed bullet");
+    assert.ok(!/<span[^>]*rf-change-add[^>]*var\(--color/.test(html), "mark still reads a theme token");
     assert.ok(html.toLowerCase().includes(CHANGE_MARK.toLowerCase()), "mark is not CHANGE_MARK");
   });
 
@@ -54,6 +54,11 @@ describe("preview change marks", () => {
 
   it("keeps the mark visibly distinct from the white paper", () => {
     assert.ok(contrast(CHANGE_MARK, "#ffffff") >= 1.25);
+  });
+
+  it("announces added words as text, not as a highlighted <mark>", () => {
+    assert.ok(!html.includes("<mark"), "<mark> makes screen readers say 'highlighted'");
+    assert.ok(/<span class="rf-change-sr sr-only">added: <\/span>/.test(html), "no visually-hidden 'added: '");
   });
 
   it("renders plain text when changes are hidden", () => {

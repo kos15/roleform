@@ -65,6 +65,10 @@ describe("results header server split", () => {
     }
   });
 
+  it("results-header passes the buckets a plain Record, never a Map", () => {
+    assert.ok(!read("results-header.tsx").includes("new Map("));
+  });
+
   it("Bucket takes a plain Record, not a Map", () => {
     const html = renderToStaticMarkup(
       createElement(Bucket, {
@@ -78,5 +82,22 @@ describe("results header server split", () => {
       }),
     );
     assert.ok(html.includes("Go"));
+  });
+
+  it("Bucket reads coverage by plain key when a requirement is open", () => {
+    const html = renderToStaticMarkup(
+      createElement(Bucket, {
+        title: "Strong match",
+        tone: "evidenced",
+        requirements: [req("r1", "Go")],
+        coverage: {
+          r1: { requirementId: "r1", status: "evidenced", evidenceBulletIds: ["b1"], rationale: "Shipped Go" },
+        },
+        bulletTexts: { b1: "Wrote Go services" },
+        defaultOpenId: "r1",
+      }),
+    );
+    assert.ok(html.includes("Shipped Go"), "rationale from coverage[r1] not rendered");
+    assert.ok(html.includes("Wrote Go services"), "evidence bullet not rendered");
   });
 });

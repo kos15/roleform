@@ -1986,3 +1986,4 @@
    what stays visible (same + added) is exactly the rewritten bullet. */
 [data-changes="off"] .rf-change-add { background: transparent !important; padding: 0; }
 [data-changes="off"] .rf-change-del, [data-changes="off"] .rf-change-tag { display: none; }
+[data-changes="off"] .rf-change-sr { display: none; }

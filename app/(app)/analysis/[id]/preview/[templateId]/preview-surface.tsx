@@ -1,3 +1,4 @@
+import * as React from "react";
 import { ChangesToggle } from "./changes-toggle";
 import { diffWords } from "@/lib/domain/diff";
 import type { RenderModel } from "@/lib/render/model";
@@ -165,13 +166,17 @@ export function ChangedBullet({
         op.kind === "same" ? (
           <span key={k}>{op.text}</span>
         ) : op.kind === "added" ? (
-          <mark
-            key={k}
-            className="rf-change-add rounded-[3px] px-0.5"
-            style={{ background: CHANGE_MARK, color: INK }}
-          >
-            {op.text}
-          </mark>
+          // A styled span, not <mark>: with changes off a <mark> would still be
+          // announced as "highlighted". The "added: " cue is hidden by CSS too.
+          <React.Fragment key={k}>
+            <span className="rf-change-sr sr-only">added: </span>
+            <span
+              className="rf-change-add rounded-[3px] px-0.5"
+              style={{ background: CHANGE_MARK, color: INK }}
+            >
+              {op.text}
+            </span>
+          </React.Fragment>
         ) : (
           <del key={k} className="rf-change-del" style={{ color: QUIET, opacity: 0.7 }}>
             {op.text}
