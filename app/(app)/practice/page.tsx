@@ -20,11 +20,15 @@ export default async function PracticePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireFeaturePage("problems");
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  const [state, raw] = await Promise.all([getLibraryState(userId), searchParams]);
+  const [state, raw] = await Promise.all([
+    getLibraryState(userId),
+    searchParams,
+    // F31: switched off site-wide → a plain 404.
+    requireFeaturePage("problems"),
+  ]);
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(raw)) for (const v of [value ?? []].flat()) query.append(key, v);
 

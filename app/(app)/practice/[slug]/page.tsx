@@ -15,12 +15,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProblemPage({ params }: Props) {
-  await requireFeaturePage("problems");
   const { slug } = await params;
   const problem = findProblem(slug);
   if (!problem) notFound();
   const { userId } = await auth();
   if (!userId) redirect("/");
+
+  // F31: switched off site-wide → a plain 404.
+  const [saved] = await Promise.all([getProblemState(userId, slug), requireFeaturePage("problems")]);
 
   // Named field by field: the problem also holds its answers, which stay here
   // until someone asks for them.
@@ -43,7 +45,7 @@ export default async function ProblemPage({ params }: Props) {
       <Workbench
         key={slug}
         problem={view}
-        saved={await getProblemState(userId, slug)}
+        saved={saved}
         next={next ? { slug: next.slug, title: next.title } : null}
       />
     </div>

@@ -20,17 +20,19 @@ export const metadata = { title: "Study plan" };
  * No model call, no cap, no `ai_runs` row.
  */
 export default async function SchedulePage({ params }: { params: Promise<{ id: string }> }) {
-  // F31: switched off site-wide → a plain 404.
-  await requireFeaturePage("study");
   const { id } = await params;
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  const analysis = await getAnalysis(userId, id);
+  const [analysis, ctx] = await Promise.all([
+    getAnalysis(userId, id),
+    getStudyContext(userId, id),
+    // F31: switched off site-wide → a plain 404.
+    requireFeaturePage("study"),
+  ]);
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);
 
-  const ctx = await getStudyContext(userId, id);
   if (ctx.topics.length === 0 && backgroundRunning(analysis)) {
     return (
       <SectionPending title="Waiting on your learning plan">

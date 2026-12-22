@@ -16,24 +16,28 @@ export default async function AnalyzePage({
   searchParams: Promise<{ listing?: string }>;
 }) {
   const { userId } = await auth();
-  const profile = userId ? await getProfileWithDocument(userId) : null;
-  // Almost always empty, and a partial index makes it cheap when it is (F19).
-  const queued = userId ? await queuedRuns(userId) : [];
-  // What this member's run will actually return. Read rather than written into
-  // the copy: it is a per-member cap over an eleven-template catalog, so any
-  // fixed number in this heading is wrong for somebody (F15).
-  const drafts = userId ? await draftsPerRun(userId) : 0;
 
   // F22 §3.5 — "Analyse" on a saved listing lands here with its snippet
   // pre-filled. `job_listings` carries no user id (JS-9), so this read needs
   // no scoping beyond the id itself; the listing is public content either way.
   const { listing: listingId } = await searchParams;
-  const listing = listingId
-    ? await db.jobListing.findUnique({
-        where: { id: listingId },
-        select: { id: true, title: true, company: true, snippet: true, description: true },
-      })
-    : null;
+
+  // Sent together: none of these needs another's answer.
+  const [profile, queued, drafts, listing] = await Promise.all([
+    userId ? getProfileWithDocument(userId) : null,
+    // Almost always empty, and a partial index makes it cheap when it is (F19).
+    userId ? queuedRuns(userId) : [],
+    // What this member's run will actually return. Read rather than written into
+    // the copy: it is a per-member cap over an eleven-template catalog, so any
+    // fixed number in this heading is wrong for somebody (F15).
+    userId ? draftsPerRun(userId) : 0,
+    listingId
+      ? db.jobListing.findUnique({
+          where: { id: listingId },
+          select: { id: true, title: true, company: true, snippet: true, description: true },
+        })
+      : null,
+  ]);
 
   if (!profile) {
     return (

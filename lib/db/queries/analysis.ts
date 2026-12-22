@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import type { DomainCoverageItem, DomainRequirement } from "@/lib/domain/types";
@@ -47,11 +48,12 @@ export async function findByContentHash(clerkUserId: string, contentHash: string
   return db.analysis.findFirst({ where: { clerkUserId, contentHash } });
 }
 
-export async function getAnalysis(clerkUserId: string, analysisId: string) {
+/** `cache`: the analysis layout and the page inside it both ask, and one read answers both. */
+export const getAnalysis = cache(async function getAnalysis(clerkUserId: string, analysisId: string) {
   return db.analysis.findFirst({ where: { clerkUserId, id: analysisId } });
-}
+});
 
-export async function getRequirements(
+export const getRequirements = cache(async function getRequirements(
   clerkUserId: string,
   analysisId: string,
 ): Promise<DomainRequirement[]> {
@@ -68,9 +70,9 @@ export async function getRequirements(
     evidenceQuote: r.evidenceQuote,
     skillName: r.skill?.name ?? null,
   }));
-}
+});
 
-export async function getCoverage(
+export const getCoverage = cache(async function getCoverage(
   clerkUserId: string,
   analysisId: string,
 ): Promise<DomainCoverageItem[]> {
@@ -81,7 +83,7 @@ export async function getCoverage(
     evidenceBulletIds: r.evidenceBulletIds,
     rationale: r.rationale,
   }));
-}
+});
 
 export async function getBulletTexts(
   clerkUserId: string,

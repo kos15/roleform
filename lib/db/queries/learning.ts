@@ -91,37 +91,38 @@ export async function getLearningPlan(
   analysisId: string,
   budgetMin: number | null,
 ): Promise<LearningPlanView | null> {
-  const gaps = await db.skillGap.findMany({
-    where: { clerkUserId, analysisId },
-    orderBy: [{ ordinal: "asc" }, { severity: "desc" }],
-    include: {
-      skill: { select: { name: true, slug: true } },
-      unlocksBullet: { select: { id: true, text: true } },
-      answersQuestion: { select: { id: true, text: true } },
-      steps: {
-        orderBy: { ordinal: "asc" },
-        include: {
-          course: {
-            select: {
-              id: true,
-              title: true,
-              provider: true,
-              author: true,
-              mark: true,
-              url: true,
-              priceLabel: true,
-              isFree: true,
-              docKind: true,
+  const [gaps, plan] = await Promise.all([
+    db.skillGap.findMany({
+      where: { clerkUserId, analysisId },
+      orderBy: [{ ordinal: "asc" }, { severity: "desc" }],
+      include: {
+        skill: { select: { name: true, slug: true } },
+        unlocksBullet: { select: { id: true, text: true } },
+        answersQuestion: { select: { id: true, text: true } },
+        steps: {
+          orderBy: { ordinal: "asc" },
+          include: {
+            course: {
+              select: {
+                id: true,
+                title: true,
+                provider: true,
+                author: true,
+                mark: true,
+                url: true,
+                priceLabel: true,
+                isFree: true,
+                docKind: true,
+              },
             },
           },
         },
       },
-    },
-  });
+    }),
+    db.learningPlan.findUnique({ where: { analysisId } }),
+  ]);
 
   if (gaps.length === 0) return null;
-
-  const plan = await db.learningPlan.findUnique({ where: { analysisId } });
 
   // Re-solve for whatever budget is in force now. When the caller passes null,
   // this is a pure re-ordering and nothing is deferred. Only primaries spend

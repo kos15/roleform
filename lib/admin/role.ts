@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { clerkClient, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 
@@ -29,27 +30,28 @@ export function roleFromMetadata(metadata: unknown): Role {
 /**
  * The signed-in person's role, with the mirror brought up to date.
  *
- * `currentUser()` is memoised per request by Clerk, so the pages and actions
- * that each call this once do not each pay for a directory fetch.
+ * Memoised per request: the header, the tab bar and the account row all ask on
+ * every signed-in page, and one answer (and one look at the mirror) serves them.
  */
-export async function currentRole(clerkUserId: string): Promise<Role> {
+export const currentRole = cache(async function currentRole(clerkUserId: string): Promise<Role> {
   const user = await currentUser();
   const role = roleFromMetadata(user?.publicMetadata);
   await mirror(clerkUserId, role);
   return role;
-}
+});
 
 /**
  * Write-behind, and deliberately best-effort. A failed mirror must never turn
  * into a failed page: the answer we return came from the source of truth, and
  * the column exists to make SQL convenient, not to decide anything.
+ *
+ * Read first: the row nearly always agrees already, and an update that changes
+ * nothing still costs a transaction, three round trips against one.
  */
 async function mirror(clerkUserId: string, role: Role): Promise<void> {
   try {
-    await db.user.updateMany({
-      where: { clerkUserId, role: { not: role } },
-      data: { role },
-    });
+    const row = await db.user.findUnique({ where: { clerkUserId }, select: { role: true } });
+    if (row && row.role !== role) await db.user.updateMany({ where: { clerkUserId }, data: { role } });
   } catch {
     // N7: nothing about this failure is worth a log entry that carries a subject.
   }

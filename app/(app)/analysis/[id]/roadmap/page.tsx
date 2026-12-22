@@ -15,19 +15,20 @@ import { requireFeaturePage } from "@/lib/services/features";
  * (N13), and ticking is the user's own record of working through it (N15).
  */
 export default async function RoadmapTab({ params }: { params: Promise<{ id: string }> }) {
-  // F31: switched off site-wide → a plain 404.
-  await requireFeaturePage("roadmap");
   const { id } = await params;
   const { userId } = await auth();
   if (!userId) redirect("/");
 
   // Same guard as the other three tabs: until the run is `ready` there is no
   // header and no tab bar to stand under.
-  const analysis = await getAnalysis(userId, id);
+  const [analysis, roadmap] = await Promise.all([
+    getAnalysis(userId, id),
+    getRoadmap(userId, id),
+    // F31: switched off site-wide → a plain 404.
+    requireFeaturePage("roadmap"),
+  ]);
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);
-
-  const roadmap = await getRoadmap(userId, id);
 
   // Built from the questions and the learning steps, so not before they exist.
   if (!roadmap && backgroundRunning(analysis)) {

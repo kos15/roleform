@@ -19,17 +19,20 @@ export const maxDuration = 60;
  * taps them on the shoulder. No model call, no cap, no `ai_runs` row.
  */
 export default async function RoundsTab({ params }: { params: Promise<{ id: string }> }) {
-  // F31: switched off site-wide → a plain 404.
-  await requireFeaturePage("rounds");
   const { id } = await params;
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  const analysis = await getAnalysis(userId, id);
+  const [analysis, rounds, devices] = await Promise.all([
+    getAnalysis(userId, id),
+    getRounds(userId, id),
+    getDevices(userId),
+    // F31: switched off site-wide → a plain 404.
+    requireFeaturePage("rounds"),
+  ]);
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);
 
-  const [rounds, devices] = await Promise.all([getRounds(userId, id), getDevices(userId)]);
   const now = new Date();
 
   const views: RoundView[] = rounds.map((r) => ({
