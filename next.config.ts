@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "4.5mb" },
   },
   outputFileTracingIncludes: {
+    // F35: the practice library runs the same sandbox under its own route.
+    "/practice/**": ["./node_modules/.pnpm/@jitl+quickjs-wasmfile-release-sync@*/node_modules/@jitl/quickjs-wasmfile-release-sync/dist/*.wasm"],
     "/analysis/**": ["./node_modules/.pnpm/@jitl+quickjs-wasmfile-release-sync@*/node_modules/@jitl/quickjs-wasmfile-release-sync/dist/*.wasm"],
   },
   // F29: the service worker must never be served stale (an old worker keeps
