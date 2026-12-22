@@ -13,6 +13,7 @@
  *   5. a severity outside 0–100                                 → RLE §5/§6
  *   6. a cross-user SELECT under RLS                            → N10
  *   7. the F34 practice shapes and cap_grades — 14 CHECKs        → F34
+ *   8. the F35 practice library — 7 CHECKs                       → F35
  *
  * Guards 1 and 2 run against the database connection. Guard 3 MUST run through
  * an anon Supabase client, because the Prisma connection uses database
@@ -643,6 +644,27 @@ async function main() {
   ];
   for (const c of f34Nulls) {
     results.push(await expectRejection(sql, { ...c, rule: "F34" }, "23502"));
+  }
+
+  /* ------------------------------- 5h. F35 — the practice library's shapes */
+
+  const progress = (cols: string, vals: string) =>
+    `insert into problem_progress (clerk_user_id, updated_at, ${cols}) values ('smoke-user', now(), ${vals})`;
+  const submission = (o: { slug?: string; language?: string; code?: string; passed?: number; total?: number; seconds?: number }) =>
+    `insert into problem_submissions (clerk_user_id, slug, language, code, passed, total, seconds_used)
+       values ('smoke-user', ${o.slug ?? "'two-sum'"}, '${o.language ?? "javascript"}', ${o.code ?? "'x'"},
+               ${o.passed ?? 1}, ${o.total ?? 6}, ${o.seconds ?? 10})`;
+  const f35: { name: string; statement: string }[] = [
+    { name: "problem_progress_slug — a slug with spaces", statement: progress("slug", "'Two Sum'") },
+    { name: "problem_progress_notes_len — 4,001 characters", statement: progress("slug, notes", "'two-sum', repeat('x', 4001)") },
+    { name: "problem_submissions_slug — an empty slug", statement: submission({ slug: "''" }) },
+    { name: "problem_submissions_language — a language nobody ran", statement: submission({ language: "java" }) },
+    { name: "problem_submissions_code_len — 12,001 characters", statement: submission({ code: "repeat('x', 12001)" }) },
+    { name: "problem_submissions_counts — more passes than tests", statement: submission({ passed: 7, total: 6 }) },
+    { name: "problem_submissions_seconds — more than a day", statement: submission({ seconds: 86_401 }) },
+  ];
+  for (const c of f35) {
+    results.push(await expectRejection(sql, { ...c, rule: "F35" }, "23514"));
   }
 
   /* ------------------------------------------ 6. N10 — RLS denies strangers */

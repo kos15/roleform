@@ -71,7 +71,10 @@ declare
     'study_reminders',
     -- F34: interview practice — ratings, notes, typed answers and grades are the member's alone.
     'question_practice',
-    'practice_attempts'
+    'practice_attempts',
+    -- F35: the practice library — bookmarks, notes and submitted code are the member's alone.
+    'problem_progress',
+    'problem_submissions'
   ];
   key_column text;
 begin

@@ -38,6 +38,9 @@ export async function deleteAccount(): Promise<Result<{ objectsDeleted: number }
     db.export.deleteMany({ where: { clerkUserId } }),
     // F28: no FK to users, so it goes by subject like exports.
     db.portfolioSite.deleteMany({ where: { clerkUserId } }),
+    // F35: the same — submitted code and notes have no parent row to cascade from.
+    db.problemSubmission.deleteMany({ where: { clerkUserId } }),
+    db.problemProgress.deleteMany({ where: { clerkUserId } }),
     db.masterProfile.deleteMany({ where: { clerkUserId } }),
     db.sourceDocument.deleteMany({ where: { clerkUserId } }),
     db.aiRun.deleteMany({ where: { clerkUserId } }),
