@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Roboto, Caveat, Roboto_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 import { AgentTools } from "@/components/agent-tools";
 import { PageSpeed } from "@/components/page-speed";
 import { PwaRegister } from "@/components/pwa-register";
@@ -186,6 +187,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <RoleformGuide />
           <PointerSpot />
           <PageSpeed />
+          <Analytics />
         </body>
       </html>
     </ClerkProvider>
