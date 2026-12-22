@@ -119,6 +119,12 @@ export const DOCS: Record<DocSlug, Doc> = {
         ],
       },
       {
+        heading: "How we measure speed",
+        body: [
+          "We measure how fast pages load with Vercel Speed Insights. It records the page, the load times, and your browser, device type, connection speed and country, with an identifier that changes every day. The ids in your page addresses, and anything after a question mark, are removed in your browser before it is sent. Nothing you wrote is included.",
+        ],
+      },
+      {
         heading: "Who can see what",
         body: [
           "Workspace admins see your usage counts and can set your generation caps. They cannot read your profile, your résumés, your drafted answers or the postings you analysed — not as a matter of policy, but because the row-level security policy keyed to your account does not admit them.",

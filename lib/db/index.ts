@@ -1,6 +1,7 @@
 import "server-only";
 import { PrismaClient } from "@/lib/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { metered } from "./meter";
 
 /**
  * Prisma client over the Supabase Postgres connection, via the `pg` driver
@@ -22,6 +23,6 @@ const globalForDb = globalThis as unknown as { prisma?: PrismaClient };
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 
-export const db = globalForDb.prisma ?? new PrismaClient({ adapter });
+export const db = globalForDb.prisma ?? metered(new PrismaClient({ adapter }));
 
 if (process.env.NODE_ENV !== "production") globalForDb.prisma = db;

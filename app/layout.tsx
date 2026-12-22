@@ -3,6 +3,7 @@ import { Roboto, Caveat, Roboto_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { AgentTools } from "@/components/agent-tools";
+import { PageSpeed } from "@/components/page-speed";
 import { PwaRegister } from "@/components/pwa-register";
 import { RfWaitDefine } from "@/components/wait-overlay";
 import { PushSession } from "@/components/push-session";
@@ -184,6 +185,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PushSession />
           <RoleformGuide />
           <PointerSpot />
+          <PageSpeed />
         </body>
       </html>
     </ClerkProvider>
