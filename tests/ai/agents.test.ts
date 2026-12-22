@@ -30,12 +30,12 @@ it("writers are GPT-6 Luna, the cheapest GPT-6 tier", () => {
 });
 it("GPT-6 has no 'minimal' effort; the lowest is 'none'", () => {
   assert.deepEqual(openaiOptions("none", "code_review@v3"), {
-    openai: { reasoningEffort: "none", promptCacheKey: "code_review@v3" },
+    openai: { reasoningEffort: "none", promptCacheKey: "code_review@v3", promptCacheOptions: { mode: "explicit" } },
   });
 });
 it("provider options carry reasoning effort and the cache key, no temperature", () => {
   assert.deepEqual(openaiOptions("low", "tailor_bullet@v7"), {
-    openai: { reasoningEffort: "low", promptCacheKey: "tailor_bullet@v7" },
+    openai: { reasoningEffort: "low", promptCacheKey: "tailor_bullet@v7", promptCacheOptions: { mode: "explicit" } },
   });
 });
 it("two inputs with the same static context share a byte-identical prefix up to the separator", () => {
