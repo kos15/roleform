@@ -1,7 +1,4 @@
 import Link from "next/link";
-import { auth } from "@clerk/nextjs/server";
-import { hasProfile } from "@/lib/db/queries/profile";
-import { latestReadyAnalysisId } from "@/lib/db/queries/analysis";
 import { TEMPLATES } from "@/lib/render/templates";
 import { JsonLd } from "@/components/json-ld";
 import { FaqList } from "@/components/faq-list";
@@ -25,34 +22,26 @@ export const metadata: Metadata = {
  * The landing page is the design's hero and tool tour (components/landing-home).
  * Guides and the FAQ follow for search, unchanged.
  *
- * Each tool's button goes where that tool lives for this visitor: a member's
- * newest finished analysis for the per-posting tabs, a new analysis when there
- * is none yet, and sign-in first for a visitor (the app routes require a
- * session — middleware.ts sends them back after).
+ * The same page for everyone, so it is served from the edge. Where a button
+ * goes depends on the visitor, and `/open/…` works that out when it is pressed.
  */
+const HREFS: LandingHrefs = {
+  start: "/sign-in?redirect_url=/open/start",
+  jobs: "/jobs",
+  analyze: "/analyze",
+  resumes: "/open/resumes",
+  prep: "/open/prep",
+  rapid: "/open/rapid",
+  learning: "/open/learning",
+  roadmap: "/open/roadmap",
+  portfolio: "/open/portfolio",
+  history: "/history",
+};
+
+/** Prices and promos: an admin save refreshes them at once, the clock catches an offer that ends by itself. */
+export const revalidate = 300;
+
 export default async function MarketingPage() {
-  // A member who already imported a résumé is not here to import one again.
-  // The button they get is the one for where they actually are.
-  const { userId } = await auth();
-  const [returning, latest] = userId
-    ? await Promise.all([hasProfile(userId), latestReadyAnalysisId(userId)])
-    : [false, null];
-  const start = !userId ? "/sign-in" : returning ? "/analyze" : "/onboarding";
-  const tab = (t: string) => (latest ? `/analysis/${latest}/${t}` : "/analyze");
-
-  const hrefs: LandingHrefs = {
-    start,
-    jobs: "/jobs",
-    analyze: "/analyze",
-    resumes: tab("resumes"),
-    prep: tab("prep"),
-    rapid: tab("rapid"),
-    learning: tab("learning"),
-    roadmap: tab("roadmap"),
-    portfolio: tab("portfolio"),
-    history: "/history",
-  };
-
   return (
     <div>
       <LandingIntro drafts={TEMPLATES.length} />
@@ -61,7 +50,7 @@ export default async function MarketingPage() {
       />
       {/* F32: renders nothing unless an admin has a live, advertised code. */}
       <PromoMarquee className="intro-item" />
-      <LandingHome hrefs={hrefs} />
+      <LandingHome hrefs={HREFS} />
 
       <section aria-labelledby="guides-heading" className="mt-[clamp(3rem,6vw,4.5rem)]">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

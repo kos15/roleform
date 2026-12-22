@@ -25,6 +25,7 @@ export function PlanCheckout({
   label,
   variant,
   initialCode,
+  onStarted,
 }: {
   planId: PlanId;
   planName: string;
@@ -33,6 +34,8 @@ export function PlanCheckout({
   variant: "primary" | "secondary";
   /** From `?promo=` — the banner links here with its code filled in. */
   initialCode?: string;
+  /** A free trial just began, so the plan on this page has changed. */
+  onStarted?: () => void;
 }) {
   const [open, setOpen] = useState(Boolean(initialCode));
   const [code, setCode] = useState(initialCode ?? "");
@@ -84,6 +87,7 @@ export function PlanCheckout({
       }
       setStarted(`${result.value.planName} is yours until ${result.value.endsOn}.`);
       router.refresh();
+      onStarted?.();
     });
   }
 

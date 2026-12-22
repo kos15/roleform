@@ -2,7 +2,6 @@ import { Fragment } from "react";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
-import { auth } from "@clerk/nextjs/server";
 import { PageIntro, Bullet } from "@/components/page-intro";
 import { Tag } from "@/components/ui";
 import { displayCap } from "@/lib/domain/quotas";
@@ -10,9 +9,7 @@ import { Check, ChevronRight, Minus } from "lucide-react";
 import { FaqList } from "@/components/faq-list";
 import { BILLING_FAQ, compareRows, PLAN_ROWS, PRICING_REFUSALS, TOPUPS } from "@/lib/content/pricing";
 import { loadPlans } from "@/lib/services/plans/catalog";
-import { PlanCheckout } from "@/components/plan-checkout";
-import { db } from "@/lib/db";
-import { settlePlan } from "@/lib/db/queries/plan";
+import { MemberPlanProvider, PlanButton, YourPlanTag } from "@/components/member-plan";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbSchema, faqSchema, graph, softwareSchema } from "@/lib/seo/schema";
 
@@ -27,6 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+/** An admin save refreshes this at once; the clock is the backstop. Checkout always prices from the live row. */
+export const revalidate = 300;
+
 /**
  * F17 — pricing.
  *
@@ -36,29 +36,12 @@ export async function generateMetadata(): Promise<Metadata> {
  * refusals at the bottom are there for the same reason the four pipeline stages
  * publish theirs: this is the page a product is most tempted to overclaim on.
  */
-export default async function PricingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ promo?: string; coupon?: string }>;
-}) {
+export default async function PricingPage() {
   const plans = await loadPlans();
   const COMPARE_ROWS = compareRows(plans);
-  // `?coupon=` is the name most shared links use; `?promo=` is ours. Same field.
-  const { promo, coupon } = await searchParams;
-  const code = promo ?? coupon;
-  const initialCode = typeof code === "string" && code.length <= 24 ? code : undefined;
-  // Public route (middleware.ts) — signed-out visitors read `null` here and
-  // every card shows its ordinary CTA. Settled first (F23, PAY-2) so a
-  // lapsed member sees "Go Pro" again rather than a stale "Renew" on a plan
-  // that no longer applies to them.
-  const { userId } = await auth();
-  if (userId) await settlePlan(userId);
-  const currentPlanId = userId
-    ? (await db.user.findUnique({ where: { clerkUserId: userId }, select: { plan: true } }))?.plan
-    : null;
 
   return (
-    <div>
+    <MemberPlanProvider>
       <JsonLd
         data={graph(
           softwareSchema(plans),
@@ -93,11 +76,9 @@ export default async function PricingPage({
                   <Tag tone="accent" className="ml-auto min-h-[30px]">
                     Most popular
                   </Tag>
-                ) : currentPlanId === plan.id ? (
-                  <Tag tone="outline" className="ml-auto min-h-[30px] font-extrabold">
-                    Your plan
-                  </Tag>
-                ) : null}
+                ) : (
+                  <YourPlanTag planId={plan.id} />
+                )}
               </div>
               <p className="text-[15px] leading-relaxed opacity-80">{plan.tagline}</p>
             </div>
@@ -108,13 +89,12 @@ export default async function PricingPage({
             </div>
 
             {plan.pricePaise > 0 ? (
-              <PlanCheckout
+              <PlanButton
                 planId={plan.id}
                 planName={plan.name}
                 listPrice={plan.price}
-                label={currentPlanId === plan.id ? `Renew ${plan.name}` : plan.cta}
+                cta={plan.cta}
                 variant={plan.featured ? "primary" : "secondary"}
-                initialCode={initialCode}
               />
             ) : (
               <Link href="/onboarding" className="btn btn-secondary min-h-[50px] w-full no-underline">
@@ -274,6 +254,6 @@ export default async function PricingPage({
           Support us instead
         </Link>
       </div>
-    </div>
+    </MemberPlanProvider>
   );
 }

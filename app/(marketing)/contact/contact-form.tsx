@@ -1,19 +1,29 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { useUser } from "@clerk/nextjs";
 import { sendContactMessage, type ContactState } from "@/app/actions/contact";
 import { Button, ErrorRegion, Field, Input, Textarea } from "@/components/ui";
 
 const INITIAL: ContactState = { status: "idle" };
 
-export function ContactForm({
-  defaultName,
-  defaultEmail,
-}: {
-  defaultName?: string;
-  defaultEmail?: string;
-}) {
+export function ContactForm() {
   const [state, action, pending] = useActionState(sendContactMessage, INITIAL);
+  const form = useRef<HTMLFormElement>(null);
+
+  // A member's name and address come from Clerk rather than from us — we hold a
+  // hash of the address and nothing else (N7). They arrive after the page, so
+  // only a field still empty is filled: never over something being typed.
+  const { user } = useUser();
+  useEffect(() => {
+    const fill = (name: string, value?: string | null) => {
+      const field = form.current?.elements.namedItem(name);
+      if (field instanceof HTMLInputElement && !field.value && value) field.value = value;
+    };
+    fill("name", user?.fullName);
+    fill("email", user?.primaryEmailAddress?.emailAddress);
+    // `state`: React clears the form after a send that failed, so fill it again.
+  }, [user, state]);
 
   if (state.status === "sent") {
     return (
@@ -41,6 +51,7 @@ export function ContactForm({
 
   return (
     <form
+      ref={form}
       action={action}
       className="flex flex-col gap-1"
       // Declarative WebMCP: an agent may fill this in, and the person submits.
@@ -52,13 +63,12 @@ export function ContactForm({
     >
       <div className="grid gap-x-4 [grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))]">
         <Field label="Your name">
-          <Input name="name" defaultValue={defaultName} required maxLength={120} />
+          <Input name="name" required maxLength={120} />
         </Field>
         <Field label="Email">
           <Input
             name="email"
             type="email"
-            defaultValue={defaultEmail}
             required
             maxLength={200}
           />
