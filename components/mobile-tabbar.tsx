@@ -33,7 +33,7 @@ export function MobileTabBar({
 }: {
   /** F31: false when job search is switched off site-wide — the tab goes. */
   jobs?: boolean;
-  /** Rows only some accounts get (the admin row), prepended to the sheet. Passed
+  /** Rows that depend on the account or a site switch (admin, practice), prepended to the sheet. Passed
       from the server layout so the admin link never ships in a member's
       JavaScript — it exists only in the payload of an admin's request. */
   extraLinks?: SheetLink[];

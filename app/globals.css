@@ -1390,6 +1390,92 @@
     background: var(--color-chip);
   }
 
+  /* ---------------------------------------------------------------------------
+     Practice library (F35)
+     A list of problems, and a workbench: problem, editor and results side by
+     side on a wide screen, stacked on a narrow one. Each panel scrolls inside
+     itself, so the editor never leaves the screen while the problem is read.
+  --------------------------------------------------------------------------- */
+
+  .problem-row {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    background: var(--color-bg-raised);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    transition: border-color 140ms ease;
+  }
+  /* The whole row is the link; the bookmark sits above it. */
+  .problem-row a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  .problem-row > button { position: relative; z-index: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    .problem-row:hover { border-color: var(--color-line-strong); }
+  }
+
+  .icon-btn {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -8px;
+    border-radius: var(--radius-pill);
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+  .icon-btn[aria-pressed="true"] { color: var(--color-accent-600); }
+  .icon-btn[aria-pressed="true"] svg { fill: currentColor; }
+
+  .workbench { display: grid; gap: 12px; }
+  .workbench-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--color-bg-raised);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+  }
+  .workbench-head {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 52px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .workbench-body { flex: 1; min-height: 0; overflow: auto; padding: 18px; }
+  .workbench-editor { flex: 1; min-height: 360px; overflow: hidden; font-size: 14px; }
+  .workbench-editor .cm-editor { height: 100%; }
+
+  @media (min-width: 1024px) {
+    .workbench {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-rows: minmax(0, 1fr) minmax(0, 15rem);
+      height: max(600px, calc(100dvh - 180px));
+    }
+    .workbench-panel[data-panel="problem"] { grid-row: 1 / -1; }
+    .workbench-editor { min-height: 0; }
+    /* The helper floats over this corner; the last result scrolls clear of it. */
+    .workbench-panel[data-panel="results"] .workbench-body { padding-bottom: 88px; }
+  }
+  @media (min-width: 1360px) {
+    .workbench {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 3.5fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+    /* The same width the analysis pages take past the 1320px page cap. */
+    .workbench-frame { margin-inline: calc(50% - min(780px, 50vw - 40px)); }
+    :root:has(.workbench) .nav { max-width: min(1640px, 100vw); padding-inline: 40px; }
+  }
+
   .clock {
     font-variant-numeric: tabular-nums;
     font-weight: 800;

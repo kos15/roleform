@@ -265,3 +265,12 @@ own files; what is still open is here.
 - [ ] Minor: `judge` treats any refusal as matching any refusal; match on SQLSTATE 42501 / row-level security if a drill ever needs to tell refusals apart — neji, F26.4 review
 - [ ] Click through `/analysis/[id]/rapid/db` and the light side panel on the production deploy (signed in) — PGlite under `next build --turbopack` verified only in `next dev`
 - [ ] Minor: worker messages in `db-guard.ts` / `db-worker.ts` are typed, not Zod-parsed — an internal same-origin channel, noted against N6/N18 for completeness — neji, worker-deadline review
+
+## Practice library, F35 (branch `feat/problem-library`)
+
+- [x] ~~Practice tab: problem list with filters, streak and progress; problem page with editor, Run/Submit, hints, solution, submissions, notes, timer; "works better in desktop mode" note~~ — 2026-12-22
+- [x] ~~`js-bank.ts`: 27 JavaScript problems beside the 12 DSA ones, each checked by running its answer~~ — 2026-12-22
+- [ ] React and HTML/CSS problems: needs a sandboxed iframe with a live preview and DOM tests
+- [ ] CLAUDE.md §10 and §13: name the `practice/` route, `ProblemProgress` and `ProblemSubmission` (needs the user's OK)
+- [ ] Rapid prep's JavaScript sandbox (`lib/drill/sandbox.ts`) has no `console`, so a `console.log` in a rapid challenge throws; move it to `problem-runner.ts`
+- [ ] Click through `/practice` signed in on a preview deploy: checked locally with a stubbed login

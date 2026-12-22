@@ -283,6 +283,18 @@ practice_attempts                      -- F34, append-only, one row per rep. RLS
   -- the current rating of a question is its latest rated attempt; it is never stored twice
   -- users, workspace_settings and plan_configs gain cap_grades int default 0, CHECK 0..200 (F34)
 
+problem_progress                       -- F35, one row per member × problem: bookmark and notes. RLS (N10)
+  id, clerk_user_id, slug text, bookmarked bool default false, notes text default '', updated_at
+  UNIQUE (clerk_user_id, slug)          -- slug names a problem in lib/drill/library.ts, not a row
+  CHECK problem_progress_slug: slug ~ '^[a-z0-9-]{1,80}$' · problem_progress_notes_len: char_length(notes) <= 4000
+
+problem_submissions                    -- F35, append-only, one row per Submit. RLS (N10)
+  id, clerk_user_id, slug text, language code_language, code text, passed int, total int,
+  seconds_used int null, created_at
+  CHECK problem_submissions_slug · _language IN ('javascript','python') · _code_len 1..12000
+        · _counts: total 1..50 AND passed 0..total · _seconds: null or 0..86400
+  -- solved, attempted and the streak are derived from these rows; none is stored
+
 question_answers                       -- worked answers, drafted on demand (F7.2)
   id, clerk_user_id, question_id → interview_questions UNIQUE, analysis_id
   headline text
@@ -2570,6 +2582,46 @@ made without Grade me stores no text at all. The answer, notes and grade JSON ne
 **Out of scope.** "Answer the follow-up" (graded) — there is no rubric for a generated follow-up; the
 FAANG question bank (listed in PENDING.md); a scored mock interview (D3).
 
+### F35 — Practice library (Dec 2026)
+
+**Scope.** A top-level **Practice** tab (`/practice`, `/practice/[slug]`): curated coding problems with
+an editor, tests, hints, a written solution, submissions and notes. It belongs to no analysis, so a
+member can use it before pasting a posting. It is not rapid prep (F26, one timed challenge inside an
+analysis) or interview practice (F34, spoken answers): it borrows F26's bank and sandbox and nothing
+from F34.
+
+**Free, no model call.** No action here calls a model, so there is no `QuotaKey` (N22). The only limit is
+a burst guard, `LIMITS.problemRun`, 300 runs and submissions an hour, because running code costs CPU.
+
+**The problems.** `lib/drill/library.ts` joins two sets in one shape: the F26 DSA bank (JavaScript and
+Python run; Java and C++ answers can be read) and `lib/drill/js-bank.ts`, the JavaScript set (closures,
+timers, promises, polyfills, state, caching, UI internals). Statements, tests and answers are our own
+wording. `tests/drill/library.test.ts` runs every one: each reference passes all of its tests, each
+blank starter fails at least one. **Problems carry no company names**: we have no source for who asks
+what, and the page says nothing it cannot source. The side panel filters by topic instead.
+
+**The list.** Filters by kind, difficulty, status, topic and text, kept in the address. Streak and solved
+counts beside it, always counts (N16). Days are counted in the browser's time zone after mount.
+
+**The problem page.** Three panels side by side from 1360px, two columns from 1024px, stacked below.
+**Run** tries the first three tests and records nothing. **Submit** runs them all and appends a
+`problem_submissions` row. The timer is optional and counts up. Drafts live in `localStorage`. Hints open
+one at a time. The solution is fetched only when asked for, so it is never in the page's source.
+
+**Desktop note.** "This works better in desktop mode." On the list at every width, on a problem below
+1024px where the panels stack, and in the phone sheet's row.
+
+**Running code.** JavaScript: `lib/drill/problem-runner.ts`, the F26 QuickJS sandbox with a test script
+that may `await`. Timers run on a virtual clock, so a debounce test is exact and instant. One context per
+case; 1 s per case, 4 s per run; console output kept and bounded. Python: the F26 Pyodide worker in the
+member's browser, whose counts the server stores as reported (honest self-practice data, as in F26). A
+Python submission is refused unless it covers every test.
+
+**Privacy.** Code and notes are the member's alone: RLS on both tables, deleted with the account by both
+delete paths, never logged, and never repeated in an error (N7).
+
+**Switch (F31).** `problems`, "Practice library". Off hides the tab and the sheet row, 404s both pages
+and refuses every action; rows are kept.
 
 ## 10. AI layer
 
@@ -2750,6 +2802,12 @@ saveAttempt({ questionId, attemptId?, rating?, checkpointsTicked?, secondsUsed? 
 setQuestionPractice({ questionId, starred?, notes? })       // F34, upsert, no model
 gradeAttempt({ questionId, attemptId?, answerText })        // F34, meter 'grades'; → { attemptId, grade }
                                                             //   answer_grading switch, rate-limited, one call
+
+runProblem({ slug, code })                → ProblemRun          // F35, first three tests; stores nothing
+submitProblem({ slug, language, code, secondsUsed?, browserRun? }) → { run, submission }
+                                                            //   F35, every test; appends one row
+setProblemProgress({ slug, bookmarked?, notes? })           // F35, upsert
+openProblemSolution(slug)                 → { approach, optimalTime, optimalSpace, code } // F35
 
 buildRevisionDeck(analysisId, minutes)    → { minutes, cards }  // F26, cached per budget; meter 'revision'
 startQuizRound(analysisId, count, level)  → RoundView           // F26, no answers sent; meter 'quiz'

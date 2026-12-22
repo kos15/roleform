@@ -37,9 +37,10 @@ const viewerIsAdmin = cache(async (): Promise<boolean> => {
   return userId ? (await currentRole(userId)) === "admin" : false;
 });
 
-function headerLinks(isAdmin: boolean, jobs = true) {
+function headerLinks(isAdmin: boolean, jobs = true, practice = true) {
   return [
     { href: "/analyze", label: "New analysis", match: ["/analyze", "/analysis", "/onboarding"], spark: true },
+    ...(practice ? [{ href: "/practice", label: "Practice" }] : []),
     ...(jobs ? [{ href: "/jobs", label: "Jobs" }] : []),
     { href: "/history", label: "History" },
     { href: "/profile", label: "Profile" },
@@ -48,16 +49,20 @@ function headerLinks(isAdmin: boolean, jobs = true) {
   ];
 }
 
+// In the sheet rather than the bar: the bar has five slots, and this page is
+// better on a desktop, which its hint says before anyone taps it.
+const PRACTICE_SHEET_LINK = { href: "/practice", label: "Practice", hint: "Coding problems. Works best on a desktop" };
 const ADMIN_SHEET_LINK = { href: "/admin", label: "Admin", hint: "Members, caps and the support inbox" };
 
 async function HeaderNav() {
-  const [isAdmin, jobs] = await Promise.all([viewerIsAdmin(), featureEnabled("jobs")]);
-  return <NavLinks className="wide-only" links={headerLinks(isAdmin, jobs)} />;
+  const [isAdmin, jobs, practice] = await Promise.all([viewerIsAdmin(), featureEnabled("jobs"), featureEnabled("problems")]);
+  return <NavLinks className="wide-only" links={headerLinks(isAdmin, jobs, practice)} />;
 }
 
 async function TabBar({ account }: { account: React.ReactNode }) {
-  const [isAdmin, jobs] = await Promise.all([viewerIsAdmin(), featureEnabled("jobs")]);
-  return <MobileTabBar extraLinks={isAdmin ? [ADMIN_SHEET_LINK] : []} account={account} jobs={jobs} />;
+  const [isAdmin, jobs, practice] = await Promise.all([viewerIsAdmin(), featureEnabled("jobs"), featureEnabled("problems")]);
+  const extraLinks = [...(practice ? [PRACTICE_SHEET_LINK] : []), ...(isAdmin ? [ADMIN_SHEET_LINK] : [])];
+  return <MobileTabBar extraLinks={extraLinks} account={account} jobs={jobs} />;
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
