@@ -173,7 +173,7 @@ the struck list is the record. New work gets its line *before* its first failing
 - [x] ~~Task 1: interview questions — mix, short refs, voice, Prep card shows follow-ups and red flag~~ — 2026-12-22
 - [x] ~~Task 2: worked answers — shape line, one follow-up set, short refs; grader bullets without ids~~ — 2026-12-22
 - [x] ~~Task 3: tailoring, learning plan, posting reader, coding challenge, shorter decks from longer ones~~ — 2026-12-22
-- [ ] Task 4: `docs/product/ai-audit.md`, `pnpm audit:ai`, `tests/structure/ai-audit.test.ts`
+- [x] ~~Task 4: `docs/product/ai-audit.md`, `pnpm audit:ai`, `tests/structure/ai-audit.test.ts`~~ — 2026-12-22
 - [ ] Gate (needs keys): `pnpm check:fabrication` at zero on `tailor-bullets@6`, or revert (PR-7)
 - [ ] Gate (needs keys): read 3 live question sets (senior engineer, intern, non-engineering) against the voice rules
 - [ ] After a cycle: `pnpm tokens:calibrate`, then re-type `TOKEN_STAGES`

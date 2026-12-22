@@ -32,6 +32,7 @@
     "check:links": "pnpm script scripts/catalog/link-check.ts",
     "check:corpus": "pnpm script scripts/catalog/corpus-health.ts",
     "tokens:calibrate": "pnpm script scripts/ops/tokens-calibrate.ts",
+    "audit:ai": "pnpm script scripts/ops/ai-audit.ts",
     "seo:indexnow": "pnpm script scripts/ops/indexnow.ts",
     "eval": "pnpm script scripts/evals/run.ts",
     "check:catalog": "pnpm script scripts/catalog/catalog-check.ts",
