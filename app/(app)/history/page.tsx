@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { listAnalyses } from "@/lib/db/queries/analysis";
+import { getUpcomingRounds } from "@/lib/db/queries/rounds";
 import type { AnalysisStatus } from "@/lib/generated/prisma/enums";
 import { Card, EmptyState, Tag } from "@/components/ui";
 import { UpcomingRounds } from "@/components/upcoming-rounds";
@@ -24,7 +25,9 @@ export default async function HistoryPage() {
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  const rows = await listAnalyses(userId);
+  // <UpcomingRounds> asks for the rounds itself; starting that read here keeps
+  // it from waiting for this one.
+  const [rows] = await Promise.all([listAnalyses(userId), getUpcomingRounds(userId)]);
 
   if (rows.length === 0) {
     return <EmptyState title="No analyses yet">Paste a posting and we&rsquo;ll start one.</EmptyState>;

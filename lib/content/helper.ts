@@ -49,6 +49,7 @@ export type HelpKey =
   | "profile"
   | "pricing"
   | "onboarding"
+  | "practice"
   | "jobs"
   | "history"
   | "howitworks"
@@ -184,6 +185,15 @@ export const HELP: Record<HelpKey, HelpScreen> = {
       { text: "It needs a name and at least one bullet before it can save.", target: "ob-save" },
     ],
   },
+  practice: {
+    title: "Practice",
+    tips: [
+      { text: "This page works better on a desktop, where the problem, the editor and the results sit side by side." },
+      { text: "Run tries the first few tests. Submit runs all of them and keeps the result with your code." },
+      { text: "Stuck on a problem? Hints open one at a time under the statement, before you reach for the solution." },
+      { text: "Ctrl or ⌘ with Enter runs your code. Anything you log shows in the Console tab." },
+    ],
+  },
   jobs: {
     title: "Jobs",
     intro: "Search by title and city. Listings are sorted by facts you can check — never a score.",
@@ -250,6 +260,7 @@ export const HELP: Record<HelpKey, HelpScreen> = {
 /** "Take me to" — the places a lost visitor most often wants. */
 export const HELP_PLACES: readonly { label: string; href: string }[] = [
   { label: "New analysis", href: "/analyze" },
+  { label: "Practice", href: "/practice" },
   { label: "Jobs", href: "/jobs" },
   { label: "History", href: "/history" },
   { label: "Profile", href: "/profile" },
@@ -279,6 +290,7 @@ export function helpKeyFor(pathname: string): HelpKey | null {
     case "onboarding":
     case "profile":
     case "pricing":
+    case "practice":
     case "jobs":
     case "history":
     case "privacy":

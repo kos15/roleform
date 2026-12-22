@@ -265,3 +265,26 @@ own files; what is still open is here.
 - [ ] Minor: `judge` treats any refusal as matching any refusal; match on SQLSTATE 42501 / row-level security if a drill ever needs to tell refusals apart — neji, F26.4 review
 - [ ] Click through `/analysis/[id]/rapid/db` and the light side panel on the production deploy (signed in) — PGlite under `next build --turbopack` verified only in `next dev`
 - [ ] Minor: worker messages in `db-guard.ts` / `db-worker.ts` are typed, not Zod-parsed — an internal same-origin channel, noted against N6/N18 for completeness — neji, worker-deadline review
+
+## Practice library, F35 (branch `feat/problem-library`)
+
+- [x] ~~Practice tab: problem list with filters, streak and progress; problem page with editor, Run/Submit, hints, solution, submissions, notes, timer; "works better in desktop mode" note~~ — 2026-12-22
+- [x] ~~`js-bank.ts`: 27 JavaScript problems beside the 12 DSA ones, each checked by running its answer~~ — 2026-12-22
+- [ ] React and HTML/CSS problems: needs a sandboxed iframe with a live preview and DOM tests
+- [ ] CLAUDE.md §10 and §13: name the `practice/` route, `ProblemProgress` and `ProblemSubmission` (needs the user's OK)
+- [ ] Rapid prep's JavaScript sandbox (`lib/drill/sandbox.ts`) has no `console`, so a `console.log` in a rapid challenge throws; move it to `problem-runner.ts`
+- [ ] Click through `/practice` signed in on a preview deploy: checked locally with a stubbed login
+
+## Speed and observability (branch `feat/practice-and-performance`)
+
+- [x] ~~Run functions in Sydney (`syd1`), beside the database~~ — 2026-12-22
+- [x] ~~Public pages cached at the edge; their member parts load from the browser~~ — 2026-12-22
+- [x] ~~Send independent queries together; memoise shared reads; stop the role mirror writing on every page view~~ — 2026-12-22
+- [x] ~~Speed Insights with ids and queries scrubbed, and a slow-database log line~~ — 2026-12-22
+- [x] ~~Stop paying GPT-6's cache-write surcharge on prompts that can never be reused~~ — 2026-12-22
+- [ ] Turn on Speed Insights for the project in the Vercel dashboard (nothing is collected until then), then confirm a page's data arrives: middleware must not stop its script
+- [ ] After the deploy: check a few signed-in pages in production and search the logs for `[perf]`
+- [ ] Move the database (Mumbai?) and `regions` in `vercel.json` together: the user's plan, after the above is checked in production
+- [ ] CLAUDE.md §10: name the `open/` route (needs the user's OK)
+- [ ] Minor: if the plan read fails while a public page re-renders, the default prices are cached for about a minute; checkout still prices from the live row — neji, speed review
+- [ ] `RenewalBanner` reads the member's row three times in a row (trial check, settle, read); it streams in after the page, so it delays nothing on screen

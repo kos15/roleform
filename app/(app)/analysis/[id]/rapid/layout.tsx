@@ -24,12 +24,11 @@ export default async function RapidLayout({
   children: React.ReactNode;
   params: Promise<{ id: string }>;
 }) {
-  // F31: switched off site-wide → a plain 404.
-  await requireFeaturePage("rapid");
   const { id } = await params;
   const { userId } = await auth();
   if (!userId) redirect("/");
-  const analysis = await getAnalysis(userId, id);
+  // F31: switched off site-wide → a plain 404.
+  const [analysis] = await Promise.all([getAnalysis(userId, id), requireFeaturePage("rapid")]);
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);
 

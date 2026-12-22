@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
-import { currentUser } from "@clerk/nextjs/server";
 import { PageIntro } from "@/components/page-intro";
 import { CATALOG_EMAIL, PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/services/mail/addresses";
 import { ContactForm } from "./contact-form";
@@ -13,15 +12,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/contact",
 });
 
-export default async function ContactPage() {
-  // Public route, so there may be no session at all. When there is one, the
-  // name and address come from Clerk rather than from us — we hold a hash of
-  // the address and nothing else (N7), which is exactly why we can't prefill
-  // this from our own database.
-  const user = await currentUser();
-  const defaultName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || undefined;
-  const defaultEmail = user?.primaryEmailAddress?.emailAddress ?? undefined;
-
+export default function ContactPage() {
   return (
     <div>
       <PageIntro kicker="Contact" title="A person reads every one of these">
@@ -30,7 +21,7 @@ export default async function ContactPage() {
 
       <div className="flex flex-wrap items-start gap-6">
         <section className="min-w-0 flex-[1_1_28rem] rounded-[var(--radius-xl)] bg-[var(--color-bg-raised)] p-[clamp(1.4rem,3vw,2.1rem)]">
-          <ContactForm defaultName={defaultName} defaultEmail={defaultEmail} />
+          <ContactForm />
         </section>
 
         <aside className="flex min-w-0 flex-[0_1_22rem] flex-col gap-[18px]">

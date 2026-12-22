@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 /** F29 read path. Scoped by subject on every query; RLS is the second lock. */
@@ -67,7 +68,7 @@ export async function getNextRound(clerkUserId: string, analysisId: string) {
 }
 
 /** Every round still ahead, across postings — the History page's list (F29.1). */
-export async function getUpcomingRounds(clerkUserId: string, take = 6) {
+export const getUpcomingRounds = cache(async function getUpcomingRounds(clerkUserId: string, take = 6) {
   return db.interviewRound.findMany({
     where: { clerkUserId, status: "upcoming", scheduledAt: { gt: new Date() } },
     orderBy: { scheduledAt: "asc" },
@@ -82,4 +83,4 @@ export async function getUpcomingRounds(clerkUserId: string, take = 6) {
       analysis: { select: { company: true, title: true } },
     },
   });
-}
+});

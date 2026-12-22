@@ -22,8 +22,6 @@ import { requireFeaturePage } from "@/lib/services/features";
  */
 
 export default async function PortfolioPage({ params }: { params: Promise<{ id: string }> }) {
-  // F31: switched off site-wide → a plain 404.
-  await requireFeaturePage("portfolio");
   const { id } = await params;
   const { userId } = await auth();
   if (!userId) redirect("/");
@@ -33,6 +31,8 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
     getProfile(userId),
     getRequirements(userId, id),
     db.portfolioSite.findUnique({ where: { clerkUserId: userId } }),
+    // F31: switched off site-wide → a plain 404.
+    requireFeaturePage("portfolio"),
   ]);
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);

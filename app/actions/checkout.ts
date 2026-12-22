@@ -115,7 +115,7 @@ export async function redeemTrial(
     return err(appError("invalid_input", "That isn't a code we recognise."));
   }
   const started = await startTrial(promoCode, user.value);
-  if (started.ok) revalidatePath("/", "layout");
+  if (started.ok) revalidatePath("/(app)", "layout");
   return started;
 }
 

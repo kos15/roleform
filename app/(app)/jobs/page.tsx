@@ -26,12 +26,19 @@ import { requireFeaturePage } from "@/lib/services/features";
  * profile as it is now.
  */
 export default async function JobsPage() {
-  // F31: switched off site-wide → a plain 404.
-  await requireFeaturePage("jobs");
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  const [profile, saved] = await Promise.all([getProfile(userId), listSavedJobs(userId)]);
+  const [profile, saved, allowance] = await Promise.all([
+    getProfile(userId),
+    listSavedJobs(userId),
+    // Settled and checked here, server-side, before anything renders — a cap
+    // of 0 on Free means the query editor never even mounts, and no adapter is
+    // ever called (JS-9).
+    checkJobSearchAllowance(userId),
+    // F31: switched off site-wide → a plain 404.
+    requireFeaturePage("jobs"),
+  ]);
 
   if (!profile) {
     return (
@@ -52,10 +59,6 @@ export default async function JobsPage() {
   const resume = profile.resumeJson as unknown as StoredResume;
   const baseQuery = buildJobQuery(resume);
 
-  // Settled and checked here, server-side, before anything renders — a cap
-  // of 0 on Free means the query editor never even mounts, and no adapter is
-  // ever called (JS-9).
-  const allowance = await checkJobSearchAllowance(userId);
   const lastId = allowance.ok ? await latestSearchId(userId) : null;
   const initial = lastId ? await loadResults(userId, lastId, resume, true) : null;
 

@@ -15,6 +15,8 @@ const PRIVATE = [
   "/profile",
   "/history",
   "/jobs",
+  "/practice",
+  "/open/",
   "/onboarding",
   "/api/",
   "/md/",

@@ -22,13 +22,13 @@ import {
 } from "@/app/actions/drill";
 import { Button, Card, ErrorRegion, Skeleton, Tag } from "@/components/ui";
 import { WaitOverlay } from "@/components/wait-overlay";
+import { usePythonRunner } from "@/components/python-runner";
 import {
   CHALLENGE_MINUTES,
   CODE_LANGUAGES,
   DIFFICULTIES,
   LANGUAGE_LABEL,
   RUNNABLE,
-  sameValue,
   type CaseResult,
   type CodeLanguage,
   type Difficulty,
@@ -646,77 +646,4 @@ function ReviewList({ title, items }: { title: string; items: string[] }) {
       </ul>
     </div>
   );
-}
-
-/* ------------------------------------------------------------------ python */
-
-type PyResult = TestRun | { error: string };
-
-/**
- * Python in a Web Worker (public/workers/py-runner.js, Pyodide). The worker is
- * created on first use and kept warm; a run that outlives its deadline — an
- * infinite loop — terminates it, and the next run starts a fresh one.
- */
-function usePythonRunner() {
-  const worker = useRef<Worker | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const seq = useRef(0);
-
-  useEffect(() => () => worker.current?.terminate(), []);
-
-  const run = useCallback(
-    (code: string, entry: string, cases: { args: unknown[]; expected: unknown }[]): Promise<PyResult> => {
-      const first = !worker.current;
-      worker.current ??= new Worker("/workers/py-runner.js");
-      const w = worker.current;
-      const id = ++seq.current;
-      // First run downloads the interpreter; later runs only execute.
-      const budget = first || !loaded ? 60_000 : 10_000;
-
-      return new Promise<PyResult>((resolve) => {
-        const timer = setTimeout(() => {
-          w.terminate();
-          worker.current = null;
-          setLoaded(false);
-          resolve({ error: `Stopped after ${budget / 1000}s — check for an infinite loop.` });
-        }, budget);
-
-        w.onmessage = (event: MessageEvent) => {
-          const data = event.data as
-            | { id: number; ok: true; results: { ok: boolean; value: string }[] }
-            | { id: number; ok: false; error: string };
-          if (data.id !== id) return;
-          clearTimeout(timer);
-          setLoaded(true);
-          if (!data.ok) {
-            resolve({ error: data.error });
-            return;
-          }
-          const results: CaseResult[] = data.results.map((r, i) => {
-            let actual: unknown = null;
-            try {
-              actual = r.ok ? JSON.parse(r.value) : null;
-            } catch {
-              actual = null;
-            }
-            return {
-              passed: r.ok && sameValue(actual, cases[i].expected),
-              input: JSON.stringify(cases[i].args).slice(0, 200),
-              expected: JSON.stringify(cases[i].expected).slice(0, 200),
-              actual: r.value.slice(0, 200),
-            };
-          });
-          resolve({ results, passed: results.filter((r) => r.passed).length, total: results.length });
-        };
-        w.onerror = () => {
-          clearTimeout(timer);
-          resolve({ error: "Python couldn't load. Check your connection and try again." });
-        };
-        w.postMessage({ id, code, entry, cases: cases.map((c) => c.args) });
-      });
-    },
-    [loaded],
-  );
-
-  return { run, loaded };
 }

@@ -76,4 +76,7 @@ export const LIMITS = {
   drill: { limit: 40, windowSeconds: 3600 },
   /** Running JavaScript tests in the sandbox — no model call, but CPU. */
   drillRun: { limit: 120, windowSeconds: 3600 },
+  /** F35: practice-library runs and submissions together. Higher than drillRun
+   *  because running after every edit is the point of the page. */
+  problemRun: { limit: 300, windowSeconds: 3600 },
 } as const;

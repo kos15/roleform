@@ -38,6 +38,9 @@ export async function deleteAccount(): Promise<Result<{ objectsDeleted: number }
     db.export.deleteMany({ where: { clerkUserId } }),
     // F28: no FK to users, so it goes by subject like exports.
     db.portfolioSite.deleteMany({ where: { clerkUserId } }),
+    // F35: the same — submitted code and notes have no parent row to cascade from.
+    db.problemSubmission.deleteMany({ where: { clerkUserId } }),
+    db.problemProgress.deleteMany({ where: { clerkUserId } }),
     db.masterProfile.deleteMany({ where: { clerkUserId } }),
     db.sourceDocument.deleteMany({ where: { clerkUserId } }),
     db.aiRun.deleteMany({ where: { clerkUserId } }),
@@ -67,6 +70,7 @@ export async function updateAccountName(input: { firstName: string; lastName: st
   if (!parsed.success) return err(appError("invalid_input", "Add at least a first name (up to 60 characters)."));
   const saved = await setClerkName(user.value, parsed.data.firstName, parsed.data.lastName);
   if (!saved) return err(appError("upstream_failed", "We couldn't reach the sign-in service. Try again in a moment."));
-  revalidatePath("/", "layout");
+  // The signed-in pages only: the public ones are one cached copy for everyone.
+  revalidatePath("/(app)", "layout");
   return ok(null);
 }

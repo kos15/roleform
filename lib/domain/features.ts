@@ -3,7 +3,7 @@
  * `lib/services/features.ts` reads against. Mirrors the `feature_key` enum; adding a
  * surface is a migration, a row here, and a `requireFeature` at its seams.
  */
-export type FeatureKey = "jobs" | "portfolio" | "rapid" | "roadmap" | "study" | "rounds" | "ai_checkers" | "answer_grading";
+export type FeatureKey = "jobs" | "portfolio" | "rapid" | "roadmap" | "study" | "rounds" | "ai_checkers" | "answer_grading" | "problems";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -43,6 +43,11 @@ export const FEATURES: FeatureDef[] = [
     key: "answer_grading",
     label: "Grade me (practice)",
     description: "The graded-answer call in interview practice. Off hides Grade me; practice, ratings and past grades stay.",
+  },
+  {
+    key: "problems",
+    label: "Practice library",
+    description: "The Practice tab: coding problems with an editor and tests. Off hides the tab; submissions and notes are kept.",
   },
   {
     key: "portfolio",

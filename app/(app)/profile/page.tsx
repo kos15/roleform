@@ -26,7 +26,13 @@ export default async function ProfilePage() {
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  const [loaded, clerkUser] = await Promise.all([getProfileWithDocument(userId), currentUser()]);
+  const [loaded, clerkUser, evidence, devices, prefs] = await Promise.all([
+    getProfileWithDocument(userId),
+    currentUser(),
+    getEvidenceCounts(userId),
+    getDevices(userId),
+    getNotifyPrefs(userId),
+  ]);
   const accountName = (
     <AccountName firstName={clerkUser?.firstName ?? ""} lastName={clerkUser?.lastName ?? ""} />
   );
@@ -46,9 +52,8 @@ export default async function ProfilePage() {
 
   const resume = loaded.profile.resumeJson as unknown as StoredResume;
 
-  const [bullets, evidence, suggestions] = await Promise.all([
+  const [bullets, suggestions] = await Promise.all([
     getBullets(userId, loaded.profile.id),
-    getEvidenceCounts(userId),
     getSuggestedSkills(
       userId,
       resume.skills.map((s) => s.name),
@@ -91,7 +96,7 @@ export default async function ProfilePage() {
       {/* F29: which devices hear about interview rounds. */}
       <div className="mt-8 max-w-3xl">
         <NotificationsPanel
-          devices={(await getDevices(userId)).map((d) => ({
+          devices={devices.map((d) => ({
             id: d.id,
             key: d.key,
             deviceLabel: d.deviceLabel,
@@ -99,7 +104,7 @@ export default async function ProfilePage() {
             lastSentAt: d.lastSentAt?.toISOString() ?? null,
             enabled: d.enabled,
           }))}
-          prefs={await getNotifyPrefs(userId)}
+          prefs={prefs}
         />
       </div>
 

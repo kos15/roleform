@@ -507,6 +507,8 @@ enum FeatureKey {
   ai_checkers
   /// F34: the graded-answer call in interview practice. Off hides Grade me only.
   answer_grading
+  /// F35: the Practice tab (the problem library).
+  problems
 
   @@map("feature_key")
 }
@@ -2338,4 +2340,43 @@ model StudyReminder {
   @@unique([planId, startsAt], map: "study_reminders_plan_start")
   @@index([status, dueAt], map: "study_reminders_due_idx")
   @@map("study_reminders")
+}
+
+/// ------------------------------------------------ practice library (F35)
+
+/// One row per member × problem: the member's bookmark and private notes.
+/// The problem itself lives in code (`lib/drill/library.ts`), so `slug` is not
+/// a foreign key. Status is never stored here: it is read from submissions.
+model ProblemProgress {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clerkUserId String   @map("clerk_user_id")
+  slug        String
+  bookmarked  Boolean  @default(false)
+  notes       String   @default("")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([clerkUserId, slug], map: "problem_progress_user_slug")
+  @@map("problem_progress")
+}
+
+/// One submission, append-only. Solved, attempted and the streak are all
+/// derived from these rows. JavaScript counts come from the server's sandbox;
+/// Python counts come from the member's own browser. Shape CHECKs are added
+/// by hand in the migration.
+model ProblemSubmission {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clerkUserId String       @map("clerk_user_id")
+  slug        String
+  /// javascript or python only (CHECK): the languages that are executed.
+  language    CodeLanguage
+  code        String
+  passed      Int
+  total       Int
+  /// Null when the member did not start the timer.
+  secondsUsed Int?         @map("seconds_used")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([clerkUserId, slug, createdAt], map: "problem_submissions_user_slug_idx")
+  @@index([clerkUserId, createdAt], map: "problem_submissions_user_created_idx")
+  @@map("problem_submissions")
 }

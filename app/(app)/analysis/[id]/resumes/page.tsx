@@ -42,12 +42,13 @@ export default async function ResumesTab({ params }: { params: Promise<{ id: str
   // the layout only draws it for a `ready` analysis — which left a page with
   // no score, no nav and no way back. The run's own screen is the right place
   // to be until there is something to navigate between.
-  const [analysis, drafts, portfolio, requirements, coverage] = await Promise.all([
+  const [analysis, drafts, portfolio, requirements, coverage, portfolioOn] = await Promise.all([
     getAnalysis(userId, id),
     getDrafts(userId, id),
     db.portfolioSite.findUnique({ where: { clerkUserId: userId }, select: { status: true } }),
     getRequirements(userId, id),
     getCoverage(userId, id),
+    featureEnabled("portfolio"),
   ]);
   if (!analysis) redirect("/history");
   if (analysis.status !== "ready") redirect(`/analysis/${id}`);
@@ -55,7 +56,10 @@ export default async function ResumesTab({ params }: { params: Promise<{ id: str
   // F4: the full results header — the score beside its three buckets (N4) —
   // leads Résumés only; every other section carries the sidebar's summary.
   const evidenceIds = [...new Set(coverage.flatMap((c) => c.evidenceBulletIds))];
-  const bulletTexts = await getBulletTexts(userId, evidenceIds);
+  const [bulletTexts, profile] = await Promise.all([
+    getBulletTexts(userId, evidenceIds),
+    getProfileById(userId, analysis.profileId),
+  ]);
   // G4: what stage ① actually did to the posting before it was ever read —
   // truncated for length, or a requirement excluded under IN-6 — surfaced
   // once, plainly, rather than left in a column nothing renders.
@@ -105,7 +109,6 @@ export default async function ResumesTab({ params }: { params: Promise<{ id: str
   // skill-consent.ts). Offered for the member to confirm; never added unasked.
   // Hidden while Prep and Learning are still writing, since a rebuild then
   // would race them for the same run.
-  const profile = await getProfileById(userId, analysis.profileId);
   const resume = profile?.resumeJson as unknown as StoredResume | undefined;
   const unlisted =
     resume && !backgroundRunning(analysis)
@@ -120,7 +123,7 @@ export default async function ResumesTab({ params }: { params: Promise<{ id: str
       {header}
       {/* The portfolio leads the tab: it is built from the same evidence as the
           drafts below, and it is the one thing here a member makes once. */}
-      {(await featureEnabled("portfolio")) ? (
+      {portfolioOn ? (
         <PortfolioPromo analysisId={id} used={portfolio?.status === "ready"} />
       ) : null}
 

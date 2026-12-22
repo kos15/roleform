@@ -10,6 +10,7 @@ import { AnalysisJourney } from "./analysis-journey";
 import { sectionCountLabels } from "@/lib/domain/analysis-nav";
 import { coverageBuckets } from "@/lib/domain/coverage";
 import { featureStates } from "@/lib/services/features";
+import { promoBanners } from "@/lib/services/promo/server";
 import { PromoMarquee } from "@/components/promo-marquee";
 import { ContextRail } from "./context-rail";
 
@@ -42,6 +43,8 @@ export default async function AnalysisLayout({
     getTabCounts(userId, id),
     getStudyTabCount(userId, id),
     featureStates(),
+    // <PromoMarquee> below asks again; the read is shared, so it doesn't wait.
+    promoBanners(),
   ]);
   // F31: a switched-off surface loses its tab as well as its page.
   const hidden = [

@@ -40,11 +40,15 @@ export function modelFor(role: WriterRole): LanguageModel {
 export type ReasoningEffort = "none" | "low" | "medium";
 
 /**
- * Provider options for one call. `promptCacheKey` routes requests for the same
- * agent and prompt version to the same cache, so the static prefix every
- * agent puts first is actually reused (OpenAI caches identical prefixes past
- * ~1,024 tokens).
+ * Provider options for one call.
+ *
+ * Caching is "explicit": OpenAI stores only what a call marks. Left implicit,
+ * GPT-6 stores the whole prompt of every call over 1,024 tokens and bills that
+ * write at 1.25× input, yet ours end in the member's own data, so almost
+ * nothing reads it back (a retry of the same call is the exception, and rare). No agent marks anything today: what its calls share (the
+ * system prompt, 760 tokens at most) is under the 1,024-token floor. An agent
+ * whose shared part passes it should mark it with `promptCacheBreakpoint`.
  */
 export function openaiOptions(effort: ReasoningEffort, cacheKey: string) {
-  return { openai: { reasoningEffort: effort, promptCacheKey: cacheKey } };
+  return { openai: { reasoningEffort: effort, promptCacheKey: cacheKey, promptCacheOptions: { mode: "explicit" as const } } };
 }

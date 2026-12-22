@@ -64,7 +64,7 @@ relevant, and the Learning tab tells them what to do about the rest.
 
 | Concern | Choice | Detail |
 |---|---|---|
-| Hosting | Vercel | Next.js 15 App Router; per-branch preview deploys |
+| Hosting | Vercel, functions in `syd1` (Sydney) | Next.js 15 App Router; per-branch preview deploys. The region follows the database (§5.4) |
 | Auth | Clerk | Native Supabase third-party integration |
 | Database | Supabase Postgres | Accessed via Prisma (`@prisma/adapter-pg`); RLS on every user table |
 | File storage | Supabase Storage | Buckets `resumes` (private) and `exports` (private, signed URLs) |
@@ -124,6 +124,36 @@ because three callers need a URL a modal cannot give them: Clerk's own bounce ou
 (`NEXT_PUBLIC_CLERK_SIGN_IN_URL`), the checkout button returning a signed-out visitor to `/pricing`,
 and any shared link. Both are public in `middleware.ts` and both land on `/analyze`, which holds the
 "import your résumé first" state for a new account and the working screen for everyone else.
+
+### 5.4 Speed (Dec 2026)
+
+**Functions run beside the database.** Supabase is in `ap-southeast-2` (Sydney), so `vercel.json` pins
+functions to `syd1`. Before this they ran in Washington, about 200 ms from every query, and a
+signed-in page waits for several in a row. **If the database moves, `regions` moves in the same
+release** (Mumbai is `bom1`); one without the other brings the delay back.
+
+**Public pages are cached at the edge.** No page or layout under `(marketing)` reads the session, the
+query string or headers on the server (`tests/structure/performance.test.ts`); `/status` is the one
+exception, live by definition. They re-render at most once a minute (the footer's health line), and an
+admin save of a plan or promo refreshes them at once. What depends on the visitor is asked for from the
+browser after the page arrives: the header, the phone tab bar, "Renew" on a member's own plan, the
+contact form's name and email, a `?promo=` code. Those actions answer with **data, never markup**: a
+cached page cannot render components an action sends back.
+
+**`/open/[tool]`** is where the landing page's tool buttons go. The page is the same for everyone, so it
+cannot name a member's latest analysis; this route looks it up and redirects there.
+
+**Queries that do not need each other are sent together.** `tests/app/page-waits.test.ts` counts the
+waits in a row each page makes. Reads several components share are memoised per request, and the Clerk
+role mirror is read before it is written, so a page view no longer opens a transaction to change nothing.
+
+**What is watched, on Vercel's free tier:**
+
+| Question | Where |
+|---|---|
+| Is it slow for real visitors, and on which route? | Vercel Speed Insights (`components/page-speed.tsx`). Ids and query strings are removed in the browser before anything is sent (N7) |
+| Is the database the reason? | A `[perf] slow db: 640ms waiting on 9 queries` log line, for a page that waits 300 ms or more in all, or a single query that slow in an action or the analysis run (`lib/db/meter.ts`). Numbers only, never SQL, a route's ids or a subject |
+| Errors, invocations, function duration | Vercel's Observability tab, on by default |
 
 ## 6. Data model
 
@@ -282,6 +312,18 @@ practice_attempts                      -- F34, append-only, one row per rep. RLS
   -- no CHECK on ai_run_id: it is SET NULL, and a CHECK on it would break account deletion
   -- the current rating of a question is its latest rated attempt; it is never stored twice
   -- users, workspace_settings and plan_configs gain cap_grades int default 0, CHECK 0..200 (F34)
+
+problem_progress                       -- F35, one row per member × problem: bookmark and notes. RLS (N10)
+  id, clerk_user_id, slug text, bookmarked bool default false, notes text default '', updated_at
+  UNIQUE (clerk_user_id, slug)          -- slug names a problem in lib/drill/library.ts, not a row
+  CHECK problem_progress_slug: slug ~ '^[a-z0-9-]{1,80}$' · problem_progress_notes_len: char_length(notes) <= 4000
+
+problem_submissions                    -- F35, append-only, one row per Submit. RLS (N10)
+  id, clerk_user_id, slug text, language code_language, code text, passed int, total int,
+  seconds_used int null, created_at
+  CHECK problem_submissions_slug · _language IN ('javascript','python') · _code_len 1..12000
+        · _counts: total 1..50 AND passed 0..total · _seconds: null or 0..86400
+  -- solved, attempted and the streak are derived from these rows; none is stored
 
 question_answers                       -- worked answers, drafted on demand (F7.2)
   id, clerk_user_id, question_id → interview_questions UNIQUE, analysis_id
@@ -2570,6 +2612,46 @@ made without Grade me stores no text at all. The answer, notes and grade JSON ne
 **Out of scope.** "Answer the follow-up" (graded) — there is no rubric for a generated follow-up; the
 FAANG question bank (listed in PENDING.md); a scored mock interview (D3).
 
+### F35 — Practice library (Dec 2026)
+
+**Scope.** A top-level **Practice** tab (`/practice`, `/practice/[slug]`): curated coding problems with
+an editor, tests, hints, a written solution, submissions and notes. It belongs to no analysis, so a
+member can use it before pasting a posting. It is not rapid prep (F26, one timed challenge inside an
+analysis) or interview practice (F34, spoken answers): it borrows F26's bank and sandbox and nothing
+from F34.
+
+**Free, no model call.** No action here calls a model, so there is no `QuotaKey` (N22). The only limit is
+a burst guard, `LIMITS.problemRun`, 300 runs and submissions an hour, because running code costs CPU.
+
+**The problems.** `lib/drill/library.ts` joins two sets in one shape: the F26 DSA bank (JavaScript and
+Python run; Java and C++ answers can be read) and `lib/drill/js-bank.ts`, the JavaScript set (closures,
+timers, promises, polyfills, state, caching, UI internals). Statements, tests and answers are our own
+wording. `tests/drill/library.test.ts` runs every one: each reference passes all of its tests, each
+blank starter fails at least one. **Problems carry no company names**: we have no source for who asks
+what, and the page says nothing it cannot source. The side panel filters by topic instead.
+
+**The list.** Filters by kind, difficulty, status, topic and text, kept in the address. Streak and solved
+counts beside it, always counts (N16). Days are counted in the browser's time zone after mount.
+
+**The problem page.** Three panels side by side from 1360px, two columns from 1024px, stacked below.
+**Run** tries the first three tests and records nothing. **Submit** runs them all and appends a
+`problem_submissions` row. The timer is optional and counts up. Drafts live in `localStorage`. Hints open
+one at a time. The solution is fetched only when asked for, so it is never in the page's source.
+
+**Desktop note.** "This works better in desktop mode." On the list at every width, on a problem below
+1024px where the panels stack, and in the phone sheet's row.
+
+**Running code.** JavaScript: `lib/drill/problem-runner.ts`, the F26 QuickJS sandbox with a test script
+that may `await`. Timers run on a virtual clock, so a debounce test is exact and instant. One context per
+case; 1 s per case, 4 s per run; console output kept and bounded. Python: the F26 Pyodide worker in the
+member's browser, whose counts the server stores as reported (honest self-practice data, as in F26). A
+Python submission is refused unless it covers every test.
+
+**Privacy.** Code and notes are the member's alone: RLS on both tables, deleted with the account by both
+delete paths, never logged, and never repeated in an error (N7).
+
+**Switch (F31).** `problems`, "Practice library". Off hides the tab and the sheet row, 404s both pages
+and refuses every action; rows are kept.
 
 ## 10. AI layer
 
@@ -2604,8 +2686,13 @@ call writes an `ai_runs` row (`check_fabrication`, `check_answer_claims`, `check
 `lib/ai/agents/guards.ts` over `lib/domain/guardrails.ts`) and applied by `runAgent`, so none can be
 forgotten at a call site. PostingReader and ProfileReader also get a semantic injection check (Jev);
 a flag is counted and the run proceeds (IN-5). Prompts put static rules first and the run's data last
-behind a fixed separator, with a per-agent `promptCacheKey`, so large shared prefixes are cached;
-`ai_runs.cached_input_tokens` shows the hit rate. Tailoring calls stay one bullet plus one
+behind a fixed separator, with a per-agent `promptCacheKey`. **Provider prompt caching is set to
+`explicit` (Dec 2026), so nothing is written to it.** GPT-6's default writes the whole prompt at 1.25×
+the input price, and a later call can only reuse it if it starts with the same 1,024 tokens. Outside a
+rare retry ours do not: the longest shared system prompt is about 760 tokens, and everything after it is that run's own
+data. If a system prompt ever passes 1,024 tokens, mark a breakpoint at its end instead.
+`ai_runs.cached_input_tokens` shows the hit rate. Finished answers are reused from our own database
+(the posting's `content_hash`, stored answers, learning bundles), which costs no tokens at all. Tailoring calls stay one bullet plus one
 requirement — below the provider's ~1,024-token cache floor, and that scoping outranks caching.
 
 **Evals:** `pnpm eval <agent> [--set] [--arm gpt5|gpt5+jev] [--dry]` (`scripts/evals/`), run by hand at a
@@ -2750,6 +2837,12 @@ saveAttempt({ questionId, attemptId?, rating?, checkpointsTicked?, secondsUsed? 
 setQuestionPractice({ questionId, starred?, notes? })       // F34, upsert, no model
 gradeAttempt({ questionId, attemptId?, answerText })        // F34, meter 'grades'; → { attemptId, grade }
                                                             //   answer_grading switch, rate-limited, one call
+
+runProblem({ slug, code })                → ProblemRun          // F35, first three tests; stores nothing
+submitProblem({ slug, language, code, secondsUsed?, browserRun? }) → { run, submission }
+                                                            //   F35, every test; appends one row
+setProblemProgress({ slug, bookmarked?, notes? })           // F35, upsert
+openProblemSolution(slug)                 → { approach, optimalTime, optimalSpace, code } // F35
 
 buildRevisionDeck(analysisId, minutes)    → { minutes, cards }  // F26, cached per budget; meter 'revision'
 startQuizRound(analysisId, count, level)  → RoundView           // F26, no answers sent; meter 'quiz'
