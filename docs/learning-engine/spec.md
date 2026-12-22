@@ -94,7 +94,7 @@ Nine logical steps, **two billable LLM stages on a warm cache, three on a cold o
 | S3 | free-text terms | `skill_id[]` + confidence | no match ≥ threshold | park as `unresolved`, exclude from gaps |
 | S4 | requirements + claims | `gaps[]` ranked | — | pure function, unit-testable |
 | S5 | `skill_id` + level | `resources[]` | empty bundle | roadmap.sh node fallback (§11) |
-| S6 | gaps + resource metadata **only** | plan JSON | hallucinated resource | OUT-1 rejects, 1 repair retry |
+| S6 | gaps + resource metadata **only** | plan JSON | wrong or missing skill | 1 repair retry; no resource ID is asked for |
 | S7 | plan JSON | validated payload | validation fail | serve degraded (resources w/o narrative) |
 
 **S6 never receives chunk text.** It receives resource *metadata* (title, author, duration,

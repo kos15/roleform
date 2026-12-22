@@ -88,6 +88,8 @@ export default async function PrepTab({
           whyTheyAsk: q.whyTheyAsk,
           frame: q.frame,
           evidence: q.evidenceBulletIds.map((bid) => bulletTexts.get(bid) ?? "").filter(Boolean),
+          followUps: q.followUps,
+          redFlag: q.redFlag,
         }))}
       />
     </>

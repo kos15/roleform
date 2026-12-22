@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COMPLEXITY_VERDICTS, CORRECTNESS, DIFFICULTIES, VALUE_TYPES } from "@/lib/domain/drill";
+import { COMPLEXITY_VERDICTS, CORRECTNESS, DIFFICULTIES, VALUE_TYPES, type CodeLanguage } from "@/lib/domain/drill";
 
 /**
  * F26 — the rapid-prep contracts.
@@ -157,8 +157,15 @@ const challengeShape = <T extends z.ZodTypeAny>(topic: T) =>
     solution: z.string().min(20).max(4000).describe("The same optimal solution in the requested language."),
   });
 
-export function generatedChallengeSchema(topics: Topics) {
-  return challengeShape(z.enum(topics));
+/**
+ * In JavaScript the solution IS `referenceJs`, so the model is not asked to
+ * write it twice; the service copies it into the stored row.
+ */
+export type GeneratedChallenge = Omit<StoredChallenge, "solution"> & { solution?: string };
+
+export function generatedChallengeSchema(topics: Topics, language: CodeLanguage): z.ZodType<GeneratedChallenge> {
+  const full = challengeShape(z.enum(topics));
+  return language === "javascript" ? full.omit({ solution: true }) : full;
 }
 
 export const StoredChallengeSchema = challengeShape(z.string());

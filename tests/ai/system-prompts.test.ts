@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { PROMPT_VERSIONS, SYSTEM } from "@/lib/ai/system-prompts";
 import { SYSTEM_V2 } from "@/lib/ai/system-prompts/archive/v2";
+import { SYSTEM_2026_12 } from "@/lib/ai/system-prompts/archive/2026-12";
 import { GENERATE_QUESTIONS_V6 } from "@/lib/ai/system-prompts/archive/interview-questions-v6";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -17,15 +18,15 @@ describe("system prompts", () => {
     expect(hashes(SYSTEM)).toEqual({
       extractProfile: "89ef9e5b543c19f838152209a5e6f7e56eabed7931d318dbdc600ac43faeda0f",
       transcribeDocument: "c2a15d0dd691f0421a557e26c1d7cf89758db1792853b63f820b775280f63e95",
-      analyzeJd: "4a1587adedd740393de9e9ede971737a67db20066b8bbeb210bbef801acde6b3",
-      tailorBullets: "543d21b323f902062aa44e5aba45ed8d75669406d9cae47261c60b1ced2dfdd0",
+      analyzeJd: "bf579ee918fbff6f1e9b43e17fd56600c1bf8edd7c4ca3f2c1d3581738f3c8f6",
+      tailorBullets: "c6e577de748b78242cc0a6ecdf758dee9801a55d718e90fe8bf93faff5b84f86",
       tailorSummary: "75d09759b76cd4bd0778eaa74e261515a11e4b0918979b6227731cfbd2470141",
-      generateQuestions: "4eebe430ae4ae48799e41372ff359eb11a09a5dc9a4d497df6ffca8f550e0c5a",
-      answerQuestion: "53917158916daa36be084ac63cdded06cd1654418484de01b9d9f754367bde02",
-      synthesisePlan: "a7b0d225a56c67c8f3c8470ee71de7fffcc13d28d68e1590254e96443703872a",
+      generateQuestions: "f1b520327de4eb84ea6d359ca7aaa706b44641606f528a304409653a1239d95b",
+      answerQuestion: "081af7708ac991621743de0caaead17bec7d8937ea1b31fe77cc7a859e22bd64",
+      synthesisePlan: "b7dfe31490b1db98d13a7c70b7245b629e3f064342909eaef76053060cc44fa5",
       revisionCards: "332ca1e78746f6536f1e7055f645b2c3e4177d11cdf25582305d8885f47f5bdc",
       quizRound: "357c49f4426daa583de5610c849898ec315cdf2eb53b7a7b25897422355318e6",
-      codingChallenge: "d5a9e5d0fa963492a9279b69998494c244db1445319d649d0c248b7a91378031",
+      codingChallenge: "e8480b43fb0f44d239fd371e5ec439c4c0367c2d6df232fdb4ac61d0bee3df39",
       codeReview: "38635a2b7906f1ead734690b4b20ae181dc30fc08bd075d860d8e854ee3df611",
       gradeAnswer: "1ae017c70ac9db6fbcf7adbca89d5346c243db5d221728072cd37cc6eb287764",
     });
@@ -49,8 +50,19 @@ describe("system prompts", () => {
 
   it("the archived interview-questions@6 is byte-identical", () => expect(sha(GENERATE_QUESTIONS_V6)).toBe("1c4d61c50ecbaf3994aa5cba5d2b250af393ff6a89c99834c7091be2f70fee89"));
 
-  it("@7 asks for checkpoints, follow-ups and a red flag about the answer", () => {
-    for (const s of ["checkpoints are three things", "followUps:", "redFlag:", "claiming experience the profile does not show", "written about the answer"]) expect(SYSTEM.generateQuestions).toContain(s);
+  it("the archived 2026-12 prompts are byte-identical", () => {
+    expect(hashes(SYSTEM_2026_12)).toEqual({
+      generateQuestions: "4eebe430ae4ae48799e41372ff359eb11a09a5dc9a4d497df6ffca8f550e0c5a",
+      answerQuestion: "53917158916daa36be084ac63cdded06cd1654418484de01b9d9f754367bde02",
+      tailorBullets: "543d21b323f902062aa44e5aba45ed8d75669406d9cae47261c60b1ced2dfdd0",
+      synthesisePlan: "a7b0d225a56c67c8f3c8470ee71de7fffcc13d28d68e1590254e96443703872a",
+      analyzeJd: "4a1587adedd740393de9e9ede971737a67db20066b8bbeb210bbef801acde6b3",
+      codingChallenge: "d5a9e5d0fa963492a9279b69998494c244db1445319d649d0c248b7a91378031",
+    });
+  });
+
+  it("@8 asks for checkpoints, follow-ups and a red flag about the answer", () => {
+    for (const s of ["- checkpoints: three things", "followUps:", "redFlag:", "claiming experience the profile does not show", "written about the answer", "Write exactly the number asked for each round", 'or "none" when it probes no single one']) expect(SYSTEM.generateQuestions).toContain(s);
   });
 
   it("answer-grade@1 reads the answer as data and carries no verdict", () => {
@@ -61,15 +73,15 @@ describe("system prompts", () => {
     expect(PROMPT_VERSIONS).toEqual({
       extractProfile: "extract-profile@4",
       transcribeDocument: "transcribe-document@2",
-      analyzeJd: "analyze-jd@4",
-      tailorBullets: "tailor-bullets@5",
+      analyzeJd: "analyze-jd@5",
+      tailorBullets: "tailor-bullets@6",
       tailorSummary: "tailor-summary@5",
-      generateQuestions: "interview-questions@7",
-      answerQuestion: "question-answer@5",
-      synthesisePlan: "learning-plan@4",
+      generateQuestions: "interview-questions@8",
+      answerQuestion: "question-answer@6",
+      synthesisePlan: "learning-plan@5",
       revisionCards: "revision-cards@4",
       quizRound: "quiz-round@4",
-      codingChallenge: "coding-challenge@4",
+      codingChallenge: "coding-challenge@5",
       codeReview: "code-review@3",
       gradeAnswer: "answer-grade@1",
     });

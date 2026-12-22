@@ -254,9 +254,9 @@ async function executeAnalysis(args: {
 
   let requirements: DomainRequirement[];
   let skillIdByName: Map<string, string>;
-  // Only `title` and `company` are read downstream; the rest of JdMeta is
+  // Only `title`, `company` and `seniority` are read downstream; the rest of JdMeta is
   // written to the analysis row and never looked at again in this function.
-  let jobMeta: { title: string; company: string };
+  let jobMeta: { title: string; company: string; seniority: string | null };
 
   if (done.reading) {
     // The requirements are already rows, and rows are what everything
@@ -267,7 +267,7 @@ async function executeAnalysis(args: {
     skillIdByName = await resolveSkillIds(
       requirements.map((r) => r.skillName).filter((n): n is string => Boolean(n)),
     );
-    jobMeta = { title: analysis.title ?? "", company: analysis.company ?? "" };
+    jobMeta = { title: analysis.title ?? "", company: analysis.company ?? "", seniority: analysis.seniority };
   } else {
     const jd = await analyzeJd({ clerkUserId, analysisId, rawText: analysis.rawText });
     if (!jd.ok) {
@@ -341,14 +341,13 @@ async function executeAnalysis(args: {
         // createAnalysis before this stage ran), never overwritten — G4/G3.
         stageState: {
           ...readStageState(analysis.stageState),
-          usedRegions: jd.value.analysis.usedRegions,
           truncated: jd.value.truncated,
           protectedNotice,
         },
       },
     });
 
-    jobMeta = { title: meta.title, company: meta.company };
+    jobMeta = { title: meta.title, company: meta.company, seniority: meta.seniority };
   }
 
   emit({ stage: "reading", state: "done", progressPct: progressFor("reading", "done") });
@@ -927,19 +926,19 @@ async function measurePages(
 }
 
 /** Bullets get ranked, not just truncated (PR-5): interview.ts stays unaware of coverage. */
-const MAX_QUESTION_BULLETS = 40;
+const MAX_QUESTION_BULLETS = 24;
 
 async function writeQuestions(args: {
   clerkUserId: string;
   analysisId: string;
-  meta: { title: string; company: string };
+  meta: { title: string; company: string; seniority: string | null };
   requirements: DomainRequirement[];
   bullets: DomainBullet[];
   coverage: DomainCoverageItem[];
   absent: DomainRequirement[];
 }) {
   // Trimmed by relevance before the call, not by the model (PR-5, G15). A
-  // profile with more than forty bullets used to send every one of them on
+  // profile with more than the cap used to send every one of them on
   // every analysis; `rankBullets` (already computed for tailoring, reused
   // here rather than duplicated) puts the ones a coverage item actually
   // cited first, so the cut falls on the bullets least likely to matter.
@@ -952,14 +951,14 @@ async function writeQuestions(args: {
     analysisId: args.analysisId,
     jobTitle: args.meta.title,
     company: args.meta.company,
+    seniority: args.meta.seniority,
     requirements: args.requirements,
     bullets: rankedBullets,
-    absentRequirements: args.absent,
+    absentRequirementIds: args.absent.map((r) => r.id),
   });
   if (!result.ok) throw new Error(result.error.code);
 
-  const byText = new Map(args.requirements.map((r) => [r.text, r.id]));
-  const rows = toQuestionRows({ clerkUserId: args.clerkUserId, analysisId: args.analysisId, questions: result.value.questions, requirementIdByText: byText });
+  const rows = toQuestionRows({ clerkUserId: args.clerkUserId, analysisId: args.analysisId, questions: result.value.questions });
   if (rows.length > 0) await db.interviewQuestion.createMany({ data: rows });
 }
 

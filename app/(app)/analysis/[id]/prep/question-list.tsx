@@ -5,6 +5,7 @@ import * as Accordion from "@radix-ui/react-accordion";
 import { ChevronDown, CircleCheck } from "lucide-react";
 import { Card, Tag } from "@/components/ui";
 import { AnswerPanel } from "./answer-panel";
+import { PushOn } from "./push-on";
 import type { QuestionType, QuestionView } from "./types";
 
 /**
@@ -243,11 +244,14 @@ export function QuestionList({
                         </div>
                       )}
 
+                      <PushOn followUps={q.followUps} redFlag={q.redFlag} />
+
                       <AnswerPanel
                         questionId={q.id}
                         isOpen={isOpen}
                         hasStored={answered.has(q.id)}
                         isGap={q.type === "gap"}
+                        showFollowUps={q.followUps.length === 0}
                         onDrafted={markAnswered}
                       />
                     </div>

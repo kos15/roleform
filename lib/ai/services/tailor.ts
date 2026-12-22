@@ -1,6 +1,6 @@
 import "server-only";
 import { runAgent } from "../agents/define";
-import { bulletTailor } from "../agents/bullet-tailor";
+import { bulletTailor, settleRewrite } from "../agents/bullet-tailor";
 import { summaryTailor } from "../agents/summary-tailor";
 import { checkFabrication } from "@/lib/domain/fabrication";
 import type { DomainBullet, DomainRequirement, Result, Transform } from "@/lib/domain/types";
@@ -21,7 +21,7 @@ import type { DomainBullet, DomainRequirement, Result, Transform } from "@/lib/d
  *
  * Three layers stand between the model and the database:
  *   1. the Zod schema                       (N6)
- *   2. id verification + one corrective retry
+ *   2. the agent's own check + one corrective retry
  *   3. the pure fabrication guard, then verbatim fallback
  * The FK is the fourth, and it is the one that cannot be talked around (N1).
  */
@@ -92,9 +92,10 @@ export async function tailorBullet(args: {
 
   const returned = outcome.value.value;
   const tokensUsed = outcome.value.inputTokens + outcome.value.outputTokens;
+  const settled = settleRewrite(returned, bullet.text);
   const findings = checkFabrication({
     source: bullet.text,
-    rewritten: returned.rewrittenText,
+    rewritten: settled.text,
     profileTerms: args.profileTerms,
   });
 
@@ -119,8 +120,8 @@ export async function tailorBullet(args: {
     value: {
       sourceBulletId: bullet.id,
       originalText: bullet.text,
-      rewrittenText: returned.rewrittenText,
-      transform: returned.transform,
+      rewrittenText: settled.text,
+      transform: settled.transform,
       targetsRequirementId: requirement.id,
       aiRunId: outcome.value.aiRunId,
       blockedBy: [],

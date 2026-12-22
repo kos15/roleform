@@ -39,7 +39,7 @@ and re-weighted."* Everything below is that sentence, enforced.
 - Per-analysis: JD via paste **or** file upload → posting metadata + requirements
 - Coverage: Strong match / Partial evidence / Not evidenced, plus the match score (§6)
 - **Tab 1 — Resumes:** up to eleven tailored drafts across eight template families, evidence-bound, with per-draft diff, preview, Compare two, Download all
-- **Tab 2 — Prep:** twelve likely interview questions, four flagged most likely, tabbed by family (technical and system design get their own), each with why they ask, a three-point answer framework, the profile evidence to pull from, and a full worked answer on demand
+- **Tab 2 — Prep:** twelve likely interview questions, four flagged most likely, tabbed by family (technical and system design get their own), each with why they ask, a three-point answer framework, the profile evidence to pull from, the follow-ups and the red flag, and a full worked answer on demand
 - **Tab 3 — Learning:** skill gaps ordered by posting mention count, each with your level vs required, and two curated courses
 - History of past analyses
 - Export: DOCX + PDF per draft; zip for all
@@ -331,6 +331,7 @@ question_answers                       -- worked answers, drafted on demand (F7.
   sections     jsonb  -- [{heading, body}]      general knowledge, no personal claim
   resume_hooks jsonb  -- [{bulletId, useIt}]    the ONLY first-person material
   follow_ups text[], key_concepts text[], ai_run_id → ai_runs null, created_at
+  -- follow_ups is copied from the question (interview_questions.follow_ups), not written here.
   -- resume_hooks[].bulletId is validated against experience_bullets in the AI
   -- layer and again on read; a hook that loses its bullet is dropped, not shown.
 
@@ -874,7 +875,8 @@ JD-relevant ones the profile actually contains, summary line assembled only from
 
 **Guardrails**
 - A rewrite introducing a metric, tool, or seniority level absent from the source fails validation.
-- Every returned `source_bullet_id` is verified against the input set. Invented id → one corrective retry → verbatim fallback.
+- One call carries one bullet and the server sets `source_bullet_id` itself; no id is asked of the model or returned by it.
+- The model decides the transform first. For `verbatim`, `omit` or a rewrite identical to the source, the member's own text is stored and the Jev check is skipped. A rewrite that still fails after one retry falls back to verbatim.
 - Numbers only if present on the source bullet.
 
 **Acceptance:** the M4 fabrication eval passes at zero (§12).
@@ -901,9 +903,26 @@ user the fix. Do not remove it.
 
 ### F7 — Tab 2: Prep
 
-Twelve questions from the responsibilities and the profile gaps; four flagged **Most likely**. Each
-expands to **Why they ask**, a three-point **Answer framework**, and **Pull from** the profile
-evidence.
+Up to twelve questions from the responsibilities and the profile gaps; four flagged **Most likely**. Each
+expands to **Why they ask**, a three-point **Answer framework**, **Pull from** the profile evidence,
+**They'll push on** (two follow-ups) and **What sinks it** (the red flag). The last two show only
+when the question has them.
+
+**The mix** is set by the server (`lib/domain/question-mix.ts`), from the title and seniority:
+
+| Role | technical | system_design | behavioral | situational | culture | gap |
+|---|---|---|---|---|---|---|
+| Engineering, mid / senior / staff / lead / director / unstated | 3 | 2 | 3 | 1 | 1 | 2 |
+| Engineering, junior | 4 | 1 | 3 | 1 | 1 | 2 |
+| Engineering, intern | 4 | 0 | 3 | 2 | 1 | 2 |
+| Everything else | 3 | 0 | 4 | 2 | 1 | 2 |
+
+`gap` is `min(2, absent requirements)`; each unused gap slot goes to situational, then technical.
+The model writes one flat list to the stated mix. The server (`assembleQuestions`) interleaves the
+families, maps the short refs (`B1`, `R1`) back to ids, drops a non-gap question left without
+evidence, and flags the first four **Most likely**; the model never writes `likely`. A wrong mix, a
+non-gap question without evidence or three or more stiff-sounding questions
+(`lib/domain/question-voice.ts`) asks for one rewrite, and never fails the stage.
 
 - Non-gap questions must cite evidence (N2), enforced by CHECK.
 - Gap questions coach honest positioning — what to lean on instead, what you're doing about it. Never a fabricated credential.
@@ -921,15 +940,26 @@ should say so rather than hide the tab. `system_design` is its own enum value, n
 
 A framework is right for rehearsing a behavioural answer and wrong for a technical or design one,
 where the substance *is* the answer. Any question can be expanded into a full worked answer:
-headline, three-to-five sections, follow-ups the interviewer would push into, and the concepts to be
-solid on.
+headline, three-to-five sections, and the concepts to be solid on.
+
+Follow-ups are the question's own two, copied into the answer row, so there is one set. The answer
+panel lists them only when the card did not (a question written before F34 has none; an older answer
+still shows its own).
+
+The answer's shape follows the question's type, one line in the prompt: a behavioural answer is the
+beats of the candidate's story (what each beat must contain, never supplying the detail), situational
+is the order of actions, system design is scope, core design, first break and trade-off, technical is
+answer, mechanism and limit, culture is a reason from the posting then the kind of evidence that
+belongs there. A gap has its own line. A headline, section heading or body with a first-person past claim
+("I led", "we cut") is rejected and rewritten once, whether or not the Jev checker runs
+(`claimsForCandidate`, `lib/domain/guardrails.ts`).
 
 **The fabrication boundary is enforced by splitting the answer, not by prompting care:**
 
 | Block | Rule |
 |---|---|
 | `sections` | General knowledge about the subject. Makes no claim about the candidate, so there is nothing here to fabricate. |
-| `resumeHooks` | The only first-person material. Each cites one `experience_bullet` and restates only what that bullet already claims. A hook citing an unknown id is dropped at generation and again on read. |
+| `resumeHooks` | The only first-person material. Each cites one `experience_bullet` and restates only what that bullet already claims. The model cites a short ref (`B1`) from an enum of the bullets it was shown; the server maps it to the id, drops one it cannot map, and drops a hook whose bullet is gone on read. |
 
 An empty `resumeHooks` is a correct answer — the UI says so plainly rather than reaching for an
 example that isn't there.
@@ -992,7 +1022,10 @@ justification — request-time work is billed on every run, ingest-time work is 
 users.
 
 **S6 never receives chunk text.** It gets resource *metadata* — title, author, duration, entry point,
-and a one-line precomputed summary. This is the single largest token saving in the design: passing
+and a one-line precomputed summary. At most one resource per gap, with no id: the model returns a
+`materialNote` sentence about it (`""` when there is none), and the note is stored only on the course
+it was written about, so a replacement for a dead link never inherits it. A staged bullet or note left
+empty although its bullet or material was given asks for one rewrite, and never fails the plan. This is the single largest token saving in the design: passing
 retrieved passages is what makes naive RAG expensive, and here it would buy nothing, because the
 synthesiser's job is framing, not summarising.
 
@@ -1053,7 +1086,7 @@ Production builds run `pnpm deploy:catalog` (N25): when the hash of the seed row
 | IN-6 | A discriminatory requirement never becomes a gap; flagged once, neutrally |
 | OUT-1 | Every resource id resolves to a live row; the schema has no URL field |
 | OUT-2 | Every staged bullet traces to a real bullet and is phrased prospectively |
-| OUT-4 | Every `why_it_matters` is grounded in a verbatim JD span |
+| OUT-4 | The stored quote is the requirement's own `evidence_quote`, set by the server; `why_it_matters` is written from it |
 | OUT-5 | The narrative uses the evidence bucket it was given |
 | OUT-6 | No odds, no comparison to other candidates, no "deficiency" |
 
@@ -1906,7 +1939,7 @@ purpose's existing fallback.
 
 **Per-call inputs are trimmed by pure ranking before the call is made — never by asking a model to
 ignore content** (PR-5). `answerQuestion`'s `otherBullets` narrows to the top 12 by term overlap
-with the question (`lib/ai/services/answer.ts`'s `rankByOverlap`). `generateQuestions`'s bullets cap at 40,
+with the question (`lib/ai/services/answer.ts`'s `rankByOverlap`). `generateQuestions`'s bullets cap at 24,
 ranked by coverage relevance. The JD itself is pre-stripped of boilerplate — benefits, EEO,
 "About us" — by `lib/domain/jd-segment.ts`'s `stripBoilerplate()`, a conservative regex on
 headings with an absolute floor (not a percentage — a percentage floor reverts stripping on
@@ -2005,7 +2038,9 @@ challenges draw only on `hard_skill` and `responsibility` requirements.
 **1. Revise** (`/rapid`). The user picks the time left before the interview: 10 · 20 · 30 · 45
 minutes → 5 · 10 · 14 · 20 cards (`cardsForBudget`). Each card: recall question (front), answer,
 2–4 key points, optional example, the trap interviewers probe. One mid-tier call per budget, cached
-in `revision_decks` (unique per analysis × minutes); reopening is a read. A session timer and
+in `revision_decks` (unique per analysis × minutes); reopening is a read. A budget shorter than a deck
+already built is a slice of the nearest longer one (`withDeckSlices`: one card of each topic before a
+second of any, priority order kept): no model call, no session used, no row written. A session timer and
 "n of m known" (N16) are client-only. The verify step rejects any card that talks about the
 candidate's own experience (§3).
 
@@ -2021,7 +2056,8 @@ language (JavaScript · Python · Java · C++).
   hints and an optimal solution in all four languages. Zero tokens to start. `pnpm check:drill`
   runs every JS and Python solution against its own tests.
 - *From this posting*: one mid-tier call writes a problem with a typed signature, 5–10 tests, three
-  hints, `referenceJs` and a solution in the chosen language. **Every test is re-run against
+  hints, `referenceJs` and a solution in the chosen language (for JavaScript the schema has no
+  `solution`: the server stores `referenceJs` as the solution). **Every test is re-run against
   `referenceJs` in the QuickJS sandbox before anyone sees it**; tests the reference fails are
   dropped, and fewer than four survivors triggers the corrective retry.
 - Starter code in every language comes from the one typed signature (`starterCode`), so a stub can
@@ -2111,7 +2147,11 @@ prior text for one release; `SYSTEM_V1` is removed (PR-6).
 backoff (`maxRetries: 3`) and are never answered with a "your output was invalid" correction —
 the output never arrived. Each attempt has a wall-clock timeout (default 120 s) so a hung request
 fails with a message rather than the platform killing the function. Calls can attach files (the
-OCR pass); bytes are never logged (N7).
+OCR pass); bytes are never logged (N7). An agent may also state a soft rule, `prefer`: after
+`verify` passes it can ask for one rewrite (from the same retry budget). It never fails the call —
+if the rewrite fails, or passes but the agent's `worse` says it lost ground, the first usable result
+is kept. It is ignored on an agent with a checker. Every attempt that reported usage is counted on
+the one `ai_runs` row, including one cut off or rejected by the schema.
 
 **Import.** See F1: more formats, OCR, the lenient draft, visible attempts, resumable failure,
 paste fallback.
@@ -2524,8 +2564,8 @@ when graded** the typed answer, the grade JSON and the ai run. **The current rat
 its latest *rated* attempt** — it is never stored twice, and a graded-only attempt (rating null)
 never changes it. The heat map and streak derive from `practice_attempts.created_at`, so a re-rate
 keeps its day. Both tables cascade from `analyses → interview_questions`, so deleting an analysis or
-an account removes them. `checkpoints` (exactly 3), `follow_ups` (1–3) and `red_flag` are written by
-the existing question-writer call (`interview-questions@7`, `maxOutputTokens` 12,000) — no new call.
+an account removes them. `checkpoints` (exactly 3), `follow_ups` (exactly 2 since @8) and `red_flag` are written by
+the existing question-writer call (`interview-questions@8`, `maxOutputTokens` 12,000) — no new call.
 The verify step rejects a checkpoint or red flag that scripts a candidate claim
 (`scriptsCandidateClaim`, `lib/domain/guardrails.ts`).
 
@@ -2664,16 +2704,16 @@ ceilings include reasoning tokens, which are metered like any other.
 |---|---|---|---|---|---|
 | `extract_profile` | `extractProfile` | `DraftResumeSchema` | writer | 0 per call; up to 3 visible client attempts (F1) | — |
 | `transcribe_document` | `transcribeDocument` | `TranscriptionSchema` | writer | 1 | — |
-| `analyze_jd` | `analyzeJd` | `JdAnalysisSchema` | writer-fast | 1 | — |
-| `tailor_bullet` | `tailorBullet` | `TailoredBulletSchema` | writer | 1, then fail open to original | Jev fabrication, 1 rewrite, then verbatim |
+| `analyze_jd` | `analyzeJd` (`analyze-jd@5`) | `JdAnalysisSchema` | writer-fast | 1 | — |
+| `tailor_bullet` | `tailorBullet` (`tailor-bullets@6`: transform decided first, no ids) | `TailoredBulletSchema` | writer | 1, then fail open to original | Jev fabrication, 1 rewrite, then verbatim |
 | `tailor_summary` | `tailorSummary` | `TailorSummarySchema` | writer-fast | 1, then stock line | Jev fabrication, 1 rewrite, then stock line |
-| `interview_questions` | `generateQuestions` (`interview-questions@7`, F34 adds checkpoints, follow-ups, red flag) | `InterviewQuestionsSchema` | writer | 1 | — |
+| `interview_questions` | `generateQuestions` (`interview-questions@8`: fixed round mix, short refs; F34 checkpoints, follow-ups, red flag) | `interviewQuestionsSchema` (per run) | writer | 1 | — |
 | `answer_grade` (F34) | `gradeAnswer` (`answer-grade@1`) | `AnswerGradeSchema` | writer-fast, effort low | 1 | Jev answer claims on the coaching prose, 1 rewrite, then "Try again" |
-| `question_answer` | `generateAnswer` | `QuestionAnswerSchema` | writer-fast | 1 | Jev answer claims, 1 rewrite, then "Try again" |
-| `synthesise_learning_plan` | `synthesisePlan` | `LearningPlanSchema` | writer | 1, then degrade to no narrative | — (N12: one call per run) |
+| `question_answer` | `generateAnswer` (`question-answer@6`: shape by question type, short refs) | `generatedAnswerSchema(refs)` | writer-fast | 1 | Jev answer claims, 1 rewrite, then "Try again" |
+| `synthesise_learning_plan` | `synthesisePlan` (`learning-plan@5`: `materialNote`, no ids or quote) | `LearningPlanSchema` | writer | 1, then degrade to no narrative | — (N12: one call per run) |
 | `revision_cards` (F26) | `generateRevisionDeck` | `revisionDeckSchema(topics, n)` | writer-fast | 1 | — |
 | `quiz_round` (F26) | `generateQuizRound` | `quizRoundSchema(topics, n)` | writer-fast | 1 | — |
-| `coding_challenge` (F26) | `generateChallenge` | `generatedChallengeSchema(topics)` | writer-fast | 1, tests re-run in sandbox | — |
+| `coding_challenge` (F26) | `generateChallenge` (`coding-challenge@5`) | `generatedChallengeSchema(topics, language)` | writer-fast | 1, tests re-run in sandbox | — |
 | `code_review` (F26) | `reviewCode` | `CodeReviewSchema` | writer-fast | 1, clamped by tests | — |
 
 **Checkers** (`lib/ai/typesafe/`) are Jev, called over `fetch` with a 2 s timeout, answers Zod-parsed.
@@ -2697,6 +2737,8 @@ requirement — below the provider's ~1,024-token cache floor, and that scoping 
 
 **Evals:** `pnpm eval <agent> [--set] [--arm gpt5|gpt5+jev] [--dry]` (`scripts/evals/`), run by hand at a
 gate. `pnpm test` (tests/ai/agents.test.ts) holds the layer's pure decisions.
+`pnpm audit:ai` prints each agent's fixed cost (system prompt and schema, offline); the register beside it is
+`docs/product/ai-audit.md`, held to the code by `tests/structure/ai-audit.test.ts`.
 
 - Every call uses `generateObject` with a Zod schema. The schema is the contract; the prompt is documentation for the model. Schema changes bump `prompt_version`.
 - Provider-agnostic — swapping providers is one import change, which is why the SDK was chosen over calling a provider API directly.
@@ -2759,7 +2801,7 @@ comment beside it — a threshold chosen by feel is a threshold nobody can re-de
 | JD is 4,000 words of boilerplate | Truncate to requirements regions; tell the user what was used. |
 | Non-English | v1 English only; detect and say so plainly. |
 | Profile has zero bullets | Block analysis — the tool has nothing to work from. |
-| Model returns an unknown bullet id | Validation failure → one corrective retry → verbatim fallback. |
+| Model names an unknown bullet | Not possible: it picks from a list of refs, and tailoring asks for no id at all. |
 | Fewer than 4 gaps | Show what exists. Never pad the Learning tab. |
 | No course for a gap | Honest "no vetted course yet" state. Never invent a link. |
 | Quota exhausted | Full read access to past analyses. Never lock a user out of their own data. |

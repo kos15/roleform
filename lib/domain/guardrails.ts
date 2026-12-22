@@ -93,9 +93,9 @@ function digitCount(s: string): number {
  * This scanner is the second of three defences and the weakest of them. The
  * first is structural (the JD travels inside a delimited block the system
  * prompt names as data). The third is output containment, and it is the real
- * one: the synthesiser returns resource IDs, the serialiser looks the URLs up
- * in our own database, and an injected instruction cannot conjure an ID that
- * exists. Assume injection gets past this function; it is designed not to
+ * one: the synthesiser has no field for a URL or a resource ID, the server
+ * reads both from our own database, and an injected instruction has nowhere to
+ * put one. Assume injection gets past this function; it is designed not to
  * matter (guardrails.md IN-5).
  *
  * A flagged run still proceeds. It is logged, and it gets the strict output
@@ -163,23 +163,6 @@ export function scanProtected(text: string): ProtectedScan {
 /** The one neutral sentence the user sees when IN-6 fired. Never accusatory. */
 export const PROTECTED_NOTICE =
   "This posting includes a requirement that may not be lawful in some jurisdictions — we've excluded it from your analysis.";
-
-/* -------------------------------------------------------- OUT-4 · groundedness */
-
-/**
- * Every gap's `why_it_matters` has to rest on something the posting actually
- * says. Ungrounded reasoning is where a model quietly invents a requirement the
- * employer never made, and the user then studies for it.
- *
- * The check is deliberately loose on wording and strict on existence: the model
- * may paraphrase, but the quote it was given must be a real span of the stored
- * requirement text. We verify the quote, not the sentence built around it.
- */
-export function isGroundedQuote(quote: string, requirementText: string, evidenceQuote: string): boolean {
-  const needle = squash(quote);
-  if (needle.length < 8) return false;
-  return squash(requirementText).includes(needle) || squash(evidenceQuote).includes(needle);
-}
 
 /* --------------------------------------------------------- OUT-2 · staged bullet */
 
@@ -297,6 +280,33 @@ const SECOND_PERSON_CLAIM =
 
 export function scriptsCandidateClaim(text: string): boolean {
   return SECOND_PERSON_CLAIM.test(text);
+}
+
+/**
+ * §3 on a worked answer's sections: a first-person past claim of fact ("I led",
+ * "my team shipped"). Teaching text passes: plans ("I'd first cut"), hypotheticals
+ * ("suppose we used"), and a sentence with a [slot] the candidate fills.
+ */
+const PAST =
+  "(?:(?!\\w*(?:eed|shed|embed)\\b)\\w{2,}ed|led|(?:re)?(?:built|wrote|made|ran)|took|grew|drove|saw|got|found|chose|held|brought|was|were|been)";
+const HAD = "(?:(?:have|had)\\s+|['’](?:ve|d)\\s+)";
+const ADVERB = "(?:(?:also|first|then|once|just|\\w+ly)\\s+)?";
+// "cut" and "set up" are also present tense: "I cut" claims, "I'd cut" plans, and "we cut" claims only with a result.
+const SAME_IN_BOTH_TENSES = "(?:cut|set up)";
+const FIRST_PERSON_CLAIM = new RegExp(
+  `\\b(?:I|[Ww]e|(?:[Mm]y|[Oo]ur)\\s+team)(?:\\s+|(?=['’]))${HAD}?${ADVERB}${PAST}\\b` +
+    `|\\bI(?:['’]ve|\\s+have)?\\s+${ADVERB}${SAME_IN_BOTH_TENSES}\\b` +
+    `|\\b(?:[Ww]e|(?:[Mm]y|[Oo]ur)\\s+team)\\s+${ADVERB}${SAME_IN_BOTH_TENSES}\\b[^.!?]{0,80}\\b(?:by|from)\\s+\\d`,
+);
+const HYPOTHETICAL = /\b(?:if|suppose|supposing|imagine|assuming|unless|whether|(?:once|until) we)\b/i;
+
+export function claimsForCandidate(text: string): boolean {
+  return text.split(/(?<=[.!?])\s+|\n+/).some((s) => {
+    if (/\[[^\]]+\]/.test(s)) return false;
+    const claim = FIRST_PERSON_CLAIM.exec(s);
+    // Read up to and including the claim, so "once we added" counts as the hypothetical it is.
+    return claim !== null && !HYPOTHETICAL.test(s.slice(0, claim.index + claim[0].length));
+  });
 }
 
 /* -------------------------------------------------------- COST · the ceiling */

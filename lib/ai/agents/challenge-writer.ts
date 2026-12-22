@@ -1,5 +1,5 @@
 import "server-only";
-import { generatedChallengeSchema, type StoredChallenge } from "../schemas/drill";
+import { generatedChallengeSchema, type GeneratedChallenge } from "../schemas/drill";
 import { PROMPT_VERSIONS, SYSTEM } from "../system-prompts";
 import { parseTestCase, type CodeLanguage, type Difficulty, type DrillTopic, type Signature } from "@/lib/domain/drill";
 import { loadSandbox, runJsCasesSync } from "@/lib/drill/sandbox";
@@ -18,7 +18,7 @@ export interface ChallengeWriterInput {
 export const MIN_VERIFIED_TESTS = 4;
 
 /** Runs every generated test against the model's own reference solution in QuickJS. */
-export async function verifiedTests(value: StoredChallenge) {
+export async function verifiedTests(value: GeneratedChallenge) {
   const sig: Signature = { functionName: value.functionName, params: value.params, returnType: value.returnType };
   const parsed = value.tests
     .map((t) => ({ t, c: parseTestCase(t, sig) }))
@@ -40,7 +40,7 @@ export const challengeWriter = defineAgent({
   name: "coding_challenge",
   promptVersion: PROMPT_VERSIONS.codingChallenge,
   model: "writer-fast",
-  schema: (i: ChallengeWriterInput) => generatedChallengeSchema(enumOf(i.topics)),
+  schema: (i: ChallengeWriterInput) => generatedChallengeSchema(enumOf(i.topics), i.language),
   system: SYSTEM.codingChallenge,
   staticContext: prompt.staticContext,
   dynamicContext: prompt.dynamicContext,

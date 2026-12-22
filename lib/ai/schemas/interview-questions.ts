@@ -4,9 +4,7 @@ import { z } from "zod";
  * Interview question contract (F7, N2).
  *
  * The DB CHECK is the real guard: a non-gap question with empty evidence is
- * rejected by Postgres. The schema states the same rule so the model has a
- * chance to obey it, and so a violation shows up as a schema failure in
- * `ai_runs` rather than a silent 500.
+ * rejected by Postgres, and `assembleQuestions` drops one before it gets there.
  *
  * `frame` is scaffolding, not a script. For a gap question it coaches honest
  * positioning — what to lean on instead, what you're doing about it — and
@@ -14,57 +12,52 @@ import { z } from "zod";
  *
  * `system_design` is a first-class type rather than a flavour of `technical`.
  * The Prep tab surfaces the two separately, and a role that never designs a
- * system should honestly produce none of them — the count is not padded to
- * fill a tab.
+ * system should honestly produce none of them: its count in the mix is zero
+ * and the type is not offered.
+ *
+ * The schema is built per run. Bullets and requirements are named by short refs
+ * (`B1`, `R1`) offered as enums, so an invented id is unrepresentable. No
+ * `.describe()`: the system prompt's Fields list is the one home for these (PR-1).
  */
 
-export const InterviewQuestionSchema = z.object({
-  type: z.enum(["behavioral", "technical", "situational", "gap", "culture", "system_design"]),
-  text: z
-    .string()
-    .min(10)
-    .max(300)
-    .describe("A question this posting would plausibly produce. Never a generic stock question."),
-  likely: z.boolean().describe("True for the four most probable, given the posting's emphasis."),
-  whyTheyAsk: z
-    .string()
-    .min(10)
-    .max(240)
-    .describe("Tie this to something the posting actually says."),
-  frame: z
-    .array(z.string().min(5).max(160))
-    .length(3)
-    .describe("Three points of scaffolding for the answer. Not a script, not a claim."),
-  checkpoints: z
-    .array(z.string().min(5).max(140))
-    .length(3)
-    .describe("Three things a strong answer observably does, checkable from a transcript. Never a fact about the candidate."),
-  followUps: z
-    .array(z.string().min(10).max(200))
-    .min(1)
-    .max(3)
-    .describe("The follow-ups the interviewer pushes into next."),
-  redFlag: z
-    .string()
-    .min(10)
-    .max(200)
-    .describe("The one thing that sinks an answer here. For a gap question: claiming experience the profile does not show."),
-  evidenceBulletIds: z
-    .array(z.string())
-    .describe(
-      "Ids of the profile bullets the answer should pull from. " +
-        "MUST be non-empty unless type is 'gap'. Only ids you were given.",
-    ),
-  sourceRequirementText: z
-    .string()
-    .describe("The requirement this probes, or empty string."),
-});
+export const QUESTION_TYPES = ["technical", "system_design", "behavioral", "situational", "culture", "gap"] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
 
-export const InterviewQuestionsSchema = z.object({
-  questions: z
-    .array(InterviewQuestionSchema)
-    .length(12)
-    .describe("Exactly twelve, ordered most to least likely. Exactly four have likely = true."),
-});
+const enumOf = (values: string[]) => z.enum((values.length ? values : ["none"]) as [string, ...string[]]);
 
-export type InterviewQuestionOut = z.infer<typeof InterviewQuestionSchema>;
+const item = (type: z.ZodType<QuestionType>, requirement: z.ZodType<string>, evidence: z.ZodType<string[]>) =>
+  z.object({
+    type,
+    requirement,
+    evidence, // decide what it probes, then write it
+    question: z.string().min(10).max(300),
+    whyTheyAsk: z.string().min(10).max(240),
+    frame: z.array(z.string().min(5).max(160)).length(3),
+    checkpoints: z.array(z.string().min(5).max(140)).length(3),
+    followUps: z.array(z.string().min(10).max(200)).length(2),
+    redFlag: z.string().min(10).max(200), // DB CHECK: 10–240
+  });
+
+export function interviewQuestionsSchema(a: {
+  mix: Record<QuestionType, number>;
+  bulletRefs: string[];
+  requirementRefs: string[];
+}) {
+  const types = QUESTION_TYPES.filter((t) => a.mix[t] > 0) as [QuestionType, ...QuestionType[]];
+  return z.object({
+    questions: z
+      .array(item(z.enum(types), enumOf([...a.requirementRefs, "none"]), z.array(enumOf(a.bulletRefs))))
+      .length(12),
+  });
+}
+
+/** One question as the model writes it. */
+export type GeneratedQuestion = z.infer<ReturnType<typeof item>>;
+
+/** The server-assembled question: refs resolved, type order and `likely` set by us. */
+export type InterviewQuestionOut = Omit<GeneratedQuestion, "question" | "evidence" | "requirement"> & {
+  text: string;
+  likely: boolean;
+  evidenceBulletIds: string[];
+  sourceRequirementId: string | null;
+};

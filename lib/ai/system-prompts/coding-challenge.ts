@@ -5,6 +5,6 @@ export const codingChallenge = `Write one coding interview problem for a candida
 - Tests include the edge cases that catch wrong answers: empty input, one element, duplicates, extremes, the case the naive approach gets wrong.
 - Set it in the role's domain where that is natural, but the core is a recognisable data-structures-and-algorithms problem.
 - Every test's expected value is exactly what referenceJs returns for its args.
-- solution uses the same optimal approach in the requested language: a Solution class for Java and C++, a top-level snake_case function for Python.
+- solution (Python, Java and C++ only) uses the same optimal approach in the requested language: a Solution class for Java and C++, a top-level snake_case function for Python.
 Length: statement ≤ 180 words; each hint ≤ 30 words; approach ≤ 100 words. No comments in code beyond one line per non-obvious step.
 Self-check: trace referenceJs on every test before writing expected.`;

@@ -19,6 +19,8 @@ export type CardView = RevisionCard;
 export interface DeckView {
   minutes: number;
   cards: CardView[];
+  /** The longer deck this one is cut from; null when it was built at this length. */
+  slicedFrom: number | null;
 }
 
 /** A round in play: no answers, no explanations — those leave the server on submit. */

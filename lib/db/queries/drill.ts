@@ -16,6 +16,7 @@ import {
   parseTestCase,
   snake,
   starterCode,
+  withDeckSlices,
   type CodeLanguage,
   type DrillTopicSource,
   type OverallLabel,
@@ -69,10 +70,12 @@ export async function getDecks(clerkUserId: string, analysisId: string): Promise
     where: { clerkUserId, analysisId },
     orderBy: { minutes: "asc" },
   });
-  return rows.flatMap((r) => {
-    const cards = StoredCardsSchema.safeParse(r.cards);
-    return cards.success ? [{ minutes: r.minutes, cards: cards.data }] : [];
-  });
+  return withDeckSlices(
+    rows.flatMap((r) => {
+      const cards = StoredCardsSchema.safeParse(r.cards);
+      return cards.success ? [{ minutes: r.minutes, cards: cards.data }] : [];
+    }),
+  );
 }
 
 /* -------------------------------------------------------------------- quiz */

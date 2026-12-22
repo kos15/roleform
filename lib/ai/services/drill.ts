@@ -99,7 +99,13 @@ export async function generateChallenge(args: {
   // user's. Drop it before anyone is graded against it.
   const challenge = outcome.value.value;
   const { keep } = await verifiedTests(challenge);
-  return { ok: true, value: { challenge: { ...challenge, tests: keep }, aiRunId: outcome.value.aiRunId } };
+  return {
+    ok: true,
+    value: {
+      challenge: { ...challenge, solution: challenge.solution ?? challenge.referenceJs, tests: keep },
+      aiRunId: outcome.value.aiRunId,
+    },
+  };
 }
 
 export async function reviewCode(args: {

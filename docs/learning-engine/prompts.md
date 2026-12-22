@@ -198,13 +198,13 @@ reorder anything. Write the framing around it.
 
 For each gap, produce:
 why_it_matters   One sentence connecting the skill to what this role does day to day.
-                 Ground it in the provided jd_quote. Never invent a requirement.
+                 Ground it in the provided posting line. Never invent a requirement.
 unlocks_bullet   How the candidate's existing bullet (provided) could be truthfully
                  rewritten AFTER completing the resources. Phrase it prospectively:
                  "once you've built this, bullet 4 becomes...". Never phrase it as
                  something they can claim today. Reuse their own vocabulary.
-resource_note    One sentence per resource on why this specific entry point, given
-                 what they already know. Use the provided summary. Do not describe
+material_note    One sentence on why this specific entry point, given what they
+                 already know. Empty when no material is given. Use the provided summary. Do not describe
                  content you were not given.
 
 Then produce:
@@ -213,8 +213,7 @@ opening          Two sentences. Lead with what already matches the role, then fr
 sequence_note    One sentence on why the order is what it is.
 
 Constraints
-- Reference resources by id only. Never write a URL, a channel name, or a title
-  that was not provided.
+- Never write an id, a URL, a channel name, or a title that was not provided.
 - Never state or imply anything about the candidate's chances, competitiveness, or
   standing relative to other applicants.
 - Never describe a gap as a weakness, a deficiency, a red flag, or a problem.
@@ -238,14 +237,13 @@ Return only JSON matching the schema. No prose outside it.
     "evidence": "not_evidenced",
     "jd_quote": "deep experience with React Server Components and streaming SSR",
     "existing_bullet": { "id": "b4", "text": "Built a dashboard in Next.js serving 12k users" },
-    "resources": [{
-      "id": "r_8812",
+    "material": {
       "title": "Understanding RSC",
       "author": "...",
       "entry": "14:20-26:05",
       "duration_min": 12,
       "summary": "Explains the server/client boundary and why RSC removes client bundle weight"
-    }]
+    }
   }]
 }
 ```

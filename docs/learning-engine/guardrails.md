@@ -45,8 +45,8 @@ Defences, in order:
    base64 blobs, and zero-width characters. Flagged runs proceed but are logged and get stricter
    output validation.
 3. **Output containment** — this is the real defence. The synthesiser's output is schema-validated
-   and every resource ID is checked against the DB (OUT-1). An injected instruction cannot produce a
-   valid resource ID that does not exist, so the blast radius is bounded to narrative text, which
+   and has no field for a URL or a resource ID: the server fills both from the DB (OUT-1). An injected
+   instruction has nowhere to put one, so the blast radius is bounded to narrative text, which
    OUT-2 also constrains.
 
 Assume injection will get through the scanner. Design so it does not matter.
@@ -68,12 +68,12 @@ Assume injection will get through the scanner. Design so it does not matter.
 
 ### OUT-1 · No invented resources (critical)
 Every `resource_id` in the payload must resolve to a live `resources` row with `status='active'`.
-Every URL must be read **from the database**, never from model output — the synthesiser is given IDs
-and titles and returns IDs; the serialiser looks up the URL. A model cannot invent a link it was
-never asked to write.
+Every URL must be read **from the database**, never from model output — the synthesiser is given a
+title and a summary and writes a note; the server attaches the resource and its URL. A model cannot
+invent a link it was never asked to write.
 
-Violation → strip the resource, one repair retry, then degrade to fallback. Log as sev-2; a
-recurring OUT-1 means the S6 prompt is drifting and needs a version bump, not a patch.
+Violation (the resource went dead mid-run) → strip it, take the next live one with no note, then
+degrade to fallback.
 
 ### OUT-2 · No invented candidate facts (critical)
 The product principle is *"Nothing is invented — bullets are reordered, reworded and re-weighted."*
@@ -91,8 +91,8 @@ Parse through the Zod schema. Fail → one repair retry with the validation erro
 → degrade per `agent.md` §7. Never ship a partially-parsed payload.
 
 ### OUT-4 · Grounded claims
-Each gap's `why_it_matters` must quote or reference an actual JD span, stored as a character offset.
-Ungrounded reasoning is where a model quietly invents requirements the posting never made.
+Each gap's `why_it_matters` is written from an actual JD span: the server stores the requirement's own
+`evidence_quote` as the gap's quote, and the model is never asked to copy it. Ungrounded reasoning is where a model quietly invents requirements the posting never made.
 
 ### OUT-5 · Evidence honesty
 Never inflate a bucket. If evidence is `Partial`, the narrative may not describe it as strong. The

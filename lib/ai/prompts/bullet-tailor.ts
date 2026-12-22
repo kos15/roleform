@@ -10,7 +10,7 @@ export function dynamicContext(i: BulletTailorInput): string {
     i.requirement.text,
     `</requirement>`,
     ``,
-    `<bullet id="${i.bullet.id}">`,
+    `<bullet>`,
     i.bullet.text,
     `</bullet>`,
   ].join("\n");

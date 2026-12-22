@@ -23,11 +23,11 @@ export function dynamicContext(i: AnswerGraderInput): string {
     i.requirementText ? `<requirement_probed>${i.requirementText}</requirement_probed>` : ``,
     ``,
     `<cited_bullets>`,
-    ...i.evidenceBullets.map((b) => `- id=${b.id} :: ${b.text}`),
+    ...i.evidenceBullets.map((b) => `- ${b.text}`),
     `</cited_bullets>`,
     ``,
     `<other_profile_bullets>`,
-    ...i.otherBullets.map((b) => `- id=${b.id} :: ${b.text}`),
+    ...i.otherBullets.map((b) => `- ${b.text}`),
     `</other_profile_bullets>`,
     ``,
     i.question.type === "gap"

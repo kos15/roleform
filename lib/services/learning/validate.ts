@@ -9,8 +9,9 @@ import { db } from "@/lib/db";
  * cannot put a link in front of a user:
  *
  *   > Every URL must be read FROM THE DATABASE, never from model output — the
- *   > synthesiser is given IDs and titles and returns IDs; the serialiser looks
- *   > up the URL. A model cannot invent a link it was never asked to write.
+ *   > synthesiser is given a title and a summary and writes a note; the server
+ *   > attaches the resource and its URL. A model cannot invent a link it was
+ *   > never asked to write.
  *
  * The Zod schema (lib/ai/schemas/learning-plan.ts) has no URL field, so the
  * model has nowhere to put one. This function closes the other half: every id

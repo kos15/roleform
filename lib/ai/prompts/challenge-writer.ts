@@ -7,5 +7,7 @@ export function staticContext(i: ChallengeWriterInput): string {
 }
 
 export function dynamicContext(i: ChallengeWriterInput): string {
-  return [`Difficulty: ${i.difficulty}. Language for \`solution\`: ${LANGUAGE_LABEL[i.language]}.`, topicBlock(i.topics)].join("\n");
+  // A JavaScript problem has no `solution` field: the reference is the solution.
+  const language = i.language === "javascript" ? "" : ` Language for \`solution\`: ${LANGUAGE_LABEL[i.language]}.`;
+  return [`Difficulty: ${i.difficulty}.${language}`, topicBlock(i.topics)].join("\n");
 }

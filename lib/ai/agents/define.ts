@@ -43,6 +43,10 @@ export interface AgentDef<I, S extends z.ZodType> {
   quotedFields?: readonly string[];
   /** A rule the schema cannot express. Return the correction, or null. */
   verify?: (value: z.infer<S>, input: I) => string | null | Promise<string | null>;
+  /** A soft rule: one rewrite, never a failure (see `RunOptions.prefer`). Ignored with a `checker`. */
+  prefer?: (value: z.infer<S>, input: I) => string | null;
+  /** True keeps the first value over the rewrite `prefer` asked for (see `RunOptions.worse`). */
+  worse?: (rewrite: z.infer<S>, first: z.infer<S>, input: I) => boolean;
   /**
    * The Jev checker for agents whose output makes claims about the member.
    * An adapter, because each checker reads its own shape: `run` maps this
@@ -102,6 +106,8 @@ export async function runAgent<I, S extends z.ZodType>(
       if (guardProblem) return guardProblem;
       return (await agent.verify?.(value, input)) ?? null;
     },
+    prefer: agent.prefer && ((value: z.infer<S>) => agent.prefer!(value, input)),
+    worse: agent.worse && ((rewrite: z.infer<S>, first: z.infer<S>) => agent.worse!(rewrite, first, input)),
     ...(agent.checker
       ? {
           check: (value: z.infer<S>) => agent.checker!.run(input, value, ctx),

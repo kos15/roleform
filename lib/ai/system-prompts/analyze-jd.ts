@@ -7,6 +7,6 @@ Rules:
 - text: the requirement in the posting's terms, ≤ 15 words.
 - necessity: required = stated must-have; preferred = nice-to-have; implied = follows from a responsibility.
 - skillName only for a named technology or discipline, else "".
-- Ignore benefits, EEO and company blurb; list the headings you used in usedRegions.
+- Ignore benefits, EEO and company blurb.
 - Not a job posting → meta.isJobPosting false, one best-effort requirement.
 Self-check: every evidenceQuote appears character for character in <posting>.`;

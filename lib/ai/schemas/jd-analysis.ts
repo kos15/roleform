@@ -56,9 +56,6 @@ export const JdAnalysisSchema = z.object({
     .min(1)
     .max(30)
     .describe("Deduped. A typical 600-word posting yields 12–25."),
-  usedRegions: z
-    .array(z.string())
-    .describe("Section headings you drew requirements from, so we can tell the user what was used."),
 });
 
 export type JdAnalysis = z.infer<typeof JdAnalysisSchema>;

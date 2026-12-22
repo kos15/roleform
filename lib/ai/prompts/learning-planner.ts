@@ -28,16 +28,16 @@ export function dynamicContext(args: LearningPlannerInput): string {
     } else {
       lines.push(`  their bullet: none — return an empty unlocksBulletDraft`);
     }
-    if (gap.resources.length === 0) {
-      lines.push(`  material: none — return an empty resources array`);
-    }
-    for (const resource of gap.resources) {
+    const material = gap.material;
+    if (!material) {
+      lines.push(`  material: none — return an empty materialNote`);
+    } else {
       lines.push(
-        `  material: id=${resource.id} | ${resource.title}` +
-          (resource.author ? ` | ${resource.author}` : "") +
-          (resource.entry ? ` | start at ${resource.entry}` : "") +
-          ` | ${resource.durationMin} min` +
-          (resource.summary ? ` | teaches: ${resource.summary}` : ""),
+        `  material: ${material.title}` +
+          (material.author ? ` | ${material.author}` : "") +
+          (material.entry ? ` | start at ${material.entry}` : "") +
+          ` | ${material.durationMin} min` +
+          (material.summary ? ` | teaches: ${material.summary}` : ""),
       );
     }
   }

@@ -14,8 +14,9 @@ import { z } from "zod";
  *                   subject. Says nothing about the candidate, so there is
  *                   nothing here to fabricate about them.
  *   `resumeHooks` — the only first-person material. Every hook names the
- *                   `experience_bullet` it derives from; a hook citing an id we
- *                   did not supply is dropped, the same shape as N1.
+ *                   `experience_bullet` it derives from, by a short ref (`B1`)
+ *                   the schema enumerates and the server maps back to the id —
+ *                   the same shape as N1.
  *
  * That split is why a lightweight model is the right call here: the expensive
  * judgement (what the candidate can evidence) already happened upstream in
@@ -57,7 +58,7 @@ export const ResumeHookSchema = z.object({
     ),
 });
 
-export const QuestionAnswerSchema = z.object({
+const generated = {
   headline: z
     .string()
     .min(20)
@@ -68,16 +69,6 @@ export const QuestionAnswerSchema = z.object({
     .min(3)
     .max(5)
     .describe("The worked answer, in order of delivery. Three to five beats."),
-  resumeHooks: z
-    .array(ResumeHookSchema)
-    .describe(
-      "Where the candidate's own experience plugs in. Empty array is correct for a gap " +
-        "question, and for any question their profile genuinely cannot speak to.",
-    ),
-  followUps: z
-    .array(z.string().min(10).max(200))
-    .length(3)
-    .describe("Three follow-ups an interviewer would realistically push into after this answer."),
   keyConcepts: z
     .array(z.string().min(2).max(48))
     .min(2)
@@ -86,9 +77,32 @@ export const QuestionAnswerSchema = z.object({
       "The named concepts this answer rests on. Plain names only — never a URL, never a course " +
         "title. Links come from the curated catalog (N8).",
     ),
-});
+};
 
-export type QuestionAnswerOut = z.infer<typeof QuestionAnswerSchema>;
+/** What the model writes. Follow-ups are not here: they are the question's own. */
+export function generatedAnswerSchema(bulletRefs: string[]) {
+  const hook = z.object({
+    bullet: (bulletRefs.length > 0 ? z.enum(bulletRefs) : z.string()).describe(
+      "The ref of the profile bullet this hook draws on. Only refs you were given.",
+    ),
+    useIt: ResumeHookSchema.shape.useIt,
+  });
+  return z.object({
+    headline: generated.headline,
+    sections: generated.sections,
+    resumeHooks: z
+      .array(hook)
+      .describe(
+        "Where the candidate's own experience plugs in. Empty array is correct for a gap " +
+          "question, and for any question their profile genuinely cannot speak to.",
+      ),
+    keyConcepts: generated.keyConcepts,
+  });
+}
+
+export type GeneratedAnswer = z.infer<ReturnType<typeof generatedAnswerSchema>>;
+/** The server-assembled answer: every hook's ref resolved to a bullet id. */
+export type WorkedAnswer = Omit<GeneratedAnswer, "resumeHooks"> & { resumeHooks: ResumeHook[] };
 export type AnswerSection = z.infer<typeof AnswerSectionSchema>;
 export type ResumeHook = z.infer<typeof ResumeHookSchema>;
 
