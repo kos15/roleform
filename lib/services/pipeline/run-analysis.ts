@@ -341,7 +341,6 @@ async function executeAnalysis(args: {
         // createAnalysis before this stage ran), never overwritten — G4/G3.
         stageState: {
           ...readStageState(analysis.stageState),
-          usedRegions: jd.value.analysis.usedRegions,
           truncated: jd.value.truncated,
           protectedNotice,
         },

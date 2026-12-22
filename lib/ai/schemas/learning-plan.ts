@@ -12,9 +12,10 @@ import { z } from "zod";
  * link it was never asked to write." The cheapest way to guarantee that is to
  * give the schema nowhere to put one.
  *
- * The model returns resource IDs and sentences. That is the whole surface area,
+ * The model returns sentences — no id and no quote, both of which the server
+ * already holds. That is the whole surface area,
  * and it is what bounds the blast radius of a prompt injection carried in a job
- * description (IN-5) to text that OUT-2, OUT-4 and OUT-6 then check.
+ * description (IN-5) to text that OUT-2 and OUT-6 then check.
  *
  * ── Everything here is framing, never deciding ──────────────────────────────
  * The gaps arrived ranked (lib/domain/severity.ts), the resources arrived
@@ -23,50 +24,33 @@ import { z } from "zod";
  * schema violation caught in `verify`, not a style note in the prompt.
  */
 
-export const PlanResourceNoteSchema = z.object({
-  id: z
-    .string()
-    .min(1)
-    .describe("Echo the resource id you were given, exactly. Never invent one."),
-  note: z
-    .string()
-    .min(10)
-    .max(200)
-    .describe(
-      "One sentence on why THIS entry point, given what they already know. " +
-        "Use the provided summary. Never describe content you were not given.",
-    ),
-});
-
 export const PlanGapSchema = z.object({
   skillName: z.string().min(1).describe("Echo the skill name you were given, exactly."),
-  jdQuote: z
-    .string()
-    .min(8)
-    .max(300)
-    .describe(
-      "A verbatim span of the posting text you were given for this gap. " +
-        "Copy it; do not paraphrase it. It is checked against the stored requirement.",
-    ),
   whyItMatters: z
     .string()
     .min(20)
     .max(240)
     .describe(
       "One sentence connecting the skill to what this role does day to day, " +
-        "grounded in jdQuote. Never invent a requirement the posting didn't make.",
+        "grounded in the posting line. Never invent a requirement the posting didn't make.",
     ),
   unlocksBulletDraft: z
     .string()
-    .min(20)
     .max(320)
     .describe(
       "How the candidate's EXISTING bullet could be truthfully rewritten AFTER " +
-        "completing the resources. Phrase it prospectively — 'once you've built " +
+        "completing the material. Phrase it prospectively — 'once you've built " +
         "this, that bullet becomes…'. Never as something they can claim today. " +
         "Reuse their own vocabulary. Empty string if you were given no bullet.",
     ),
-  resources: z.array(PlanResourceNoteSchema).max(3),
+  materialNote: z
+    .string()
+    .max(200)
+    .describe(
+      "One sentence on why THIS entry point, given what they already know. " +
+        "Use the provided summary. Never describe content you were not given. " +
+        "Empty string if you were given no material.",
+    ),
 });
 
 export const LearningPlanSchema = z.object({

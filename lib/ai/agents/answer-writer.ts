@@ -1,6 +1,7 @@
 import "server-only";
 import { generatedAnswerSchema } from "../schemas/question-answer";
 import { PROMPT_VERSIONS, SYSTEM } from "../system-prompts";
+import { claimsForCandidate } from "@/lib/domain/guardrails";
 import type { DomainBullet } from "@/lib/domain/types";
 import { defineAgent } from "./define";
 import * as prompt from "../prompts/answer-writer";
@@ -23,7 +24,8 @@ export interface AnswerWriterInput {
  * AnswerWriter — a full worked answer for one question (F7.2). The structural
  * fabrication guard stays: only `resumeHooks` speak in the first person, and
  * every hook must cite a bullet ref it was shown — the schema offers no other.
- * The Jev answer-claim checker reads it after that.
+ * `verify` rejects a first-person past claim in a section, so it holds even when
+ * the Jev answer-claim checker, which reads it after that, is skipped.
  */
 export const answerWriter = defineAgent({
   name: "question_answer",
@@ -40,6 +42,11 @@ export const answerWriter = defineAgent({
   // GR-4: "prep" scope — a gap answer honestly naming what the candidate has
   // not done is the answer, not a deficiency claim.
   outputGuards: ["no_urls", "tone_prep"],
+  // Never quote the text back (N7).
+  verify: (value) =>
+    [value.headline, ...value.sections.flatMap((s) => [s.heading, s.body])].some(claimsForCandidate)
+      ? "The headline or a section states something the candidate did. Say what that beat must contain, and leave the candidate's own facts to resumeHooks."
+      : null,
   checker: {
     run: (i, out, ctx) =>
       checkAnswerClaims(
@@ -49,7 +56,7 @@ export const answerWriter = defineAgent({
           profileFacts: i.otherBullets.map((b) => b.text),
           isGap: i.question.type === "gap",
         },
-        { text: [out.headline, ...out.sections.map((s) => s.body), ...out.resumeHooks.map((h) => h.useIt)].join("\n") },
+        { text: [out.headline, ...out.sections.flatMap((s) => [s.heading, s.body]), ...out.resumeHooks.map((h) => h.useIt)].join("\n") },
         ctx,
       ),
     rejectMessage: "We couldn't draft this answer without overstating your experience. Try again.",

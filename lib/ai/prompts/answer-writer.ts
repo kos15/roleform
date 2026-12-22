@@ -8,7 +8,7 @@ const SHAPE: Record<string, string> = {
   situational: "Shape: the order of actions: what you check first, the call you make, who you tell, what would change your mind.",
   system_design: "Shape: clarify scope and scale, the core design, the part that breaks first, the trade-off you accept.",
   technical: "Shape: the direct answer, the mechanism underneath, where it stops being true.",
-  culture: "Shape: a specific reason grounded in the posting, then evidence from how the candidate already works.",
+  culture: "Shape: a specific reason grounded in the posting, then what kind of evidence belongs there. The candidate's own evidence goes in resumeHooks, never in a section.",
 };
 
 /** Cited, then other: the order the refs `B1…` are numbered in. */

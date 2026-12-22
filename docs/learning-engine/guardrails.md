@@ -91,8 +91,8 @@ Parse through the Zod schema. Fail → one repair retry with the validation erro
 → degrade per `agent.md` §7. Never ship a partially-parsed payload.
 
 ### OUT-4 · Grounded claims
-Each gap's `why_it_matters` must quote or reference an actual JD span, stored as a character offset.
-Ungrounded reasoning is where a model quietly invents requirements the posting never made.
+Each gap's `why_it_matters` is written from an actual JD span: the server stores the requirement's own
+`evidence_quote` as the gap's quote, and the model is never asked to copy it. Ungrounded reasoning is where a model quietly invents requirements the posting never made.
 
 ### OUT-5 · Evidence honesty
 Never inflate a bucket. If evidence is `Partial`, the narrative may not describe it as strong. The

@@ -172,11 +172,12 @@ the struck list is the record. New work gets its line *before* its first failing
 
 - [x] ~~Task 1: interview questions — mix, short refs, voice, Prep card shows follow-ups and red flag~~ — 2026-12-22
 - [x] ~~Task 2: worked answers — shape line, one follow-up set, short refs; grader bullets without ids~~ — 2026-12-22
-- [ ] Task 3: tailoring, learning plan, posting reader, coding challenge, shorter decks from longer ones
+- [x] ~~Task 3: tailoring, learning plan, posting reader, coding challenge, shorter decks from longer ones~~ — 2026-12-22
 - [ ] Task 4: `docs/product/ai-audit.md`, `pnpm audit:ai`, `tests/structure/ai-audit.test.ts`
 - [ ] Gate (needs keys): `pnpm check:fabrication` at zero on `tailor-bullets@6`, or revert (PR-7)
 - [ ] Gate (needs keys): read 3 live question sets (senior engineer, intern, non-engineering) against the voice rules
 - [ ] After a cycle: `pnpm tokens:calibrate`, then re-type `TOKEN_STAGES`
+- [ ] Gate (needs keys): draft 10 answers across types and count how often `claimsForCandidate` fails both attempts; it must be rare, since a second failure shows an error
 - [ ] After a cycle: compare `ai_runs.cached_input_tokens` for `interview_questions` at @7 and @8 — the per-run schema may cost a shared cached prefix
 - [ ] Test that a resumed run passes `analysis.seniority` to the question writer (`run-analysis.ts`)
 - [ ] Owner decision: section changes recommended in `docs/product/ai-audit.md` §3 (merge Study plan + Roadmap, move Portfolio to Profile)

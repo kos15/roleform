@@ -1,7 +1,7 @@
 import "server-only";
-import { LearningPlanSchema } from "../schemas/learning-plan";
+import { LearningPlanSchema, type LearningPlanOut } from "../schemas/learning-plan";
 import { PROMPT_VERSIONS, SYSTEM } from "../system-prompts";
-import { checkStagedBullet, isGroundedQuote, noUrls, scanTone } from "@/lib/domain/guardrails";
+import { checkStagedBullet, noUrls, scanTone } from "@/lib/domain/guardrails";
 import type { EvidenceBucket } from "@/lib/domain/severity";
 import { defineAgent } from "./define";
 import * as prompt from "../prompts/learning-planner";
@@ -16,8 +16,8 @@ export interface SynthesisGap {
   currentEvidence: string | null;
   /** The bullet that becomes rewritable. Null when no bullet could be bound. */
   existingBullet: { id: string; text: string } | null;
-  resources: Array<{
-    id: string;
+  /** The one scheduled resource; null when nothing is scheduled for this gap. */
+  material: {
     title: string;
     author: string | null;
     /** "14:20–26:05", "Chapter 4", "docs/routing.md" — never a URL. */
@@ -25,7 +25,7 @@ export interface SynthesisGap {
     durationMin: number;
     /** Precomputed at ingest. The only chunk-derived text that reaches here. */
     summary: string | null;
-  }>;
+  } | null;
 }
 
 export interface LearningPlannerInput {
@@ -36,12 +36,24 @@ export interface LearningPlannerInput {
   gaps: SynthesisGap[];
 }
 
+/** Fields left empty although the gap was given the bullet or material to write them from. */
+function missingFields(value: LearningPlanOut, i: LearningPlannerInput): number {
+  const given = new Map(i.gaps.map((g) => [g.skillName, g]));
+  return value.gaps.reduce((n, gap) => {
+    const source = given.get(gap.skillName);
+    return (
+      n +
+      (source?.existingBullet && !gap.unlocksBulletDraft.trim() ? 1 : 0) +
+      (source?.material && !gap.materialNote.trim() ? 1 : 0)
+    );
+  }, 0);
+}
+
 /**
  * LearningPlanner — S6, the plan synthesiser. Exactly one model call per run
  * (N12), so it has no Jev checker: a check is a model call too. Its guards
- * stay in `verify`, scoped to the prose fields they were written for — the
- * declared guard lists are empty so the posting's verbatim `jdQuote` is never
- * tone-scanned. PII is redacted line by line in the prompt builder
+ * stay in `verify`, scoped to the prose fields they were written for, so the
+ * declared guard lists are empty. PII is redacted line by line in the prompt builder
  * (lib/ai/prompts/learning-planner.ts).
  */
 export const learningPlanner = defineAgent({
@@ -60,7 +72,6 @@ export const learningPlanner = defineAgent({
   verify: (value, i) => {
     const wantedSkills = new Set(i.gaps.map((g) => g.skillName));
     const gapByName = new Map(i.gaps.map((g) => [g.skillName, g]));
-    const allowedResourceIds = new Set(i.gaps.flatMap((g) => g.resources.map((r) => r.id)));
 
     const problems: string[] = [];
 
@@ -78,21 +89,6 @@ export const learningPlanner = defineAgent({
       const source = gapByName.get(gap.skillName);
       if (!source) continue;
 
-      // OUT-1, first half. The second half — "does this id resolve to a live
-      // row" — runs in lib/services/learning/validate.ts against the database.
-      for (const resource of gap.resources) {
-        if (!allowedResourceIds.has(resource.id)) {
-          problems.push(`Resource id "${resource.id}" was not in the material for ${gap.skillName}.`);
-        }
-      }
-
-      // OUT-4. A paraphrased quote is not a quote.
-      if (!isGroundedQuote(gap.jdQuote, source.requirementText, source.evidenceQuote)) {
-        problems.push(
-          `The jdQuote for ${gap.skillName} is not a span of the posting text you were given. Copy it verbatim.`,
-        );
-      }
-
       // OUT-2. An empty draft is allowed when no bullet was bound; a draft
       // that stages a claim they can make today never is.
       if (source.existingBullet && gap.unlocksBulletDraft.trim()) {
@@ -108,7 +104,7 @@ export const learningPlanner = defineAgent({
     const prose = [
       value.opening,
       value.sequenceNote,
-      ...value.gaps.flatMap((g) => [g.whyItMatters, ...g.resources.map((r) => r.note)]),
+      ...value.gaps.flatMap((g) => [g.whyItMatters, g.materialNote]),
     ].join(" ");
     const tone = scanTone(prose);
     if (!tone.ok) {
@@ -127,4 +123,10 @@ export const learningPlanner = defineAgent({
 
     return problems.length > 0 ? problems.join("\n") : null;
   },
+  // Asked for once, never failed on: a plan without them still ships.
+  prefer: (value, i) =>
+    missingFields(value, i) > 0
+      ? "Some gaps were given their bullet or material but returned an empty field. Fill unlocksBulletDraft where a bullet is given and materialNote where material is given."
+      : null,
+  worse: (rewrite, first, i) => missingFields(rewrite, i) > missingFields(first, i),
 });

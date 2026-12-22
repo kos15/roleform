@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scanVerdict, scriptsCandidateClaim } from "@/lib/domain/guardrails";
+import { claimsForCandidate, scanVerdict, scriptsCandidateClaim } from "@/lib/domain/guardrails";
 
 describe("verdict and candidate-claim guards", () => {
   it.each([["Solid answer — 7/10.","score"],["I'd put this at 8 out of 10.","score"],["Strong hire.","hire"],["No-hire on this answer.","hire"],
@@ -23,4 +23,17 @@ describe("verdict and candidate-claim guards", () => {
     expect(scriptsCandidateClaim(t)).toBe(true));
   it.each(["Names the failure mode before the fix","Claiming Kafka experience the profile does not show","States what they are doing about the gap"])("about the answer: %s", (t) =>
     expect(scriptsCandidateClaim(t)).toBe(false));
+});
+
+describe("claimsForCandidate", () => {
+  it.each([
+    "I led a team of twelve.", "We cut failed orders by 63%.", "I've built this before.", "My team shipped it in a week.",
+    "I have led two migrations.", "At my last job I ran the on-call rota.", "I first rebuilt the pipeline.", "Our team reduced latency.",
+    "I’ve been running Kafka for years.", "I was the on-call lead.", "When I led the migration, errors fell.", "Set the scene. I owned the rollout [link]. We shipped on time.",
+  ])("flags a first-person past claim: %s", (t) => expect(claimsForCandidate(t)).toBe(true));
+  it.each([
+    "Say what you tried first", "Name the decision you owned", "I would start with the consumer lag", "I'd check",
+    "I want to understand", "I chose [the option] because [your reason]", "I'd cut the payload first.", "If I inherited this service, I would read the runbook.",
+    "I need to see the logs.", "We proceed in two steps.", "Explain what the team shipped.", "My approach is to measure.",
+  ])("leaves teaching text alone: %s", (t) => expect(claimsForCandidate(t)).toBe(false));
 });

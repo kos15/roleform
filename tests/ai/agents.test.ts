@@ -107,18 +107,14 @@ it("ProfileReader ceiling doubles for reasoning and grows after a truncation", (
     requirement: { id: "r1", necessity: "required", text: "Reporting in Excel" } as never,
     profileTerms: ["Excel"],
   };
-  it("BulletTailor verify rejects an invented bullet id", async () => {
-    const out = { sourceBulletId: "b9", rewrittenText: "x", transform: "rephrase" } as never;
-    assert.match((await bulletTailor.verify!(out, input as never)) ?? "", /sourceBulletId must be exactly "b1"/);
-  });
   it("BulletTailor verify rejects a tool the profile never states", async () => {
-    const out = { sourceBulletId: "b1", rewrittenText: "Built weekly sales dashboards in PowerBI for the regional team.", transform: "rephrase" } as never;
+    const out = { rewrittenText: "Built weekly sales dashboards in PowerBI for the regional team.", transform: "rephrase" } as never;
     assert.notEqual(await bulletTailor.verify!(out, input as never), null);
   });
   it("BulletTailor sends one requirement and one bullet, never the posting", () => {
     const p = assemblePrompt(bulletTailor, input as never);
     assert.ok(p.startsWith("Role being applied for: Data Analyst"));
-    assert.ok(p.includes('<bullet id="b1">'));
+    assert.ok(p.includes("<bullet>\n"));
     assert.ok(!p.includes("<posting>"));
   });
   it("tailoring agents declare links and tone as output guards", () => {

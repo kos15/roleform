@@ -34,6 +34,7 @@ import {
   pickTopics,
   shuffleOptions,
   topicsForBudget,
+  withDeckSlices,
   type CaseResult,
 } from "@/lib/domain/drill";
 import { appError, err, ok, type Result } from "@/lib/domain/types";
@@ -88,9 +89,21 @@ export async function buildRevisionDeck(analysisId: string, minutes: number): Pr
   const existing = await db.revisionDeck.findFirst({ where: { clerkUserId: user.value, analysisId, minutes } });
   if (existing) {
     const cards = StoredCardsSchema.safeParse(existing.cards);
-    if (cards.success) return ok({ minutes, cards: cards.data });
+    if (cards.success) return ok({ minutes, cards: cards.data, slicedFrom: null });
     await db.revisionDeck.delete({ where: { id: existing.id } });
   }
+
+  // A shorter deck is the top of a longer one already paid for: no call, no row.
+  const longer = await db.revisionDeck.findMany({
+    where: { clerkUserId: user.value, analysisId, minutes: { gt: minutes } },
+  });
+  const slice = withDeckSlices(
+    longer.flatMap((r) => {
+      const cards = StoredCardsSchema.safeParse(r.cards);
+      return cards.success ? [{ minutes: r.minutes, cards: cards.data }] : [];
+    }),
+  ).find((d) => d.minutes === minutes);
+  if (slice) return ok(slice);
 
   const analysis = await readyAnalysis(user.value, analysisId);
   if (!analysis) return err(appError("not_found", "We couldn't find that analysis."));
@@ -122,7 +135,7 @@ export async function buildRevisionDeck(analysisId: string, minutes: number): Pr
     create: { clerkUserId: user.value, analysisId, minutes, cards: generated.value.cards, aiRunId: generated.value.aiRunId },
     update: { cards: generated.value.cards, aiRunId: generated.value.aiRunId },
   });
-  return ok({ minutes, cards: generated.value.cards });
+  return ok({ minutes, cards: generated.value.cards, slicedFrom: null });
 }
 
 /* -------------------------------------------------------------------- quiz */

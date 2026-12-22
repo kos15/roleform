@@ -99,6 +99,54 @@ export function topicsForBudget(minutes: RevisionBudget): number {
   return Math.min(10, Math.max(3, Math.ceil(cardsForBudget(minutes) / 2)));
 }
 
+/**
+ * The top `count` of a deck already built: one card of each topic before a
+ * second of any, then back in the deck's own priority order.
+ */
+export function sliceDeck<T extends { topic: string }>(cards: T[], count: number): T[] {
+  const seen = new Map<string, number>();
+  const depth = cards.map((c) => {
+    const d = seen.get(c.topic) ?? 0;
+    seen.set(c.topic, d + 1);
+    return d;
+  });
+  return cards
+    .map((_, i) => i)
+    .sort((a, b) => depth[a] - depth[b] || a - b)
+    .slice(0, count)
+    .sort((a, b) => a - b)
+    .map((i) => cards[i]);
+}
+
+/**
+ * One entry per budget that can be shown: the built deck (`slicedFrom` null),
+ * else a slice of the nearest longer deck holding enough cards, else nothing.
+ */
+export function withDeckSlices<T extends { topic: string }>(
+  built: { minutes: number; cards: T[] }[],
+): { minutes: number; cards: T[]; slicedFrom: number | null }[] {
+  return REVISION_BUDGETS.flatMap<{ minutes: number; cards: T[]; slicedFrom: number | null }>((minutes) => {
+    const own = built.find((d) => d.minutes === minutes);
+    if (own) return [{ minutes, cards: own.cards, slicedFrom: null }];
+    const count = cardsForBudget(minutes);
+    const longer = built
+      .filter((d) => d.minutes > minutes && d.cards.length >= count)
+      .sort((a, b) => a.minutes - b.minutes)[0];
+    return longer ? [{ minutes, cards: sliceDeck(longer.cards, count), slicedFrom: longer.minutes }] : [];
+  });
+}
+
+/**
+ * What the Revise tab shows from the decks it holds. A returned slice
+ * (`slicedFrom` set) is shown, but shorter decks are cut from built ones only.
+ */
+export function shownDecks<T extends { topic: string }>(
+  held: { minutes: number; cards: T[]; slicedFrom: number | null }[],
+): Map<number, T[]> {
+  const cut = withDeckSlices(held.filter((d) => d.slicedFrom === null));
+  return new Map([...held, ...cut].map((d) => [d.minutes, d.cards]));
+}
+
 /* ------------------------------------------------------------------- quiz */
 
 export const QUIZ_LENGTHS = [5, 10, 15] as const;

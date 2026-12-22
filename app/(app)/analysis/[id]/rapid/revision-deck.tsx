@@ -6,26 +6,29 @@ import { buildRevisionDeck } from "@/app/actions/drill";
 import { Button, Skeleton, Tag } from "@/components/ui";
 import { InfoNote } from "@/components/info-note";
 import { WaitOverlay } from "@/components/wait-overlay";
-import { REVISION_BUDGETS, cardsForBudget, type RevisionBudget } from "@/lib/domain/drill";
+import { REVISION_BUDGETS, cardsForBudget, shownDecks, type RevisionBudget } from "@/lib/domain/drill";
 import { Choice, Prose, formatClock, useCountdown, usePaidAction } from "./shared";
 import type { CardView, DeckView } from "./types";
 
 type Mark = "known" | "again";
 
 export function RevisionDeck({ analysisId, decks }: { analysisId: string; decks: DeckView[] }) {
-  const [built, setBuilt] = useState<Map<number, CardView[]>>(
-    () => new Map(decks.map((d) => [d.minutes, d.cards])),
+  // Built decks and any slice an action returned; the rest are cut on render.
+  const [held, setHeld] = useState<Map<number, DeckView>>(
+    () => new Map(decks.filter((d) => d.slicedFrom === null).map((d) => [d.minutes, d])),
   );
+  const available = useMemo(() => shownDecks([...held.values()]), [held]);
+  // Open on a deck that was built, not on a slice of one.
   const [minutes, setMinutes] = useState<RevisionBudget>(
-    (decks[0]?.minutes as RevisionBudget | undefined) ?? 20,
+    (decks.find((d) => d.slicedFrom === null)?.minutes as RevisionBudget | undefined) ?? 20,
   );
   const { pending, run, feedback } = usePaidAction<DeckView>();
-  const cards = built.get(minutes) ?? null;
+  const cards = available.get(minutes) ?? null;
 
   const build = () =>
     run(
       () => buildRevisionDeck(analysisId, minutes),
-      (deck) => setBuilt((prev) => new Map(prev).set(deck.minutes, deck.cards)),
+      (deck) => setHeld((prev) => new Map(prev).set(deck.minutes, deck)),
     );
 
   return (
@@ -37,7 +40,7 @@ export function RevisionDeck({ analysisId, decks }: { analysisId: string; decks:
         disabled={pending}
         options={REVISION_BUDGETS.map((m) => ({
           value: m,
-          label: `${m} min${built.has(m) ? " ✓" : ""}`,
+          label: `${m} min${available.has(m) ? " ✓" : ""}`,
           hint: `${cardsForBudget(m)} cards`,
         }))}
       />

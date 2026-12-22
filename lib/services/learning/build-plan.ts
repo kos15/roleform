@@ -12,6 +12,7 @@ import {
   isCorpusHole,
   primaryOf,
   selectLanes,
+  stepNote,
   type BundledResource,
 } from "@/lib/domain/selection";
 import { MAX_GAPS, rankGaps, type ScoredGap } from "@/lib/domain/severity";
@@ -297,22 +298,28 @@ export async function buildLearningPlan(args: BuildPlanArgs): Promise<BuildPlanR
 
   /* ------------------------------------------------------------- S6 · one call */
 
-  const synthesisGaps: SynthesisGap[] = prepared.map((gap) => ({
-    skillName: gap.scored.skillName,
-    evidence: gap.scored.evidence.bucket,
-    requirementText: gap.scored.requirement.text,
-    evidenceQuote: gap.scored.requirement.evidenceQuote,
-    currentEvidence: gap.scored.evidence.bucket === "none" ? null : gap.scored.evidence.rationale,
-    existingBullet: gap.bulletId && gap.bulletText ? { id: gap.bulletId, text: gap.bulletText } : null,
-    resources: (isScheduled(gap) ? [gap.primary!] : []).map((r) => ({
-      id: r.id,
-      title: r.title,
-      author: r.author,
-      entry: r.entryLabel,
-      durationMin: r.durationMin,
-      summary: r.summary,
-    })),
-  }));
+  // The course each note will be written about, taken before S7 can swap a
+  // dead primary for another one.
+  const notedCourseIds = prepared.map((gap) => (isScheduled(gap) ? gap.primary!.id : null));
+
+  const synthesisGaps: SynthesisGap[] = prepared.map((gap) => {
+    const course = isScheduled(gap) ? gap.primary! : null;
+    return {
+      skillName: gap.scored.skillName,
+      evidence: gap.scored.evidence.bucket,
+      requirementText: gap.scored.requirement.text,
+      evidenceQuote: gap.scored.requirement.evidenceQuote,
+      currentEvidence: gap.scored.evidence.bucket === "none" ? null : gap.scored.evidence.rationale,
+      existingBullet: gap.bulletId && gap.bulletText ? { id: gap.bulletId, text: gap.bulletText } : null,
+      material: course && {
+        title: course.title,
+        author: course.author,
+        entry: course.entryLabel,
+        durationMin: course.durationMin,
+        summary: course.summary,
+      },
+    };
+  });
 
   const synthesis = await synthesisePlan({
     clerkUserId: args.clerkUserId,
@@ -381,6 +388,7 @@ export async function buildLearningPlan(args: BuildPlanArgs): Promise<BuildPlanR
 
   for (const [ordinal, gap] of prepared.entries()) {
     const written = bySkill.get(gap.scored.skillName);
+    const notedCourseId = notedCourseIds[ordinal];
 
     const gapRow = await db.skillGap.create({
       data: {
@@ -400,7 +408,7 @@ export async function buildLearningPlan(args: BuildPlanArgs): Promise<BuildPlanR
         userLevel: userLevelFor(gap.scored.evidence.credit),
         requiredLevel: requiredLevelFor(gap.level),
         note: gap.scored.evidence.rationale,
-        jdQuote: written?.jdQuote ?? gap.scored.requirement.evidenceQuote,
+        jdQuote: gap.scored.requirement.evidenceQuote,
         whyItMatters: written?.whyItMatters ?? "",
         unlocksBulletId: gap.bulletId,
         // ★ OUT-2, enforced here so the CHECK never has to.
@@ -425,7 +433,6 @@ export async function buildLearningPlan(args: BuildPlanArgs): Promise<BuildPlanR
 
     if (!gap.primary) continue;
 
-    const noteById = new Map((written?.resources ?? []).map((r) => [r.id, r.note]));
     // A deferred primary is still THE primary — stored with is_primary and
     // greyed by the view, which re-solves the budget on read.
     //
@@ -463,7 +470,9 @@ export async function buildLearningPlan(args: BuildPlanArgs): Promise<BuildPlanR
           durationMin: Math.max(1, resource.durationMin),
           entryLabel: resource.entryLabel,
           entryUrl: resource.entryUrl,
-          note: isPrimary ? (noteById.get(resource.id) ?? "") : "",
+          note: isPrimary
+            ? stepNote({ courseId: resource.id, notedCourseId, note: written?.materialNote })
+            : "",
           unlocksBulletId: gap.bulletId,
           answersQuestionId: gap.questionId,
         },

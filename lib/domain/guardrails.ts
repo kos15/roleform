@@ -164,23 +164,6 @@ export function scanProtected(text: string): ProtectedScan {
 export const PROTECTED_NOTICE =
   "This posting includes a requirement that may not be lawful in some jurisdictions — we've excluded it from your analysis.";
 
-/* -------------------------------------------------------- OUT-4 · groundedness */
-
-/**
- * Every gap's `why_it_matters` has to rest on something the posting actually
- * says. Ungrounded reasoning is where a model quietly invents a requirement the
- * employer never made, and the user then studies for it.
- *
- * The check is deliberately loose on wording and strict on existence: the model
- * may paraphrase, but the quote it was given must be a real span of the stored
- * requirement text. We verify the quote, not the sentence built around it.
- */
-export function isGroundedQuote(quote: string, requirementText: string, evidenceQuote: string): boolean {
-  const needle = squash(quote);
-  if (needle.length < 8) return false;
-  return squash(requirementText).includes(needle) || squash(evidenceQuote).includes(needle);
-}
-
 /* --------------------------------------------------------- OUT-2 · staged bullet */
 
 /**
@@ -297,6 +280,24 @@ const SECOND_PERSON_CLAIM =
 
 export function scriptsCandidateClaim(text: string): boolean {
   return SECOND_PERSON_CLAIM.test(text);
+}
+
+/**
+ * §3 on a worked answer's sections: a first-person past claim of fact ("I led",
+ * "we cut", "my team shipped"). Plans ("I would start"), hypotheticals ("if I
+ * inherited") and sentences with a [slot] the candidate fills are teaching.
+ */
+const PAST =
+  "(?:(?!\\w*eed\\b)\\w{2,}ed|led|(?:re)?(?:built|wrote|made|ran)|took|grew|drove|saw|got|found|chose|held|brought|was|were|been|(?<!['’]d\\s)(?:cut|set up))";
+const HAD = "(?:(?:have|had)\\s+|['’](?:ve|d)\\s+)";
+const ADVERB = "(?:(?:also|first|then|once|just|\\w+ly)\\s+)?";
+const FIRST_PERSON_CLAIM = new RegExp(
+  `(?<!\\bif\\s)\\b(?:I|we|(?:my|our)\\s+team)(?:\\s+|(?=['’]))${HAD}?${ADVERB}${PAST}\\b`,
+  "i",
+);
+
+export function claimsForCandidate(text: string): boolean {
+  return text.split(/(?<=[.!?])\s+|\n+/).some((s) => !/\[[^\]]+\]/.test(s) && FIRST_PERSON_CLAIM.test(s));
 }
 
 /* -------------------------------------------------------- COST · the ceiling */

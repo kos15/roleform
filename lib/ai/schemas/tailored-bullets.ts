@@ -8,8 +8,8 @@ import { z } from "zod";
  * stops experience from one role bleeding into another, and no prompt wording
  * substitutes for it.
  *
- * `sourceBulletId` is echoed back so the verification layer can reject an
- * invented id before it ever reaches the NOT NULL foreign key (N1).
+ * No bullet id in either direction: one call carries one bullet, so the server
+ * sets the NOT NULL foreign key itself (N1) and a wrong id is unrepresentable.
  *
  * A single object, not `{ bullets: [...] }` (F24 prompt diet). The call
  * already asks for exactly one rewrite of exactly one bullet — a one-element
@@ -19,24 +19,21 @@ import { z } from "zod";
  * for the same reason from the other direction: nothing ever read it.
  */
 export const TailoredBulletSchema = z.object({
-  sourceBulletId: z
-    .string()
-    .describe("Echo the id you were given, exactly. Do not invent or alter it."),
-  rewrittenText: z
-    .string()
-    .min(10)
-    // A runaway ceiling only; long source bullets come back verbatim.
-    .max(600)
-    .describe(
-      "The same claim in the posting's vocabulary. No new numbers, tools, or seniority. " +
-        "If nothing should change, return the original text unchanged.",
-    ),
+  // Order matters: decide the transform, then write.
   transform: z
     .enum(["verbatim", "rephrase", "requantify", "omit"])
     .describe(
       "verbatim = unchanged; rephrase = same claim, their words; " +
         "requantify = reframed using a number already on the source bullet; " +
         "omit = not relevant to this posting, leave it out of this draft.",
+    ),
+  rewrittenText: z
+    .string()
+    // A runaway ceiling only.
+    .max(600)
+    .describe(
+      "The same claim in the posting's vocabulary. No new numbers, tools, or seniority. " +
+        'For "verbatim" and "omit", "".',
     ),
 });
 

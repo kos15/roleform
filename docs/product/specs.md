@@ -833,7 +833,8 @@ JD-relevant ones the profile actually contains, summary line assembled only from
 
 **Guardrails**
 - A rewrite introducing a metric, tool, or seniority level absent from the source fails validation.
-- Every returned `source_bullet_id` is verified against the input set. Invented id → one corrective retry → verbatim fallback.
+- One call carries one bullet and the server sets `source_bullet_id` itself; no id is asked of the model or returned by it.
+- The model decides the transform first. For `verbatim`, `omit` or a rewrite identical to the source, the member's own text is stored and the Jev check is skipped. A rewrite that still fails after one retry falls back to verbatim.
 - Numbers only if present on the source bullet.
 
 **Acceptance:** the M4 fabrication eval passes at zero (§12).
@@ -906,7 +907,10 @@ still shows its own).
 The answer's shape follows the question's type, one line in the prompt: a behavioural answer is the
 beats of the candidate's story (what each beat must contain, never supplying the detail), situational
 is the order of actions, system design is scope, core design, first break and trade-off, technical is
-answer, mechanism and limit, culture is a reason from the posting then evidence. A gap has its own line.
+answer, mechanism and limit, culture is a reason from the posting then the kind of evidence that
+belongs there. A gap has its own line. A headline, section heading or body with a first-person past claim
+("I led", "we cut") is rejected and rewritten once, whether or not the Jev checker runs
+(`claimsForCandidate`, `lib/domain/guardrails.ts`).
 
 **The fabrication boundary is enforced by splitting the answer, not by prompting care:**
 
@@ -976,7 +980,10 @@ justification — request-time work is billed on every run, ingest-time work is 
 users.
 
 **S6 never receives chunk text.** It gets resource *metadata* — title, author, duration, entry point,
-and a one-line precomputed summary. This is the single largest token saving in the design: passing
+and a one-line precomputed summary. At most one resource per gap, with no id: the model returns a
+`materialNote` sentence about it (`""` when there is none), and the note is stored only on the course
+it was written about, so a replacement for a dead link never inherits it. A staged bullet or note left
+empty although its bullet or material was given asks for one rewrite, and never fails the plan. This is the single largest token saving in the design: passing
 retrieved passages is what makes naive RAG expensive, and here it would buy nothing, because the
 synthesiser's job is framing, not summarising.
 
@@ -1037,7 +1044,7 @@ Production builds run `pnpm deploy:catalog` (N25): when the hash of the seed row
 | IN-6 | A discriminatory requirement never becomes a gap; flagged once, neutrally |
 | OUT-1 | Every resource id resolves to a live row; the schema has no URL field |
 | OUT-2 | Every staged bullet traces to a real bullet and is phrased prospectively |
-| OUT-4 | Every `why_it_matters` is grounded in a verbatim JD span |
+| OUT-4 | The stored quote is the requirement's own `evidence_quote`, set by the server; `why_it_matters` is written from it |
 | OUT-5 | The narrative uses the evidence bucket it was given |
 | OUT-6 | No odds, no comparison to other candidates, no "deficiency" |
 
@@ -1989,7 +1996,9 @@ challenges draw only on `hard_skill` and `responsibility` requirements.
 **1. Revise** (`/rapid`). The user picks the time left before the interview: 10 · 20 · 30 · 45
 minutes → 5 · 10 · 14 · 20 cards (`cardsForBudget`). Each card: recall question (front), answer,
 2–4 key points, optional example, the trap interviewers probe. One mid-tier call per budget, cached
-in `revision_decks` (unique per analysis × minutes); reopening is a read. A session timer and
+in `revision_decks` (unique per analysis × minutes); reopening is a read. A budget shorter than a deck
+already built is a slice of the nearest longer one (`withDeckSlices`: one card of each topic before a
+second of any, priority order kept): no model call, no session used, no row written. A session timer and
 "n of m known" (N16) are client-only. The verify step rejects any card that talks about the
 candidate's own experience (§3).
 
@@ -2005,7 +2014,8 @@ language (JavaScript · Python · Java · C++).
   hints and an optimal solution in all four languages. Zero tokens to start. `pnpm check:drill`
   runs every JS and Python solution against its own tests.
 - *From this posting*: one mid-tier call writes a problem with a typed signature, 5–10 tests, three
-  hints, `referenceJs` and a solution in the chosen language. **Every test is re-run against
+  hints, `referenceJs` and a solution in the chosen language (for JavaScript the schema has no
+  `solution`: the server stores `referenceJs` as the solution). **Every test is re-run against
   `referenceJs` in the QuickJS sandbox before anyone sees it**; tests the reference fails are
   dropped, and fewer than four survivors triggers the corrective retry.
 - Starter code in every language comes from the one typed signature (`starterCode`), so a stub can
@@ -2612,16 +2622,16 @@ ceilings include reasoning tokens, which are metered like any other.
 |---|---|---|---|---|---|
 | `extract_profile` | `extractProfile` | `DraftResumeSchema` | writer | 0 per call; up to 3 visible client attempts (F1) | — |
 | `transcribe_document` | `transcribeDocument` | `TranscriptionSchema` | writer | 1 | — |
-| `analyze_jd` | `analyzeJd` | `JdAnalysisSchema` | writer-fast | 1 | — |
-| `tailor_bullet` | `tailorBullet` | `TailoredBulletSchema` | writer | 1, then fail open to original | Jev fabrication, 1 rewrite, then verbatim |
+| `analyze_jd` | `analyzeJd` (`analyze-jd@5`) | `JdAnalysisSchema` | writer-fast | 1 | — |
+| `tailor_bullet` | `tailorBullet` (`tailor-bullets@6`: transform decided first, no ids) | `TailoredBulletSchema` | writer | 1, then fail open to original | Jev fabrication, 1 rewrite, then verbatim |
 | `tailor_summary` | `tailorSummary` | `TailorSummarySchema` | writer-fast | 1, then stock line | Jev fabrication, 1 rewrite, then stock line |
 | `interview_questions` | `generateQuestions` (`interview-questions@8`: fixed round mix, short refs; F34 checkpoints, follow-ups, red flag) | `interviewQuestionsSchema` (per run) | writer | 1 | — |
 | `answer_grade` (F34) | `gradeAnswer` (`answer-grade@1`) | `AnswerGradeSchema` | writer-fast, effort low | 1 | Jev answer claims on the coaching prose, 1 rewrite, then "Try again" |
 | `question_answer` | `generateAnswer` (`question-answer@6`: shape by question type, short refs) | `generatedAnswerSchema(refs)` | writer-fast | 1 | Jev answer claims, 1 rewrite, then "Try again" |
-| `synthesise_learning_plan` | `synthesisePlan` | `LearningPlanSchema` | writer | 1, then degrade to no narrative | — (N12: one call per run) |
+| `synthesise_learning_plan` | `synthesisePlan` (`learning-plan@5`: `materialNote`, no ids or quote) | `LearningPlanSchema` | writer | 1, then degrade to no narrative | — (N12: one call per run) |
 | `revision_cards` (F26) | `generateRevisionDeck` | `revisionDeckSchema(topics, n)` | writer-fast | 1 | — |
 | `quiz_round` (F26) | `generateQuizRound` | `quizRoundSchema(topics, n)` | writer-fast | 1 | — |
-| `coding_challenge` (F26) | `generateChallenge` | `generatedChallengeSchema(topics)` | writer-fast | 1, tests re-run in sandbox | — |
+| `coding_challenge` (F26) | `generateChallenge` (`coding-challenge@5`) | `generatedChallengeSchema(topics, language)` | writer-fast | 1, tests re-run in sandbox | — |
 | `code_review` (F26) | `reviewCode` | `CodeReviewSchema` | writer-fast | 1, clamped by tests | — |
 
 **Checkers** (`lib/ai/typesafe/`) are Jev, called over `fetch` with a 2 s timeout, answers Zod-parsed.
@@ -2640,6 +2650,8 @@ requirement — below the provider's ~1,024-token cache floor, and that scoping 
 
 **Evals:** `pnpm eval <agent> [--set] [--arm gpt5|gpt5+jev] [--dry]` (`scripts/evals/`), run by hand at a
 gate. `pnpm test` (tests/ai/agents.test.ts) holds the layer's pure decisions.
+`pnpm audit:ai` prints each agent's fixed cost (system prompt and schema, offline); the register beside it is
+`docs/product/ai-audit.md`, held to the code by `tests/structure/ai-audit.test.ts`.
 
 - Every call uses `generateObject` with a Zod schema. The schema is the contract; the prompt is documentation for the model. Schema changes bump `prompt_version`.
 - Provider-agnostic — swapping providers is one import change, which is why the SDK was chosen over calling a provider API directly.

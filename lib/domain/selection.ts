@@ -105,6 +105,11 @@ export function selectLanes(
   };
 }
 
+/** S6 wrote its note about one course; a replacement must not inherit it. */
+export function stepNote(a: { courseId: string; notedCourseId: string | null; note: string | undefined }): string {
+  return a.notedCourseId === a.courseId ? (a.note ?? "") : "";
+}
+
 /**
  * The gap's one primary step: the top Watch item, else the top Read item.
  *

@@ -131,7 +131,7 @@ export const FIXTURES: {
         evidenceQuote: "Experience with GraphQL APIs",
         currentEvidence: "REST APIs at Acme",
         existingBullet: { id: "blt-1", text: b1.text },
-        resources: [{ id: "c1", title: "GraphQL in 100s", author: "Fireship", entry: "0:00–1:40", durationMin: 2, summary: "the basics" }],
+        material: { title: "GraphQL in 100s", author: "Fireship", entry: "0:00–1:40", durationMin: 2, summary: "the basics" },
       },
       {
         skillName: "Kubernetes",
@@ -140,7 +140,7 @@ export const FIXTURES: {
         evidenceQuote: "",
         currentEvidence: null,
         existingBullet: null,
-        resources: [],
+        material: null,
       },
     ],
   },
