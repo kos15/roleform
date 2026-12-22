@@ -7,7 +7,7 @@
  * the page terminates the worker on a timeout and starts a fresh one.
  *
  * In:  { id, code, entry, cases: [args[]] }
- * Out: { id, ok: true, results: [{ ok, value }] } | { id, ok: false, error }
+ * Out: { id, ok: true, results: [{ ok, value }], logs: [line] } | { id, ok: false, error }
  */
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 importScripts(PYODIDE + "pyodide.js");
@@ -31,6 +31,8 @@ self.onmessage = async (event) => {
     ready = ready || loadPyodide({ indexURL: PYODIDE });
     const py = await ready;
     const ns = py.globals.get("dict")();
+    const logs = [];
+    py.setStdout({ batched: (line) => logs.length < 100 && logs.push(String(line).slice(0, 500)) });
     try {
       py.runPython(code, { globals: ns });
       const fn = ns.get(entry);
@@ -38,7 +40,7 @@ self.onmessage = async (event) => {
       ns.set("__entry", fn);
       ns.set("__cases", JSON.stringify(cases));
       const out = py.runPython(HARNESS, { globals: ns });
-      self.postMessage({ id, ok: true, results: JSON.parse(out) });
+      self.postMessage({ id, ok: true, results: JSON.parse(out), logs });
     } finally {
       ns.destroy();
     }
