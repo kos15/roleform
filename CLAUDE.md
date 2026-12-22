@@ -226,6 +226,9 @@ rows only, no model call, counts never percentages; below 1440px it takes no spa
 Use the DS classes (`.btn`, `.tag`, `.card`, `.nav`, `.ptabs`, `.chip`, `.stage`, `.tile`, `.field`, `.input`, `.seg`, `.table`, `.dialog`, `.eyebrow`, `.hand`, `.progress`, `.note`)
 rather than inventing parallels.
 
+**Visual work.** When a task builds or restyles a page, component or illustration: Make visuals look better.
+Put the extra care into layout, hierarchy, spacing and finish, within the rules above.
+
 **Export templates are exempt from `particle`.** A résumé is not a Roleform surface — it is the user's
 document going to a stranger. Export templates follow §5, not the brand.
 
@@ -401,10 +404,10 @@ on the model its job needs: thinking where judgment matters, speed where it does
 | Agent | Naruto ability | Role | Model | Edits files? |
 |---|---|---|---|---|
 | `ino` | Mind Transfer: reads what you mean | Curates the raw request into a brief: goal, scope, acceptance criteria, constraints, ≤3 open questions | Haiku 5.5 | No |
-| `hokage` | The village's final word | Critical, hard-to-reverse architecture only: schema/migrations, RLS/auth, payments, AI cost model, any N-rule | Opus 5.5, effort `high` (`max` for production data, money, security) | No |
-| `shikamaru` | IQ-200 strategist | Turns the brief into an exact test-first plan: files, signatures, failing tests, commands | Opus 5.5 | No |
+| `hokage` | The village's final word | Critical, hard-to-reverse architecture only: schema/migrations, RLS/auth, payments, AI cost model, any N-rule | Opus 5.6, effort `high` (`max` for production data, money, security) | No |
+| `shikamaru` | IQ-200 strategist | Turns the brief into an exact test-first plan: files, signatures, failing tests, commands | Opus 5.6 | No |
 | `kakashi` | Copy Ninja: copies the technique exactly | Writes the code for one planned task: RED → GREEN → full suite. No redesign, no git | Sonnet 5.5 | Yes |
-| `neji` | Byakugan: sees every point at once | Reviews against the plan, CLAUDE.md, best practice and test coverage; runs the tests itself | Opus 5.5 | No |
+| `neji` | Byakugan: sees every point at once | Reviews against the plan, CLAUDE.md, best practice and test coverage; runs the tests itself | Opus 5.6 | No |
 | `jiraiya` | The Sannin who writes everything down | All git: branches, systematic revert-friendly commits, PENDING.md strikes, merges, gated pushes | Sonnet 5.5 | Git + PENDING.md only |
 
 **Flow.**
