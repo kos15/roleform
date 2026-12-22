@@ -1,29 +1,51 @@
 import "server-only";
-import { InterviewQuestionsSchema } from "../schemas/interview-questions";
+import { interviewQuestionsSchema, type GeneratedQuestion, type QuestionType } from "../schemas/interview-questions";
 import { PROMPT_VERSIONS, SYSTEM } from "../system-prompts";
 import type { DomainBullet, DomainRequirement } from "@/lib/domain/types";
 import { scriptsCandidateClaim } from "@/lib/domain/guardrails";
+import { mixDistance, mixProblem } from "@/lib/domain/question-mix";
+import { voiceProblems, type VoiceReason } from "@/lib/domain/question-voice";
 import { defineAgent } from "./define";
+import { refs } from "../prompts/refs";
 import * as prompt from "../prompts/question-writer";
 
 export interface QuestionWriterInput {
   jobTitle: string;
   company: string;
+  seniority: string | null;
+  mix: Record<QuestionType, number>;
   requirements: DomainRequirement[];
   bullets: DomainBullet[];
-  absentRequirements: DomainRequirement[];
+  absentRequirementIds: string[];
 }
 
+const VOICE: Record<VoiceReason, string> = {
+  stock: "stock phrasing",
+  stacked: "more than one question at once",
+  long: "too long to say in one breath",
+  opening: "several open the same way",
+};
+
+type Draft = { questions: GeneratedQuestion[] };
+
+const unevidenced = (v: Draft) =>
+  v.questions.filter((q) => q.type !== "gap" && q.evidence.length === 0).length;
+
 /**
- * QuestionWriter — the questions this posting invites (F7). N2 is a database
- * CHECK; `verify` catches a violation first so it costs one corrective retry
- * rather than a 500. The posting-derived part of the prompt comes first.
+ * QuestionWriter — the questions this posting invites (F7). The schema offers
+ * only real refs; the mix, the evidence and the voice are asked for once more
+ * (`prefer`), never failed on. The posting-derived part of the prompt comes first.
  */
 export const questionWriter = defineAgent({
   name: "interview_questions",
   promptVersion: PROMPT_VERSIONS.generateQuestions,
   model: "writer",
-  schema: InterviewQuestionsSchema,
+  schema: (i: QuestionWriterInput) =>
+    interviewQuestionsSchema({
+      mix: i.mix,
+      bulletRefs: refs("B", i.bullets.length),
+      requirementRefs: refs("R", i.requirements.length),
+    }),
   system: SYSTEM.generateQuestions,
   staticContext: prompt.staticContext,
   dynamicContext: prompt.dynamicContext,
@@ -33,23 +55,31 @@ export const questionWriter = defineAgent({
   inputGuards: ["pii", "protected"],
   // GR-4: "prep" scope — a question can honestly ask about a weakness.
   outputGuards: ["no_urls", "tone_prep"],
-  verify: (value, i) => {
-    const validIds = new Set(i.bullets.map((b) => b.id));
-    const problems: string[] = [];
-    const invented = value.questions.flatMap((q) => q.evidenceBulletIds.filter((id) => !validIds.has(id)));
-    if (invented.length > 0) {
-      problems.push(`These bullet ids do not exist: ${[...new Set(invented)].join(", ")}. Use only ids from <candidate_bullets>.`);
-    }
-    const unevidenced = value.questions.filter((q) => q.type !== "gap" && q.evidenceBulletIds.length === 0);
-    if (unevidenced.length > 0) {
-      problems.push(`${unevidenced.length} non-gap question(s) cite no evidence. Cite a bullet id, or type the question "gap".`);
-    }
-    const likely = value.questions.filter((q) => q.likely).length;
-    if (likely !== 4) problems.push(`Exactly four questions must have likely = true; you marked ${likely}.`);
+  verify: (value) => {
     const scripted = value.questions.filter((q) => [...q.checkpoints, q.redFlag].some(scriptsCandidateClaim));
-    if (scripted.length > 0) {
-      problems.push(`${scripted.length} question(s) have a checkpoint or red flag that talks about the candidate. Write both about the answer ("Names the trade-off"), never about the candidate's own experience.`);
+    return scripted.length > 0
+      ? `${scripted.length} question(s) have a checkpoint or red flag that talks about the candidate. Write both about the answer ("Names the trade-off"), never about the candidate's own experience.`
+      : null;
+  },
+  prefer: (value, i) => {
+    const problems: string[] = [];
+    const counts = mixProblem(i.mix, value.questions.map((q) => q.type));
+    if (counts) problems.push(counts);
+    if (unevidenced(value) > 0) {
+      problems.push("Every non-gap question needs at least one bullet ref in evidence.");
+    }
+    // One stiff question is not worth regenerating twelve. Reasons only, never the text.
+    const voice = voiceProblems(value.questions.map((q) => q.question));
+    if (voice.length >= 3) {
+      const reasons = [...new Set(voice.map((v) => VOICE[v.reason]))].join(", ");
+      problems.push(`${voice.length} questions read like a written exam (${reasons}). Say each one aloud and write that.`);
     }
     return problems.length > 0 ? problems.join(" ") : null;
+  },
+  // A question without evidence is dropped (N2), so that counts before the mix.
+  worse: (rewrite, first, i) => {
+    const lost = unevidenced(rewrite) - unevidenced(first);
+    const distance = (v: Draft) => mixDistance(i.mix, v.questions.map((q) => q.type));
+    return lost > 0 || (lost === 0 && distance(rewrite) > distance(first));
   },
 });

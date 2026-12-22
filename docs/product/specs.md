@@ -39,7 +39,7 @@ and re-weighted."* Everything below is that sentence, enforced.
 - Per-analysis: JD via paste **or** file upload → posting metadata + requirements
 - Coverage: Strong match / Partial evidence / Not evidenced, plus the match score (§6)
 - **Tab 1 — Resumes:** up to eleven tailored drafts across eight template families, evidence-bound, with per-draft diff, preview, Compare two, Download all
-- **Tab 2 — Prep:** twelve likely interview questions, four flagged most likely, tabbed by family (technical and system design get their own), each with why they ask, a three-point answer framework, the profile evidence to pull from, and a full worked answer on demand
+- **Tab 2 — Prep:** twelve likely interview questions, four flagged most likely, tabbed by family (technical and system design get their own), each with why they ask, a three-point answer framework, the profile evidence to pull from, the follow-ups and the red flag, and a full worked answer on demand
 - **Tab 3 — Learning:** skill gaps ordered by posting mention count, each with your level vs required, and two curated courses
 - History of past analyses
 - Export: DOCX + PDF per draft; zip for all
@@ -289,6 +289,7 @@ question_answers                       -- worked answers, drafted on demand (F7.
   sections     jsonb  -- [{heading, body}]      general knowledge, no personal claim
   resume_hooks jsonb  -- [{bulletId, useIt}]    the ONLY first-person material
   follow_ups text[], key_concepts text[], ai_run_id → ai_runs null, created_at
+  -- follow_ups is copied from the question (interview_questions.follow_ups), not written here.
   -- resume_hooks[].bulletId is validated against experience_bullets in the AI
   -- layer and again on read; a hook that loses its bullet is dropped, not shown.
 
@@ -859,9 +860,26 @@ user the fix. Do not remove it.
 
 ### F7 — Tab 2: Prep
 
-Twelve questions from the responsibilities and the profile gaps; four flagged **Most likely**. Each
-expands to **Why they ask**, a three-point **Answer framework**, and **Pull from** the profile
-evidence.
+Up to twelve questions from the responsibilities and the profile gaps; four flagged **Most likely**. Each
+expands to **Why they ask**, a three-point **Answer framework**, **Pull from** the profile evidence,
+**They'll push on** (two follow-ups) and **What sinks it** (the red flag). The last two show only
+when the question has them.
+
+**The mix** is set by the server (`lib/domain/question-mix.ts`), from the title and seniority:
+
+| Role | technical | system_design | behavioral | situational | culture | gap |
+|---|---|---|---|---|---|---|
+| Engineering, mid / senior / staff / lead / director / unstated | 3 | 2 | 3 | 1 | 1 | 2 |
+| Engineering, junior | 4 | 1 | 3 | 1 | 1 | 2 |
+| Engineering, intern | 4 | 0 | 3 | 2 | 1 | 2 |
+| Everything else | 3 | 0 | 4 | 2 | 1 | 2 |
+
+`gap` is `min(2, absent requirements)`; each unused gap slot goes to situational, then technical.
+The model writes one flat list to the stated mix. The server (`assembleQuestions`) interleaves the
+families, maps the short refs (`B1`, `R1`) back to ids, drops a non-gap question left without
+evidence, and flags the first four **Most likely**; the model never writes `likely`. A wrong mix, a
+non-gap question without evidence or three or more stiff-sounding questions
+(`lib/domain/question-voice.ts`) asks for one rewrite, and never fails the stage.
 
 - Non-gap questions must cite evidence (N2), enforced by CHECK.
 - Gap questions coach honest positioning — what to lean on instead, what you're doing about it. Never a fabricated credential.
@@ -879,15 +897,23 @@ should say so rather than hide the tab. `system_design` is its own enum value, n
 
 A framework is right for rehearsing a behavioural answer and wrong for a technical or design one,
 where the substance *is* the answer. Any question can be expanded into a full worked answer:
-headline, three-to-five sections, follow-ups the interviewer would push into, and the concepts to be
-solid on.
+headline, three-to-five sections, and the concepts to be solid on.
+
+Follow-ups are the question's own two, copied into the answer row, so there is one set. The answer
+panel lists them only when the card did not (a question written before F34 has none; an older answer
+still shows its own).
+
+The answer's shape follows the question's type, one line in the prompt: a behavioural answer is the
+beats of the candidate's story (what each beat must contain, never supplying the detail), situational
+is the order of actions, system design is scope, core design, first break and trade-off, technical is
+answer, mechanism and limit, culture is a reason from the posting then evidence. A gap has its own line.
 
 **The fabrication boundary is enforced by splitting the answer, not by prompting care:**
 
 | Block | Rule |
 |---|---|
 | `sections` | General knowledge about the subject. Makes no claim about the candidate, so there is nothing here to fabricate. |
-| `resumeHooks` | The only first-person material. Each cites one `experience_bullet` and restates only what that bullet already claims. A hook citing an unknown id is dropped at generation and again on read. |
+| `resumeHooks` | The only first-person material. Each cites one `experience_bullet` and restates only what that bullet already claims. The model cites a short ref (`B1`) from an enum of the bullets it was shown; the server maps it to the id, drops one it cannot map, and drops a hook whose bullet is gone on read. |
 
 An empty `resumeHooks` is a correct answer — the UI says so plainly rather than reaching for an
 example that isn't there.
@@ -1864,7 +1890,7 @@ purpose's existing fallback.
 
 **Per-call inputs are trimmed by pure ranking before the call is made — never by asking a model to
 ignore content** (PR-5). `answerQuestion`'s `otherBullets` narrows to the top 12 by term overlap
-with the question (`lib/ai/services/answer.ts`'s `rankByOverlap`). `generateQuestions`'s bullets cap at 40,
+with the question (`lib/ai/services/answer.ts`'s `rankByOverlap`). `generateQuestions`'s bullets cap at 24,
 ranked by coverage relevance. The JD itself is pre-stripped of boilerplate — benefits, EEO,
 "About us" — by `lib/domain/jd-segment.ts`'s `stripBoilerplate()`, a conservative regex on
 headings with an absolute floor (not a percentage — a percentage floor reverts stripping on
@@ -2069,7 +2095,11 @@ prior text for one release; `SYSTEM_V1` is removed (PR-6).
 backoff (`maxRetries: 3`) and are never answered with a "your output was invalid" correction —
 the output never arrived. Each attempt has a wall-clock timeout (default 120 s) so a hung request
 fails with a message rather than the platform killing the function. Calls can attach files (the
-OCR pass); bytes are never logged (N7).
+OCR pass); bytes are never logged (N7). An agent may also state a soft rule, `prefer`: after
+`verify` passes it can ask for one rewrite (from the same retry budget). It never fails the call —
+if the rewrite fails, or passes but the agent's `worse` says it lost ground, the first usable result
+is kept. It is ignored on an agent with a checker. Every attempt that reported usage is counted on
+the one `ai_runs` row, including one cut off or rejected by the schema.
 
 **Import.** See F1: more formats, OCR, the lenient draft, visible attempts, resumable failure,
 paste fallback.
@@ -2482,8 +2512,8 @@ when graded** the typed answer, the grade JSON and the ai run. **The current rat
 its latest *rated* attempt** — it is never stored twice, and a graded-only attempt (rating null)
 never changes it. The heat map and streak derive from `practice_attempts.created_at`, so a re-rate
 keeps its day. Both tables cascade from `analyses → interview_questions`, so deleting an analysis or
-an account removes them. `checkpoints` (exactly 3), `follow_ups` (1–3) and `red_flag` are written by
-the existing question-writer call (`interview-questions@7`, `maxOutputTokens` 12,000) — no new call.
+an account removes them. `checkpoints` (exactly 3), `follow_ups` (exactly 2 since @8) and `red_flag` are written by
+the existing question-writer call (`interview-questions@8`, `maxOutputTokens` 12,000) — no new call.
 The verify step rejects a checkpoint or red flag that scripts a candidate claim
 (`scriptsCandidateClaim`, `lib/domain/guardrails.ts`).
 
@@ -2585,9 +2615,9 @@ ceilings include reasoning tokens, which are metered like any other.
 | `analyze_jd` | `analyzeJd` | `JdAnalysisSchema` | writer-fast | 1 | — |
 | `tailor_bullet` | `tailorBullet` | `TailoredBulletSchema` | writer | 1, then fail open to original | Jev fabrication, 1 rewrite, then verbatim |
 | `tailor_summary` | `tailorSummary` | `TailorSummarySchema` | writer-fast | 1, then stock line | Jev fabrication, 1 rewrite, then stock line |
-| `interview_questions` | `generateQuestions` (`interview-questions@7`, F34 adds checkpoints, follow-ups, red flag) | `InterviewQuestionsSchema` | writer | 1 | — |
+| `interview_questions` | `generateQuestions` (`interview-questions@8`: fixed round mix, short refs; F34 checkpoints, follow-ups, red flag) | `interviewQuestionsSchema` (per run) | writer | 1 | — |
 | `answer_grade` (F34) | `gradeAnswer` (`answer-grade@1`) | `AnswerGradeSchema` | writer-fast, effort low | 1 | Jev answer claims on the coaching prose, 1 rewrite, then "Try again" |
-| `question_answer` | `generateAnswer` | `QuestionAnswerSchema` | writer-fast | 1 | Jev answer claims, 1 rewrite, then "Try again" |
+| `question_answer` | `generateAnswer` (`question-answer@6`: shape by question type, short refs) | `generatedAnswerSchema(refs)` | writer-fast | 1 | Jev answer claims, 1 rewrite, then "Try again" |
 | `synthesise_learning_plan` | `synthesisePlan` | `LearningPlanSchema` | writer | 1, then degrade to no narrative | — (N12: one call per run) |
 | `revision_cards` (F26) | `generateRevisionDeck` | `revisionDeckSchema(topics, n)` | writer-fast | 1 | — |
 | `quiz_round` (F26) | `generateQuizRound` | `quizRoundSchema(topics, n)` | writer-fast | 1 | — |

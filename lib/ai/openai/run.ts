@@ -1,5 +1,5 @@
 import "server-only";
-import { APICallError, generateObject, NoObjectGeneratedError, RetryError } from "ai";
+import { APICallError, generateObject, NoObjectGeneratedError, RetryError, type LanguageModelUsage } from "ai";
 import type { z } from "zod";
 import { db } from "@/lib/db";
 import { modelFor, MODELS, openaiOptions, type ReasoningEffort, type WriterRole } from "./models";
@@ -60,6 +60,19 @@ export interface RunOptions<S extends z.ZodType> {
    */
   verify?: (value: z.infer<S>) => string | null | Promise<string | null>;
   /**
+   * A soft rule, read after `verify` passes: return a correction to ask for one
+   * rewrite (spent from `retries`). It can never fail the call — if the rewrite
+   * fails, the first usable value is kept; if it still objects, the rewrite is
+   * returned. Ignored when `check` is set: a kept value would skip the checker.
+   */
+  prefer?: (value: z.infer<S>) => string | null;
+  /**
+   * Read when the rewrite `prefer` asked for passes `verify`: true keeps the
+   * first value instead, because the rewrite lost something that matters more
+   * than what it was asked to fix.
+   */
+  worse?: (rewrite: z.infer<S>, first: z.infer<S>) => boolean;
+  /**
    * The Jev checker, after `verify` passes (agent design §6.3). A flagged
    * output gets `checkerRetries` rewrites — a budget separate from `retries`
    * — then fails with `failure: "checker"` and `checkerRejectMessage`.
@@ -101,6 +114,25 @@ export async function runStructured<S extends z.ZodType>(
   // Every attempt that came back is a call the member's meter must see — the
   // row records the sum, not the last attempt (owner: everything consumed counts).
   const attempts: Usage[] = [];
+  // The value `prefer` asked to improve on; returned if the rewrite fails.
+  let usable: z.infer<S> | null = null;
+  // What the loop ended on. Recorded after it, so a failing `ai_runs` write is
+  // never mistaken for a failing model and paid for twice.
+  let settled: { value: z.infer<S> } | null = null;
+  let flagged: CheckVerdict | null = null;
+
+  const finish = async (value: z.infer<S>): Promise<Result<RunOutcome<z.infer<S>>>> => {
+    const { inputTokens, outputTokens, cachedInputTokens } = sumUsage(attempts);
+    const aiRunId = await recordRun(opts, {
+      inputTokens,
+      outputTokens,
+      cachedInputTokens,
+      latencyMs: Date.now() - startedAt,
+      schemaValid: true,
+      retryCount,
+    });
+    return ok({ value, aiRunId, retryCount, inputTokens, outputTokens, cachedInputTokens });
+  };
 
   while (retryCount <= opts.retries) {
     try {
@@ -138,11 +170,7 @@ export async function runStructured<S extends z.ZodType>(
       });
 
       const object = result.object as z.infer<S>;
-      attempts.push({
-        inputTokens: result.usage.inputTokens ?? 0,
-        outputTokens: result.usage.outputTokens ?? 0,
-        cachedInputTokens: result.usage.inputTokenDetails?.cacheReadTokens ?? 0,
-      });
+      attempts.push(toUsage(result.usage));
       const problem: string | null = (await opts.verify?.(object)) ?? null;
       if (problem) {
         lastFailure = problem;
@@ -165,40 +193,38 @@ export async function runStructured<S extends z.ZodType>(
           continue;
         }
         if (decision === "fallback") {
-          await recordRun(opts, {
-            ...sumUsage(attempts),
-            latencyMs: Date.now() - startedAt,
-            schemaValid: true,
-            retryCount,
-          });
-          return err({
-            ...appError(
-              "model_failed",
-              opts.checkerRejectMessage ?? "We couldn't write this without overstating your experience. Try again.",
-              `checker flagged ${verdict.kind}`,
-            ),
-            failure: "checker",
-          });
+          flagged = verdict;
+          break;
         }
       }
 
-      const { inputTokens, outputTokens, cachedInputTokens } = sumUsage(attempts);
+      if (usable !== null) {
+        settled = { value: opts.worse?.(object, usable) ? usable : object };
+        break;
+      }
 
-      const aiRunId = await recordRun(opts, {
-        inputTokens,
-        outputTokens,
-        cachedInputTokens,
-        latencyMs: Date.now() - startedAt,
-        schemaValid: true,
-        retryCount,
-      });
+      const preference = !opts.check && retryCount < opts.retries ? (opts.prefer?.(object) ?? null) : null;
+      if (preference) {
+        usable = object;
+        correction = preference;
+        lastFailure = preference;
+        retryCount++;
+        continue;
+      }
 
-      return ok({ value: object, aiRunId, retryCount, inputTokens, outputTokens, cachedInputTokens });
+      settled = { value: object };
+      break;
     } catch (thrown) {
       // After a retry the SDK wraps the error; unwrap a non-retryable one so it
       // is classified as what it is.
       const e =
         RetryError.isInstance(thrown) && thrown.reason === "errorNotRetryable" ? thrown.lastError : thrown;
+      // An answer that failed the schema was still generated and billed.
+      if (NoObjectGeneratedError.isInstance(e) && e.usage) attempts.push(toUsage(e.usage));
+      if (usable !== null) {
+        settled = { value: usable };
+        break;
+      }
       // A rejected request is our bug, not the model's: a malformed schema, a
       // bad key, an unknown model. Rewording the prompt cannot fix it, so burn
       // no retries — fail once, loudly, carrying the provider's own reason.
@@ -259,6 +285,27 @@ export async function runStructured<S extends z.ZodType>(
     }
   }
 
+  if (flagged) {
+    await recordRun(opts, {
+      ...sumUsage(attempts),
+      latencyMs: Date.now() - startedAt,
+      schemaValid: true,
+      retryCount,
+    });
+    return err({
+      ...appError(
+        "model_failed",
+        opts.checkerRejectMessage ?? "We couldn't write this without overstating your experience. Try again.",
+        `checker flagged ${flagged.kind}`,
+      ),
+      failure: "checker",
+    });
+  }
+
+  // `usable` is still unsettled when `verify` rejected the last rewrite.
+  if (!settled && usable !== null) settled = { value: usable };
+  if (settled) return finish(settled.value);
+
   await recordRun(opts, {
     ...sumUsage(attempts),
     latencyMs: Date.now() - startedAt,
@@ -275,6 +322,14 @@ export async function runStructured<S extends z.ZodType>(
     ),
     failure: lastKind,
   });
+}
+
+function toUsage(u: LanguageModelUsage): Usage {
+  return {
+    inputTokens: u.inputTokens ?? 0,
+    outputTokens: u.outputTokens ?? 0,
+    cachedInputTokens: u.inputTokenDetails?.cacheReadTokens ?? 0,
+  };
 }
 
 function isTransient(e: unknown): boolean {

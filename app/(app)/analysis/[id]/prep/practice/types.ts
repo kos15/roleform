@@ -9,8 +9,6 @@ import type { QuestionView } from "../types";
 
 export interface PracticeQuestionView extends QuestionView {
   checkpoints: string[];
-  followUps: string[];
-  redFlag: string | null;
   starred: boolean;
   notes: string;
 }

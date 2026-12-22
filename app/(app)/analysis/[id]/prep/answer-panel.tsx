@@ -29,12 +29,15 @@ export function AnswerPanel({
   isOpen,
   hasStored,
   isGap,
+  showFollowUps,
   onDrafted,
 }: {
   questionId: string;
   isOpen: boolean;
   hasStored: boolean;
   isGap: boolean;
+  /** False when the card above already lists the question's own follow-ups. */
+  showFollowUps: boolean;
   /** Lets the list mark this question answered without a round trip to the server. */
   onDrafted: (questionId: string) => void;
 }) {
@@ -165,17 +168,19 @@ export function AnswerPanel({
         </p>
       )}
 
-      <div>
-        <p className="eyebrow mb-2">They'll likely follow up with</p>
-        <ul className="space-y-1.5">
-          {answer.followUps.map((followUp, i) => (
-            <li key={i} className="flex gap-2 text-sm text-[var(--color-text-muted)]">
-              <CornerDownRight className="lucide mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>{followUp}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {showFollowUps && answer.followUps.length > 0 ? (
+        <div>
+          <p className="eyebrow mb-2">They'll likely follow up with</p>
+          <ul className="space-y-1.5">
+            {answer.followUps.map((followUp, i) => (
+              <li key={i} className="flex gap-2 text-sm text-[var(--color-text-muted)]">
+                <CornerDownRight className="lucide mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{followUp}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div>
         <p className="eyebrow mb-2">Concepts to be solid on</p>

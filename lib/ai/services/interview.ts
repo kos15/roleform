@@ -1,46 +1,50 @@
 import "server-only";
 import { runAgent } from "../agents/define";
 import { questionWriter } from "../agents/question-writer";
+import { refMap } from "../prompts/refs";
 import type { InterviewQuestionOut } from "../schemas/interview-questions";
+import { questionMix } from "@/lib/domain/question-mix";
+import { assembleQuestions } from "@/lib/domain/questions";
 import type { DomainBullet, DomainRequirement, Result } from "@/lib/domain/types";
 
 /**
  * Interview questions (F7).
  *
- * N2 is enforced by a database CHECK, but we verify here too so a violation
- * costs one corrective retry instead of a 500 the user sees. Anything still
- * violating after the retry is dropped, not coerced into type 'gap' — silently
- * relabelling a question to slip it past a constraint defeats the constraint.
+ * The mix is decided here, the model writes to it, and `assembleQuestions` maps
+ * its short refs back to ids. Anything still without evidence is dropped, not
+ * coerced into type 'gap' — silently relabelling a question to slip it past the
+ * N2 CHECK defeats the constraint.
  */
 export async function generateQuestions(args: {
   clerkUserId: string;
   analysisId: string;
   jobTitle: string;
   company: string;
+  seniority: string | null;
   requirements: DomainRequirement[];
   bullets: DomainBullet[];
-  absentRequirements: DomainRequirement[];
+  absentRequirementIds: string[];
 }): Promise<Result<{ questions: InterviewQuestionOut[]; aiRunId: string }>> {
-  const validIds = new Set(args.bullets.map((b) => b.id));
-
   const outcome = await runAgent(
     questionWriter,
     {
       jobTitle: args.jobTitle,
       company: args.company,
+      seniority: args.seniority,
+      mix: questionMix({ title: args.jobTitle, seniority: args.seniority, absentCount: args.absentRequirementIds.length }),
       requirements: args.requirements,
       bullets: args.bullets,
-      absentRequirements: args.absentRequirements,
+      absentRequirementIds: args.absentRequirementIds,
     },
     { clerkUserId: args.clerkUserId, analysisId: args.analysisId },
   );
 
   if (!outcome.ok) return outcome;
 
-  // Last line of defence before the CHECK: drop, never relabel.
-  const questions = outcome.value.value.questions
-    .map((q) => ({ ...q, evidenceBulletIds: q.evidenceBulletIds.filter((id) => validIds.has(id)) }))
-    .filter((q) => q.type === "gap" || q.evidenceBulletIds.length > 0);
+  const questions = assembleQuestions(outcome.value.value.questions, {
+    bullets: refMap("B", args.bullets),
+    requirements: refMap("R", args.requirements),
+  });
 
   return { ok: true, value: { questions, aiRunId: outcome.value.aiRunId } };
 }

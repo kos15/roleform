@@ -23,6 +23,9 @@ export interface QuestionView {
   frame: string[];
   /** Resolved bullet text. N2 guarantees this is non-empty unless type is 'gap'. */
   evidence: string[];
+  /** Empty, and `redFlag` null, on questions written before F34. */
+  followUps: string[];
+  redFlag: string | null;
 }
 
 /** One place the candidate's own experience enters the answer, and its source. */

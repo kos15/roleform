@@ -46,10 +46,10 @@ const assembled: Record<string, string> = {
 };
 
 const PINNED: Record<string, string> = {
-  answer_writer: "22a6dc8af18f1351e5f21841454c964d6a1978034baa51c559b01aeb6694db07",
-  answer_writer_gap: "b91a7e0a22a8455a4b03daaee94d6773827b3130a32a7354faaf96d1f00e0f2d",
-  answer_grader: "423fcc9e3c2515d89b8e42be8a3c936d8c8f0b5b309318d542b90a24f80fcf90",
-  answer_grader_gap_frame: "0bf8240cd0caefac6d753b63515a39521e09893dd61275941d0bcddb4b983787",
+  answer_writer: "41201abadd0fb853656d8539636816e615ab3e4ebe1380dc0883a7497fbc1567",
+  answer_writer_gap: "3a2deddb058e52a51901bd2e1d2bc708795d44d71018ecbfaaa3833dea2dc985",
+  answer_grader: "61aa39cc91340d317e3c92610835874cf2de570233d3e26c6acf29f1b743a005",
+  answer_grader_gap_frame: "f0615c9f3a2630eb51f061d958a04360efaca2c5d19ffdb8783cdf84f745ff71",
   bullet_tailor: "708753d706c3d70d2573f61843c7dd7de8beed4b93e4d1a5a4869692d2e9c379",
   code_review: "8f02a04b175794eb8e90cc54bad2ba0ad524f60823bd3dcb68e605b2876476b1",
   code_review_untested: "9b4b1d3c37ef19316f127b8c5fa3e9e5d791b6288f8de00110322291604f681b",
@@ -60,7 +60,7 @@ const PINNED: Record<string, string> = {
   posting_reader: "8006639f4f2db2b095fda4732035b11227807b423c3b10866c8a62742bd180e3",
   profile_reader: "9d6a17ec14cf60146c2cc15c30ad1e5c1598be4ba9522a8c2db20ea32cb84545",
   profile_reader_plain: "727f9648afd4bd7393b3be4a27a01b70f34ace81570dba4fdcbc4205a66a3e90",
-  question_writer: "e827ec950557e2e4708d47c4c03b66094ca099e3e1b73a5575aa3acbd9c3eb65",
+  question_writer: "cb5e622599c377c540642b6061bf6c57c837746acfaaed727e1d4957252e56ca",
   quiz_round: "1fc300485df073fe3cf09622155d5ddd4c3a5b4c7b836daa2a0dc0572777429f",
   revision_cards: "9e21e56b6e5a7b82244d14dcc5a44f29e331d58b503d604481a90cac9cfdf732",
   summary_tailor: "e63fbb246d69ad4f0af271da5cc22eab9a9f4a8fdf6b3205837520b0c5823616",

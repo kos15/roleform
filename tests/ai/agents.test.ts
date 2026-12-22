@@ -11,7 +11,6 @@ import { profileReader } from "@/lib/ai/agents/profile-reader";
 import { bulletTailor } from "@/lib/ai/agents/bullet-tailor";
 import { summaryTailor } from "@/lib/ai/agents/summary-tailor";
 import { questionWriter } from "@/lib/ai/agents/question-writer";
-import { answerWriter } from "@/lib/ai/agents/answer-writer";
 import { answerGrader } from "@/lib/ai/agents/answer-grader";
 import { learningPlanner } from "@/lib/ai/agents/learning-planner";
 import { quizWriter } from "@/lib/ai/agents/quiz-writer";
@@ -127,27 +126,25 @@ it("ProfileReader ceiling doubles for reasoning and grows after a truncation", (
     assert.deepEqual(summaryTailor.outputGuards, ["no_urls", "tone"]);
   });
 }
-it("QuestionWriter verify demands exactly four likely questions and real bullet ids", async () => {
-  const input = { jobTitle: "T", company: "", requirements: [], bullets: [{ id: "b1", text: "x" }], absentRequirements: [] } as never;
-  const q = (likely: boolean, ids: string[], type = "behavioural") => ({ type, likely, evidenceBulletIds: ids, checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" });
-  const three = { questions: [q(true, ["b1"]), q(true, ["b1"]), q(true, ["b1"])] } as never;
-  assert.match((await questionWriter.verify!(three, input)) ?? "", /Exactly four/);
-  const invented = { questions: [q(true, ["b9"]), q(true, ["b1"]), q(true, ["b1"]), q(true, ["b1"])] } as never;
-  assert.match((await questionWriter.verify!(invented, input)) ?? "", /do not exist: b9/);
-});
+const writerInput = { jobTitle: "T", company: "", seniority: null, mix: { technical: 12, system_design: 0, behavioral: 0, situational: 0, culture: 0, gap: 0 }, requirements: [], bullets: [{ id: "b1", text: "x" }], absentRequirementIds: [] } as never;
+const written = { type: "technical", evidence: ["B1"], question: "Where do you look first?", checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" };
+const openers = ["Where", "Why", "When", "Who", "What", "Which", "How", "Walk", "Say", "Pick", "Show", "Sketch"];
+const twelve = (...over: object[]) => ({ questions: openers.map((o, i) => ({ ...written, question: `${o} do you start here?`, ...over[i] })) }) as never;
 it("QuestionWriter: 12K ceiling, and a checkpoint or red flag about the candidate is sent back", async () => {
   assert.equal(questionWriter.maxOutputTokens, 12_000);
-  const input = { jobTitle: "T", company: "", requirements: [], bullets: [{ id: "b1", text: "x" }], absentRequirements: [] } as never;
-  const ok = { type: "technical", likely: true, evidenceBulletIds: ["b1"], checkpoints: ["Names the trade-off","Gives one number","States the result"], redFlag: "Answers with a definition only" };
-  const four = (q: object) => ({ questions: [q, ok, ok, ok] }) as never;
-  assert.equal(await questionWriter.verify!(four(ok), input), null);
-  assert.match((await questionWriter.verify!(four({ ...ok, checkpoints: ["Describes the system you have built","Gives one number","States the result"] }), input)) ?? "", /about the answer/);
-  assert.match((await questionWriter.verify!(four({ ...ok, redFlag: "Overstates your experience with Kafka" }), input)) ?? "", /about the answer/);
+  assert.equal(await questionWriter.verify!(twelve(), writerInput), null);
+  assert.match((await questionWriter.verify!(twelve({ checkpoints: ["Describes the system you have built","Gives one number","States the result"] }), writerInput)) ?? "", /about the answer/);
+  assert.match((await questionWriter.verify!(twelve({ redFlag: "Overstates your experience with Kafka" }), writerInput)) ?? "", /about the answer/);
 });
-it("AnswerWriter verify rejects a hook citing a bullet it was not shown", async () => {
-  const input = { evidenceBullets: [{ id: "b1" }], otherBullets: [{ id: "b2" }] } as never;
-  assert.notEqual(await answerWriter.verify!({ resumeHooks: [{ bulletId: "b3" }] } as never, input), null);
-  assert.equal(await answerWriter.verify!({ resumeHooks: [{ bulletId: "b2" }] } as never, input), null);
+it("QuestionWriter prefers, softly: the stated mix, evidence on non-gap questions, and a spoken voice", () => {
+  const stiff = { question: "How would you ensure data quality?" };
+  assert.equal(questionWriter.prefer!(twelve(), writerInput), null);
+  assert.equal(questionWriter.prefer!(twelve(stiff, stiff), writerInput), null);
+  const voice = questionWriter.prefer!(twelve(stiff, stiff, stiff), writerInput) ?? "";
+  assert.match(voice, /aloud/);
+  assert.ok(!voice.includes("data quality"));
+  assert.match(questionWriter.prefer!(twelve({ type: "gap" }), writerInput) ?? "", /Write exactly 12 questions: 12 technical\./);
+  assert.match(questionWriter.prefer!(twelve({ evidence: [] }), writerInput) ?? "", /evidence/);
 });
 it("LearningPlanner has no checker (N12: exactly one model call per run)", () => {
   assert.equal(learningPlanner.checker, undefined);
