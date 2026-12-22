@@ -39,6 +39,7 @@ describe("answerWriter verify", () => {
       expect(problem).toEqual(expect.any(String));
       expect(problem).not.toContain("twelve");
       expect(problem).toContain("resumeHooks");
+      expect(problem).toMatch(bad.headline === clean.headline ? /^Section 1 / : /^The headline /);
     }
     expect(await answerWriter.verify!(clean, input(type))).toBeNull();
   });

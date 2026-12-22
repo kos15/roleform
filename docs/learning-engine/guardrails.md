@@ -45,8 +45,8 @@ Defences, in order:
    base64 blobs, and zero-width characters. Flagged runs proceed but are logged and get stricter
    output validation.
 3. **Output containment** — this is the real defence. The synthesiser's output is schema-validated
-   and every resource ID is checked against the DB (OUT-1). An injected instruction cannot produce a
-   valid resource ID that does not exist, so the blast radius is bounded to narrative text, which
+   and has no field for a URL or a resource ID: the server fills both from the DB (OUT-1). An injected
+   instruction has nowhere to put one, so the blast radius is bounded to narrative text, which
    OUT-2 also constrains.
 
 Assume injection will get through the scanner. Design so it does not matter.
@@ -68,12 +68,12 @@ Assume injection will get through the scanner. Design so it does not matter.
 
 ### OUT-1 · No invented resources (critical)
 Every `resource_id` in the payload must resolve to a live `resources` row with `status='active'`.
-Every URL must be read **from the database**, never from model output — the synthesiser is given IDs
-and titles and returns IDs; the serialiser looks up the URL. A model cannot invent a link it was
-never asked to write.
+Every URL must be read **from the database**, never from model output — the synthesiser is given a
+title and a summary and writes a note; the server attaches the resource and its URL. A model cannot
+invent a link it was never asked to write.
 
-Violation → strip the resource, one repair retry, then degrade to fallback. Log as sev-2; a
-recurring OUT-1 means the S6 prompt is drifting and needs a version bump, not a patch.
+Violation (the resource went dead mid-run) → strip it, take the next live one with no note, then
+degrade to fallback.
 
 ### OUT-2 · No invented candidate facts (critical)
 The product principle is *"Nothing is invented — bullets are reordered, reworded and re-weighted."*

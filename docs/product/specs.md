@@ -2714,7 +2714,7 @@ comment beside it — a threshold chosen by feel is a threshold nobody can re-de
 | JD is 4,000 words of boilerplate | Truncate to requirements regions; tell the user what was used. |
 | Non-English | v1 English only; detect and say so plainly. |
 | Profile has zero bullets | Block analysis — the tool has nothing to work from. |
-| Model returns an unknown bullet id | Validation failure → one corrective retry → verbatim fallback. |
+| Model names an unknown bullet | Not possible: it picks from a list of refs, and tailoring asks for no id at all. |
 | Fewer than 4 gaps | Show what exists. Never pad the Learning tab. |
 | No course for a gap | Honest "no vetted course yet" state. Never invent a link. |
 | Quota exhausted | Full read access to past analyses. Never lock a user out of their own data. |

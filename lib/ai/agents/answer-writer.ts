@@ -42,11 +42,14 @@ export const answerWriter = defineAgent({
   // GR-4: "prep" scope — a gap answer honestly naming what the candidate has
   // not done is the answer, not a deficiency claim.
   outputGuards: ["no_urls", "tone_prep"],
-  // Never quote the text back (N7).
-  verify: (value) =>
-    [value.headline, ...value.sections.flatMap((s) => [s.heading, s.body])].some(claimsForCandidate)
-      ? "The headline or a section states something the candidate did. Say what that beat must contain, and leave the candidate's own facts to resumeHooks."
-      : null,
+  // Names the place, never the text (N7).
+  verify: (value) => {
+    const section = value.sections.findIndex((s) => claimsForCandidate(s.heading) || claimsForCandidate(s.body));
+    const place = claimsForCandidate(value.headline) ? "The headline" : section >= 0 ? `Section ${section + 1}` : null;
+    return place
+      ? `${place} states something the speaker already did. Write it as advice ("Name the change you made") or a plan ("I'd check the lag first"), and leave the candidate's own facts to resumeHooks.`
+      : null;
+  },
   checker: {
     run: (i, out, ctx) =>
       checkAnswerClaims(

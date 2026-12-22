@@ -2,7 +2,7 @@
 
 One page to check before changing anything that spends tokens or puts generated text on screen.
 Last full audit: 2026-12-22. Run `pnpm audit:ai` for today's sizes. `tests/structure/ai-audit.test.ts`
-fails when an agent or an output field is missing from §1, or a system prompt outgrows its budget.
+fails when an agent or a top-level output field is missing from §1 (fields inside a list are checked by eye), or a system prompt outgrows its budget.
 
 **Not proven yet.** Nothing in the December change set has run against a live model: the audit environment has no
 key. The open gates are in `PENDING.md` under "AI output audit".
@@ -29,6 +29,9 @@ system prompt + schema + the run's own data. Reasoning and output tokens are not
 | `coding_challenge` | `coding-challenge@5` | on click; curated bank challenges are free | 1,172 → 1,142 | `topic`, `title`, `statement`, `constraints`, `examples`, `functionName`, `params`, `returnType`, `tests`, `hints`, `approach`, `optimalTime`, `optimalSpace`, `referenceJs`, `solution` → code screen and its sandbox | keep; JavaScript no longer writes its solution twice |
 | `code_review` | `code-review@3` | on click | unchanged | `analysis`, `timeComplexity`, `spaceComplexity`, `timeVerdict`, `spaceVerdict`, `correctness`, `edgeCases`, `strengths`, `improvements` → review card | keep |
 
+The Jev checkers (fabrication, answer claims, injection) also make model calls. They only judge text, so they have
+no row here; F31's `ai_checkers` switch turns them off. A résumé bullet left unchanged no longer calls one.
+
 **One analysis, same test case, 22 tailored bullets:** about 22,250 → 19,830 input tokens (−11%). Output also falls,
 because the model no longer copies ids, quotes and unchanged bullets back; that part is not measured.
 
@@ -39,7 +42,7 @@ because the model no longer copies ids, quotes and unchanged bullets back; that 
 | One shared "hard" bar pushed every question into a numeric stress scenario | Each round has its own sound, set by a spoken example |
 | No mix was enforced, so a set could be nearly all technical | The server sets the count per round from the job title and seniority |
 | The posting's seniority was never sent | It is, and the pitch changes from intern to director |
-| Nothing checked how a question reads | Stock phrases, stacked questions, over-long ones and repeated openings trigger one rewrite |
+| Nothing checked how a question reads | Three or more stiff questions (stock phrases, stacked, over-long, repeated openings) trigger one rewrite |
 
 ## 2. Prompt-change checklist
 
