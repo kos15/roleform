@@ -20,7 +20,7 @@ The plan (or task) Kakashi implemented, the commit range or diff, and Shikamaru'
    - **Tests** — each behaviour change has a test that would fail without it (name the
      production change that would make it fail); no `.skip`/`.only`; assertions on real
      behaviour, not mocks.
-   - **Non-negotiables** — CLAUDE.md §2 N1–N23 that the change touches; fabrication
+   - **Non-negotiables** — CLAUDE.md §2 N1–N25 that the change touches; fabrication
      boundary (§3); the score (§4); RLS on new user tables (N10); no PII in logs (N7);
      Zod at every boundary (N6/N18); DS tokens (N9).
    - **Layout** — files in their §10 homes; `lib/domain` stays pure; no client file reaches

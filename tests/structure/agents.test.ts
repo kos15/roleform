@@ -57,4 +57,17 @@ describe("agent team", () => {
     const doc = sourceOf("CLAUDE.md");
     for (const name of Object.keys(TEAM)) expect(doc, name).toContain(`\`${name}\``);
   });
+
+  it("the reviewer checks every non-negotiable in CLAUDE.md §2", () => {
+    const rules = [...sourceOf("CLAUDE.md").matchAll(/^\| N(\d+) \|/gm)].map((m) => Number(m[1]));
+    expect(sourceOf(".claude/agents/neji.md")).toMatch(new RegExp(`§2 N1–N${Math.max(...rules)}\\b`));
+  });
+
+  it("the commit trailer and the §16 table name the same Opus version", () => {
+    const versions = (text: string) => [...new Set([...text.matchAll(/Opus (\d+(?:\.\d+)?)/g)].map((m) => m[1]))];
+    const doc = sourceOf("CLAUDE.md");
+    const table = versions(doc.slice(doc.indexOf("## 16.")));
+    expect(table).toHaveLength(1);
+    expect(versions(sourceOf(".claude/agents/jiraiya.md"))).toEqual(table);
+  });
 });

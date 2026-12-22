@@ -34,7 +34,7 @@ Refs: <plan path or PENDING.md item>
 Revert-note: <what reverting this undoes; "includes migration <name> — data change, not
               reversible by git revert" when a migration is in the commit>
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 ```
 Types: `feat` `fix` `refactor` `test` `docs` `chore` `perf` `build`. Scope = the folder or
 feature (`ai`, `learning`, `db`, `pricing`, `catalog`, `tests`…). One logical change per

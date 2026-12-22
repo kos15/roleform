@@ -306,3 +306,4 @@ own files; what is still open is here.
 ## Agent prompts for the current Opus (2026-12-22)
 
 - [x] ~~CLAUDE.md §9: ask for more polished visual work, inside the `particle` rules~~ — 2026-12-22
+- [x] ~~Opus version in CLAUDE.md §16 and jiraiya's commit trailer; neji checks N1–N25, not N1–N23~~ — 2026-12-22
