@@ -302,3 +302,7 @@ own files; what is still open is here.
 - [ ] CLAUDE.md §10: name the `open/` route (needs the user's OK)
 - [ ] Minor: if the plan read fails while a public page re-renders, the default prices are cached for about a minute; checkout still prices from the live row — neji, speed review
 - [ ] `RenewalBanner` reads the member's row three times in a row (trial check, settle, read); it streams in after the page, so it delays nothing on screen
+
+## Agent prompts for the current Opus (2026-12-22)
+
+- [x] ~~CLAUDE.md §9: ask for more polished visual work, inside the `particle` rules~~ — 2026-12-22

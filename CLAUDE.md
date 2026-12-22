@@ -226,6 +226,9 @@ rows only, no model call, counts never percentages; below 1440px it takes no spa
 Use the DS classes (`.btn`, `.tag`, `.card`, `.nav`, `.ptabs`, `.chip`, `.stage`, `.tile`, `.field`, `.input`, `.seg`, `.table`, `.dialog`, `.eyebrow`, `.hand`, `.progress`, `.note`)
 rather than inventing parallels.
 
+**Visual work.** When a task builds or restyles a page, component or illustration: Make visuals look better.
+Put the extra care into layout, hierarchy, spacing and finish, within the rules above.
+
 **Export templates are exempt from `particle`.** A résumé is not a Roleform surface — it is the user's
 document going to a stranger. Export templates follow §5, not the brand.
 
