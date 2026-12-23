@@ -2216,7 +2216,9 @@
   }
   /* Phones scroll the page, not the panel, so the stepper and its line stay while the drawing moves. */
   @media (max-width: 1023px) {
-    .viz-now code { display: none; }
+    /* The strip above shows the code. A screen reader still hears it from here. */
+    .viz-now { position: relative; }
+    .viz-now code { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .workbench-panel[data-panel="visualiser"] { overflow: visible; }
     .viz-stepper { position: sticky; top: var(--nav-h, 0px); z-index: 5; }
     .viz-body { overflow: visible; }
