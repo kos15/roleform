@@ -216,6 +216,16 @@ const RUNTIME = String.raw`
     else if (cost.equals("n") || cost.equals("log") || cost.equals("sort")) price(cost, size(r));
     return r;
   }
+  static boolean counted; static int first;
+  public static <T> T whole(T x) { counted = x instanceof char[]; return x; }
+  public static int from(int x) { first = x; return x; }
+  public static int part(int x) { charge(counted ? x : x - first); return x; }
+  public static char a(String cost, char x) { return x; }
+  public static int a(String cost, int x) { return x; }
+  public static long a(String cost, long x) { return x; }
+  public static float a(String cost, float x) { return x; }
+  public static double a(String cost, double x) { return x; }
+  public static boolean a(String cost, boolean x) { return x; }
   public static <T> T a(String cost, T x) { price(cost, size(x)); return x; }
   /** s += x: the whole of s is copied, and x after it. */
   static void grows(Object s, Object x) { int k = String.valueOf(s).length() + String.valueOf(x).length(); charge(k); hold(k); }
@@ -226,6 +236,12 @@ const RUNTIME = String.raw`
   public static float added(Object s, float x) { grows(s, x); return x; }
   public static double added(Object s, double x) { grows(s, x); return x; }
   public static boolean added(Object s, boolean x) { grows(s, x); return x; }
+  public static char made(char x) { return x; }
+  public static int made(int x) { return x; }
+  public static long made(long x) { return x; }
+  public static float made(float x) { return x; }
+  public static double made(double x) { return x; }
+  public static boolean made(boolean x) { return x; }
   public static <T> T made(T x) { int k = size(x); charge(k); hold(k); return x; }
   public static int cells(int n) { dims = Math.max(0, n); charge(dims); hold(dims); return n; }
   public static int each(int n) { dims *= Math.max(0, n); charge(dims); hold(dims); return n; }

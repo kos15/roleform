@@ -32,6 +32,28 @@ export class Edits {
   }
 }
 
+/**
+ * What each name was declared as. The same name can be a number in one function
+ * and an array in the next, so a lookup asks from where it is used: the
+ * smallest scope around that place wins.
+ */
+export class Declared<T> {
+  private readonly all = new Map<string, { from: number; to: number; what: T }[]>();
+  add(name: string, scope: { from: number; to: number }, what: T): void {
+    this.all.set(name, [...(this.all.get(name) ?? []), { from: scope.from, to: scope.to, what }]);
+  }
+  at(name: string, pos: number): T | undefined {
+    let best: { from: number; to: number; what: T } | undefined;
+    for (const d of this.all.get(name) ?? []) if (d.from <= pos && pos < d.to && (!best || d.to - d.from < best.to - best.from)) best = d;
+    return best?.what;
+  }
+  /** For `node.val`, whose type we don't follow: what every declaration of that name agrees on. */
+  anywhere(name: string, test: (what: T) => boolean): boolean {
+    const found = this.all.get(name) ?? [];
+    return found.length > 0 && found.every((d) => test(d.what));
+  }
+}
+
 export function childrenOf(n: SyntaxNode): SyntaxNode[] {
   const out: SyntaxNode[] = [];
   for (let c = n.firstChild; c; c = c.nextSibling) if (c.name !== "LineComment" && c.name !== "BlockComment") out.push(c);

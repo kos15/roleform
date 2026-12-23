@@ -25,7 +25,7 @@ const __t = (() => {
 
   const isList = (v) => Array.isArray(v) || ArrayBuffer.isView(v);
   const sizeOf = (v) => typeof v === "string" || isList(v) ? v.length : v instanceof Map || v instanceof Set ? v.size : 0;
-  const fieldsOf = (o) => { const own = Object.keys(o).map((k) => [k, o[k]]); return typeof o.__fields === "function" ? own.concat(o.__fields()) : own; };
+  const fieldsOf = (o) => { const own = Object.entries(Object.getOwnPropertyDescriptors(o)).filter(([, d]) => d.enumerable && !d.get && !d.set).map(([k, d]) => [k, d.value]); return typeof o.__fields === "function" ? own.concat(o.__fields()) : own; };
   const top = () => frames[frames.length - 1];
   const charge = (k) => { if (!live || looking || !k) return; steps += k; const l = frames.length ? top().line : 0; lines[l] = (lines[l] || 0) + k; };
   // Something new, beside all there is now. Only a big one is worth a fresh count.
@@ -186,6 +186,8 @@ const __t = (() => {
       try { for (const x of items) { at(line, vars); yield x; } at(line, vars); }
       finally { if (f) f.held.splice(f.held.indexOf(items), 1); }
     },
+    // An array becomes text item by item.
+    str: (v) => { if (isList(v)) charge(v.length); return v; },
     keys: (o) => { const out = []; for (const k in o) out.push(k); return out; },
     sp: (v) => {
       if (v === null || v === undefined) return v;

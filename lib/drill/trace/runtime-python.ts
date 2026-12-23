@@ -16,6 +16,7 @@ import { MAX_CELLS, MAX_ITEMS, MAX_WALK_BYTES, MAX_WALK_STEPS } from "./limits";
 const RUNTIME = String.raw`
 import ast as _ast, json as _json, sys as _sys, types as _types, traceback as _traceback
 from math import log2 as _log2, ceil as _ceil
+from functools import _CacheInfo
 
 class _Cut(BaseException):
     pass
@@ -264,14 +265,21 @@ class _Tracer:
         return v
 
     def joined(self, v):
+        return self.made(v) if isinstance(v, (list, tuple, str)) else v
+
+    def lists_joined(self, v):
         return self.made(v) if isinstance(v, (list, tuple)) else v
+
+    # An iterator is walked by whoever asks for its items. A generator's own loop is counted where it is written.
+    def lazy(self, v):
+        return self.counted(v) if hasattr(v, "__next__") and not isinstance(v, _types.GeneratorType) else v
 
     VALUES = type({}.values())
 
     def walked_by_in(self, v):
         if isinstance(v, (list, tuple, str, deque, self.VALUES)):
             self.charge(len(v))
-        return self.counted(v) if hasattr(v, "__next__") and not isinstance(v, _types.GeneratorType) else v
+        return self.lazy(v)
 
     def walked_by_set(self, v):
         if isinstance(v, (set, frozenset, dict)):
@@ -281,14 +289,22 @@ class _Tracer:
     def list_only(self, v):
         if isinstance(v, (list, deque)):
             self.charge(len(v))
-        return v
+        return self.lazy(v)
+
+    # What "+=" copies from its right side.
+    def appended(self, v):
+        if isinstance(v, str):
+            self.charge(len(v))
+        return self.list_only(v)
 
     KINDS = ((dict, "dict"), (list, "list"), (str, "str"), (set, "set"), (frozenset, "set"), (deque, "deque"), (tuple, "tuple"), (bytearray, "bytearray"), (int, "number"), (float, "number"))
 
     def priced(self, f, cost, size, name):
         def call(*a, **k):
             at = 1 if name in ("reduce", "nlargest", "nsmallest") and len(a) > 1 else 0
-            n = size if size is not None else self.size(a[at]) if a else 0
+            if cost == "arg":
+                a, k = tuple(self.lazy(v) for v in a), {key: self.lazy(v) for key, v in k.items()}
+            n = size if size is not None else self.size(a[at] if a else k.get("iterable", ()))
             if name in ("min", "max") and len(a) > 1:
                 n = 0
             if cost in ("n", "build") or (cost == "arg" and size is None):
@@ -298,7 +314,7 @@ class _Tracer:
             elif cost == "log":
                 self.charge(_ceil(_log2(n + 1)))
             elif cost == "sort":
-                if n == 0 and a and not hasattr(a[at], "__len__"):
+                if n == 0 and len(a) > at and not hasattr(a[at], "__len__"):
                     a = a[:at] + (list(a[at]),) + a[at + 1:]
                     n = len(a[at])
                 self.charge(n * _ceil(_log2(max(1, n))))
@@ -312,6 +328,9 @@ class _Tracer:
 
     def f(self, name, f):
         cost = self.costs.get("call." + name)
+        if name == "filter":
+            # It looks at every item, and hands on only some.
+            return lambda keep, items: f(keep, self.counted(items))
         return self.priced(f, cost, None, name)
 
     def m(self, r, name):
@@ -337,14 +356,20 @@ class _Tracer:
         return f if cost is None or cost == "0" else self.priced(f, cost, len(r) if hasattr(r, "__len__") else 0, name)
 
     def cache(self, f):
-        memo = {}
+        memo, asked = {}, [0, 0]
         self.caches.append((f.__name__ + " cache", memo))
         def inner(*a, **k):
             key = a + tuple(sorted(k.items())) if k else a
+            asked[key not in memo] += 1
             if key not in memo:
                 memo[key] = f(*a, **k)
             return memo[key]
-        inner.cache_clear = memo.clear
+        def clear():
+            memo.clear()
+            asked[:] = 0, 0
+        inner.cache_clear = clear
+        inner.cache_info = lambda: _CacheInfo(asked[0], asked[1], None, len(memo))
+        inner.__name__, inner.__wrapped__ = f.__name__, f
         return inner
 
     def lru_cache(self, maxsize=128, typed=False):
@@ -434,16 +459,25 @@ class _Rewrite(_ast.NodeTransformer):
         if isinstance(s, _ast.Assign) and any(isinstance(t, _ast.Subscript) and isinstance(t.slice, _ast.Slice) for t in s.targets):
             s.value = self.call("made", s.value)
         if isinstance(s, _ast.AugAssign) and isinstance(s.op, _ast.Add):
-            s.target, s.value = self.visit(s.target), self.call("list_only", self.visit(s.value))
+            s.target, s.value = self.visit(s.target), self.visit(s.value) if isinstance(s.value, _ast.Constant) else self.call("appended", self.visit(s.value))
             return out + [s]
         if isinstance(s, _ast.AugAssign) and isinstance(s.op, (_ast.BitOr, _ast.BitAnd, _ast.BitXor, _ast.Sub)) and not isinstance(s.value, _ast.Constant):
             s.target, s.value = self.visit(s.target), self.call("walked_by_set", self.visit(s.value))
             return out + [s]
+        if isinstance(s, _ast.Assign) and self.grows_in_place(s):
+            self.in_place = s.value
         if isinstance(s, _ast.Assign):
             return out + [self.generic_visit(s)] + self.rests(*s.targets)
         if isinstance(s, _ast.Delete):
             out += [_ast.Expr(self.call("list_only", self.visit(t.value))) for t in s.targets if isinstance(t, _ast.Subscript)]
         return out + [self.generic_visit(s)]
+
+    in_place = None
+
+    def grows_in_place(self, s):
+        # "s = s + x" adds to the end of the text it has, like "s += x". Any other order copies it, and so does a second plus.
+        v, t = s.value, s.targets[0]
+        return isinstance(v, _ast.BinOp) and isinstance(v.op, _ast.Add) and isinstance(v.left, _ast.Name) and len(s.targets) == 1 and isinstance(t, _ast.Name) and t.id == v.left.id
 
     def rests(self, *targets):
         # What the starred name in "first, *rest = items" copied, counted once it is there.
@@ -528,7 +562,16 @@ class _Rewrite(_ast.NodeTransformer):
         n.keys = [self.visit(k) if k is not None else None for k in n.keys]
         return n
 
+    def visit_JoinedStr(self, n):
+        self.generic_visit(n)
+        return self.call("joined", n) if any(isinstance(v, _ast.FormattedValue) for v in n.values) else n
+
+    def visit_FormattedValue(self, n):
+        n.value = self.visit(n.value)
+        return n
+
     def visit_BinOp(self, n):
+        in_place, self.in_place = self.in_place is n, None
         self.generic_visit(n)
         if isinstance(n.op, (_ast.BitOr, _ast.BitAnd, _ast.BitXor, _ast.Sub)):
             if isinstance(n.left, _ast.Constant) or isinstance(n.right, _ast.Constant):
@@ -538,7 +581,17 @@ class _Rewrite(_ast.NodeTransformer):
             if isinstance(n.op, (_ast.BitOr, _ast.BitXor)):
                 n.right = self.call("walked_by_set", n.right)
             return self.call("held", n)
-        return self.call("joined", n) if isinstance(n.op, (_ast.Add, _ast.Mult)) and not isinstance(n.left, _ast.Constant) and not isinstance(n.right, _ast.Constant) or isinstance(n.left, _ast.List) or isinstance(n.right, _ast.List) else n
+        sides = (n.left, n.right)
+        number = any(isinstance(x, _ast.Constant) and isinstance(x.value, (int, float)) for x in sides)
+        if isinstance(n.op, _ast.Mod):
+            # "'%s' % x" is text. Any other % we take for a number's.
+            return self.call("joined", n) if isinstance(n.left, _ast.Constant) and isinstance(n.left.value, str) else n
+        if not isinstance(n.op, (_ast.Add, _ast.Mult)) or number and isinstance(n.op, _ast.Add) or all(isinstance(x, _ast.Constant) for x in sides):
+            return n
+        if in_place:
+            n.right = self.call("appended", n.right)
+            return self.call("lists_joined", n)
+        return self.call("joined", n)
 
     def visit_Starred(self, n):
         self.generic_visit(n)

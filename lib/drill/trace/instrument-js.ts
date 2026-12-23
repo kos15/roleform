@@ -15,15 +15,22 @@ const isFunctionValue = (n: SyntaxNode | undefined) => n !== undefined && (n.nam
 function readable(code: string): { copy: string; targets: Set<number> } {
   const targets = new Set<number>();
   if (firstError(parser.parse(code)) === null) return { copy: code, targets };
-  const bare = [...code];
-  if (bare.length !== code.length) return { copy: code, targets };
+  const bare = code.split("");
   parser.parse(code).iterate({
     enter: (n) => {
       if (/^(LineComment|BlockComment|String|TemplateString|RegExp)$/.test(n.name)) bare.fill(" ", n.from, n.to);
     },
   });
   const seen = bare.join("");
-  const copy = [...code];
+  const copy = code.split("");
+  /** Whether what ends here ends in a header's `)`, as in `if (a) [x, y] = [y, x]`. */
+  const afterHeader = (before: string): boolean => {
+    if (!before.endsWith(")")) return false;
+    let i = before.length - 1;
+    for (let depth = 0; i >= 0; i--) if (before[i] === ")") depth++;
+    else if (before[i] === "(" && --depth === 0) break;
+    return /\b(if|while|for)\s*$/.test(before.slice(0, Math.max(0, i)));
+  };
   for (const end of seen.matchAll(/([\]}])\s*=(?![=>])/g)) {
     let from = end.index;
     for (let depth = 0; from >= 0; from--) {
@@ -32,7 +39,7 @@ function readable(code: string): { copy: string; targets: Set<number> } {
     }
     const before = seen.slice(0, Math.max(0, from)).trimEnd();
     // After a value, `[` is an index; after `const` it is a pattern the grammar can read.
-    if (from < 0 || (end[1] === "}" ? !before.endsWith("(") : /[\w$)\]]$/.test(before) && !/\b(return|else|do)$/.test(before))) continue;
+    if (from < 0 || (end[1] === "}" ? !before.endsWith("(") : /[\w$)\]]$/.test(before) && !/\b(return|else|do)$/.test(before) && !afterHeader(before))) continue;
     targets.add(from);
     copy[end.index + end[0].length - 1] = "+";
   }
@@ -320,6 +327,12 @@ export function instrumentJs(code: string, known: string[] = []): Result<Instrum
       }
     }
     if (wrapped) edits.insert(n.from, "__t.made(");
+    const given = childrenOf(childrenOf(n)[1])[1];
+    if (callee.name === "VariableName" && text(callee) === "String" && !declared.has("String") && given.name !== ")") {
+      edits.insert(given.from, "__t.str(");
+      visit(given);
+      return edits.insert(given.to, ")");
+    }
     if (callee.name === "MemberExpression") visitMethod(callee);
     else visit(callee);
     childrenOf(n).slice(1).forEach((c) => visit(c));
@@ -390,6 +403,12 @@ export function instrumentJs(code: string, known: string[] = []): Result<Instrum
           else if (object.name === "MemberExpression" && childrenOf(object)[1]?.name === "[" && childrenOf(object)[0].name === "VariableName") pointers.add(`${text(childrenOf(object)[0])}[]`, text(index));
         }
         break;
+      }
+      case "Interpolation": {
+        const inner = childrenOf(n).slice(1, -1);
+        edits.insert(inner[0].from, "__t.str(");
+        inner.forEach((c) => visit(c));
+        return edits.insert(inner.at(-1)!.to, ")");
       }
       case "ArrayExpression":
       case "ArgList":

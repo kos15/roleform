@@ -2,35 +2,47 @@ import { parser } from "@lezer/java";
 import type { SyntaxNode } from "@lezer/common";
 import { appError, err, ok, type Result } from "@/lib/domain/types";
 import { flatCosts, JAVA_CONTAINERS, JAVA_COSTS, JAVA_FREE, JAVA_OBJECTS, type Cost } from "./costs";
-import { child, childrenOf, Edits, firstError, lineCounter, Pointers, unreadable, type Instrumented } from "./edits";
+import { child, childrenOf, Declared, Edits, firstError, lineCounter, Pointers, unreadable, type Instrumented } from "./edits";
 
 /**
- * The grammar we have trips over three plain things: `>>` closing two generics,
+ * The grammar we have trips over a few plain things: `>>` closing two generics,
  * names like `to` that are words only in module files, a third `[]` in a type,
- * and a second size in `new int[m][n]`. It reads a copy, equal in length, where those are out of its
- * way. Everything written or shown comes from the member's own text.
+ * and a second size in `new int[m][n]`. It reads a copy, equal in length, where
+ * those are out of its way. Everything written or shown comes from the member's
+ * own text.
  */
 function readable(code: string): { copy: string; joints: Set<number> } {
   const joints = new Set<number>();
-  const copy = [...code
+  const copy = code
     .replace(/(?<=[A-Z]\w*\s*)<(?:[\w\s,.?[\]<>]|&(?!&))*>/g, (all) => all.replace(/\S/g, " "))
     .replace(/(\[\s*\]\s*\[\s*\])((?:\s*\[\s*\])+)/g, (_, two: string, rest: string) => two + rest.replace(/\S/g, " "))
-    .replace(/\b(to|with|open|opens|module|requires|exports|uses|provides|transitive)\b/g, (word) => word[0] + "_".repeat(word.length - 1))];
-  if (copy.length !== code.length) return { copy: code, joints };
-  for (const made of code.matchAll(/\bnew\s+[\w.]+\s*\[/g)) {
+    .replace(/\b(to|with|open|opens|module|requires|exports|uses|provides|transitive)\b/g, (word) => word[0] + "_".repeat(word.length - 1))
+    .split("");
+  for (const made of code.matchAll(/\bnew\s+[\w.]+(?:\s*<[\w\s,.?<>]*>)?\s*\[(?!\s*\])/g)) {
     let depth = 1;
     for (let i = made.index + made[0].length; i < copy.length; i++) {
-      if (copy[i] === "[") depth++;
-      else if (copy[i] === "]" && --depth === 0) {
-        if (copy[i + 1] !== "[" || /^\s*\]/.test(code.slice(i + 2, i + 20))) break;
-        copy[i] = copy[++i] = "|";
-        joints.add(i - 1);
+      if (code[i] === "[") depth++;
+      else if (code[i] === "]" && --depth === 0) {
+        // Sizes left out come last, and say nothing about the ones that are there.
+        const open = i + 1 + /^\s*/.exec(code.slice(i + 1))![0].length;
+        const empty = /^(\[\s*\]\s*)+/.exec(code.slice(open));
+        if (empty) copy.fill(" ", open, open + empty[0].trimEnd().length);
+        if (empty || code[open] !== "[") break;
+        copy[open] = " ";
+        copy[i] = copy[i + 1] = "|";
+        joints.add(i);
+        i = open;
         depth = 1;
       }
     }
   }
   return { copy: copy.join(""), joints };
 }
+
+/** What we know of a variable from how it is written. `text`: a String. `row`: an array of them. `items`: a collection of them. `constant`: known to the compiler, as `case B:` needs. */
+type JavaType = { text: boolean; row: boolean; items: boolean; constant: boolean };
+const SCOPES = new Set(["Block", "ConstructorBody", "ClassBody", "InterfaceBody", "EnumBody", "RecordDeclaration", "MethodDeclaration", "ConstructorDeclaration", "LambdaExpression", "ForStatement", "EnhancedForStatement", "CatchClause", "TryWithResourcesStatement", "SwitchBlock", "Program"]);
+const ASKS_FOR_ITEM = /^(get|getOrDefault|poll\w*|peek\w*|pop|remove\w*|getFirst|getLast|element|first|last|next)$/;
 
 const COSTS = flatCosts(JAVA_COSTS);
 const named = (cost: Cost) => new Set(Object.entries(COSTS).filter(([k, c]) => c === cost && !k.startsWith("static.")).map(([k]) => k.split(".")[1]));
@@ -60,14 +72,33 @@ export function instrumentJava(code: string, known: string[] = []): Result<Instr
   const types = new Set<string>(known);
   const methods = new Set<string>(known);
   const variables = new Set<string>();
-  /** Declared `String`, or an array of them. */
-  const strings = new Set<string>();
+  const names = new Declared<JavaType>();
+  const members = new Declared<JavaType>();
+  /** Whether each method called that gives a String back. */
+  const gives = new Declared<JavaType>();
+  function declare(n: SyntaxNode): void {
+    const parent = n.parent!;
+    const holder = parent.name === "VariableDeclarator" ? parent.parent! : parent;
+    const type = code.slice(holder.from, (parent.name === "VariableDeclarator" ? child(holder, "VariableDeclarator")! : n).from).replace(/\b(final|static|private|public|protected|volatile|transient)\b|@\w+/g, "").replace(/^[\s(]+/, "").trim();
+    let scope = holder;
+    while (scope.parent && !SCOPES.has(scope.name)) scope = scope.parent;
+    const what = { text: type === "String", row: /^String\s*(\[|\.\.\.)/.test(type), items: /[<,]\s*String\s*>$/.test(type), constant: false };
+    if (parent.name === "VariableDeclarator") {
+      const kids = childrenOf(parent);
+      const value = child(parent, "AssignOp") ? kids[kids.findIndex((k) => k.name === "AssignOp") + 1] : null;
+      const modifiers = child(holder, "Modifiers");
+      if (value && type === "var") what.text = terms(value).some(isText);
+      if (value && (holder.name === "ConstantDeclaration" || (modifiers !== null && /\bfinal\b/.test(text(modifiers))))) what.constant = terms(value).every(isConstant);
+    }
+    if (holder.name === "MethodDeclaration") return gives.add(text(n), tree.topNode, what);
+    names.add(text(n), scope, what);
+    if (/^(FieldDeclaration|ConstantDeclaration|RecordComponent)$/.test(holder.name)) members.add(text(n), scope, what);
+  }
   tree.iterate({
     enter: (n) => {
       if (n.name !== "Definition") return;
-      const holder = n.node.parent!.name === "VariableDeclarator" ? n.node.parent!.parent! : n.node.parent!;
-      if (/^\(?\s*(?:(?:final|static|private|public|protected)\s+)*String\b/.test(code.slice(holder.from, n.to))) strings.add(code.slice(n.from, n.to));
       const parent = n.node.parent!.name;
+      if (!TYPES.has(parent) && parent !== "TypeParameter") declare(n.node);
       (TYPES.has(parent) || parent === "TypeParameter" ? types : parent === "MethodDeclaration" ? methods : variables).add(code.slice(n.from, n.to));
     },
   });
@@ -253,7 +284,9 @@ export function instrumentJava(code: string, known: string[] = []): Result<Instr
   function visitMembers(block: SyntaxNode, owner: string, self: boolean): void {
     for (const c of childrenOf(block)) {
       if (TYPES.has(c.name)) visitType(c);
-      else if (c.name === "FieldDeclaration") childrenOf(c).filter((d) => d.name === "VariableDeclarator").forEach((d) => childrenOf(d).slice(1).forEach(visit));
+      else if (c.name === "FieldDeclaration") {
+        childrenOf(c).filter((d) => d.name === "VariableDeclarator").forEach((d) => childrenOf(d).slice(1).forEach(visit));
+      }
       else if (c.name === "MethodDeclaration" || c.name === "ConstructorDeclaration") {
         const inner = child(c, "Block", "ConstructorBody");
         if (!inner) continue;
@@ -306,7 +339,9 @@ export function instrumentJava(code: string, known: string[] = []): Result<Instr
       if (!last) edits.insert(object.from, `Trace.on("${asked}", `);
       visit(object);
       if (!last) edits.insert(object.to, ")");
-      if (BY_ARG.has(name)) priceArg("arg");
+      // `append(text, from, to)` takes a part of it. So does `append(chars, from, count)`.
+      if (name === "append" && given.length === 3) ["whole", "from", "part"].forEach((how, k) => (edits.insert(given[k].from, `Trace.${how}(`), visit(given[k]), edits.insert(given[k].to, ")")));
+      else if (BY_ARG.has(name)) priceArg("arg");
       else given.forEach(visit);
     };
     if (name === "charAt" && object.name === "Identifier" && given[0]?.name === "Identifier") pointers.add(text(object), text(given[0]));
@@ -328,21 +363,44 @@ export function instrumentJava(code: string, known: string[] = []): Result<Instr
     const [left, op, right] = childrenOf(n);
     return text(op) === "+" ? [...terms(left), right] : [n];
   }
+  function isConstant(n: SyntaxNode): boolean {
+    if (n.name === "ParenthesizedExpression") return terms(childrenOf(n)[1]).every(isConstant);
+    if (n.name === "FieldAccess") return members.anywhere(text(childrenOf(n).at(-1)!), (w) => w.constant);
+    return /Literal$/.test(n.name) || (n.name === "Identifier" && names.at(text(n), n.from)?.constant === true);
+  }
   function isText(n: SyntaxNode): boolean {
-    if (n.name === "ParenthesizedExpression") return terms(childrenOf(n)[1]).some(isText);
-    if (n.name === "MethodInvocation") return /^(toString|substring|trim|strip|repeat|concat|toLowerCase|toUpperCase|join|format)$/.test(text(child(n, "MethodName")!)) || /^String\s*\./.test(text(n));
-    if (n.name === "ArrayAccess") return isText(childrenOf(n)[0]);
-    if (n.name === "FieldAccess") return strings.has(text(childrenOf(n).at(-1)!));
-    return n.name === "StringLiteral" || n.name === "TextBlock" || (n.name === "Identifier" && strings.has(text(n)));
+    const [first] = childrenOf(n);
+    switch (n.name) {
+      case "StringLiteral":
+      case "TextBlock":
+        return true;
+      case "Identifier":
+        return names.at(text(n), n.from)?.text === true;
+      case "ParenthesizedExpression":
+        return terms(childrenOf(n)[1]).some(isText);
+      case "TernaryExpression":
+        return childrenOf(n).slice(-2).some((c) => terms(c).some(isText));
+      case "ArrayAccess":
+        return first.name === "Identifier" ? names.at(text(first), n.from)?.row === true : first.name === "FieldAccess" && members.anywhere(text(childrenOf(first).at(-1)!), (w) => w.row);
+      case "FieldAccess":
+        return members.anywhere(text(childrenOf(n).at(-1)!), (w) => w.text);
+      case "MethodInvocation": {
+        const name = text(child(n, "MethodName")!);
+        if (/^(toString|substring|trim|strip|repeat|concat|toLowerCase|toUpperCase|join|format)$/.test(name) || /^String\s*\./.test(text(n))) return true;
+        if (first.name === "Identifier" && ASKS_FOR_ITEM.test(name) && names.at(text(first), n.from)?.items) return true;
+        return gives.anywhere(name, (w) => w.text) || (first.name !== "MethodName" && members.anywhere(name, (w) => w.text));
+      }
+    }
+    return false;
   }
   const acts = (n: SyntaxNode): boolean => /^(MethodInvocation|UpdateExpression|AssignmentExpression)$/.test(n.name) || childrenOf(n).some(acts);
 
   function visit(n: SyntaxNode): void {
     switch (n.name) {
       case "BinaryExpression": {
-        // Text put together is a new String. A literal one is a constant, and has to stay one.
+        // Text put together is a new String. A constant has to stay one.
         const parts = terms(n);
-        if (parts.length < 2 || !parts.some(isText) || parts.every((p) => /Literal$/.test(p.name))) break;
+        if (parts.length < 2 || !parts.some(isText) || parts.every(isConstant)) break;
         return holding(n, () => parts.forEach(visit));
       }
       case "AssignmentExpression": {

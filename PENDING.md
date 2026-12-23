@@ -305,7 +305,10 @@ Plan: `docs/superpowers/plans/2026-12-22-practice-languages-visualiser.md`.
 - [x] ~~T10 specs and docs~~ — 2026-12-22
 - [x] ~~Time limits that hold: server JavaScript in a thread of its own that is ended at 4.5 s; one 10 s clock for a whole browser run~~ — 2026-12-22
 - [x] ~~Review fixes: a queue in front of the sandbox; shadowed names, swaps and 3-D arrays in the tracers; algorithms on plain C++ arrays; costs that were missed; the stepper stays in view on phones~~ — 2026-12-22
+- [x] ~~Second review round: swaps after a header, names reused between functions, C++ values in braces, lazy lists in Python, copies of text and lists that were counted as one step; a challenge that couldn't be checked is refused, not stored~~ — 2026-12-23
 - [ ] Check Java, C++ and Python runs on a preview or production deploy
+- [ ] Minor: the tracer counts one step for comparing two lists or texts, for hashing a list used as a key, and for text joined inside a Java generic, a list of lists or a method reference (`String::concat`) — neji, F36 review
+- [ ] Minor: a mistake in traced code can name the counter (`__t.sp is not a function`) instead of the member's own expression; the ordinary run says it right — neji, F36 review
 - [ ] CLAUDE.md §8, §10 and §13 for F36 (needs the user's OK)
 - [ ] Rapid prep still says Java and C++ cannot run (`RUNNABLE` in `lib/domain/drill.ts`)
 - [ ] A Java loop that keeps allocating arrays of a million ints can take the browser tab down before the 10 s limit ends it: TeaVM's memory is the tab's own, so there is no ceiling to set

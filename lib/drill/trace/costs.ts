@@ -11,17 +11,20 @@
  *   build  walks the whole receiver, and holds what comes back
  *   arg    as many items as its first argument
  *   grow   as many items as the receiver has afterwards (C++ `assign`, `resize`)
+ *   step   nothing over an array, as many items as it passes over a set (C++)
+ *   bytes  as many items as its last argument's bytes hold (C++)
+ *   back   as many items as the number it gives back (C++)
  * A method that is not here is named to the member, and no class is claimed.
  */
-export type Cost = "0" | "n" | "log" | "sort" | "made" | "build" | "arg" | "grow";
+export type Cost = "0" | "n" | "log" | "sort" | "made" | "build" | "arg" | "grow" | "step" | "bytes" | "back";
 export type CostTable = Record<string, Partial<Record<Cost, string>>>;
 
 export const JS_COSTS: CostTable = {
   Array: {
     // shift is 0: engines move where the array starts instead of every item in it.
-    "0": "push pop shift at keys values entries toString",
+    "0": "push pop shift at keys values entries",
     n: "unshift forEach reduce reduceRight some every find findIndex findLast findLastIndex indexOf lastIndexOf includes reverse fill copyWithin",
-    build: "map filter splice with toReversed toSpliced",
+    build: "map filter splice with toReversed toSpliced toString",
     sort: "sort toSorted",
     made: "slice concat flat flatMap join",
   },
@@ -74,11 +77,11 @@ export const PYTHON_COSTS: CostTable = {
   list: { "0": "append clear", n: "insert remove index count reverse", sort: "sort", arg: "extend", made: "copy" },
   tuple: { n: "index count" },
   str: {
-    "0": "format encode isdigit isalpha isalnum isspace isupper islower isnumeric isdecimal",
+    "0": "encode isdigit isalpha isalnum isspace isupper islower isnumeric isdecimal",
     n: "find rfind index rindex count",
     arg: "startswith endswith",
     build: "split rsplit splitlines partition rpartition replace lower upper swapcase title capitalize translate casefold",
-    made: "join strip lstrip rstrip ljust rjust center zfill removeprefix removesuffix",
+    made: "join strip lstrip rstrip ljust rjust center zfill format removeprefix removesuffix",
   },
   bytearray: { "0": "append pop clear", n: "reverse decode", arg: "extend" },
   dict: { "0": "get keys values items pop popitem setdefault clear move_to_end fromkeys", arg: "update", made: "copy", build: "most_common", n: "elements total subtract" },
@@ -87,10 +90,10 @@ export const PYTHON_COSTS: CostTable = {
   number: { "0": "bit_length bit_count is_integer to_bytes conjugate as_integer_ratio" },
   /** Called by name, from the builtins or a module. `log2` is a walk down a heap or a sorted list. */
   call: {
-    "0": "len abs reversed enumerate zip range map filter int float bool ord chr divmod pow round hash id isinstance issubclass type print next iter callable getattr hasattr setattr super object Exception ValueError KeyError IndexError RuntimeError TypeError StopIteration cmp_to_key accumulate combinations permutations product chain count cycle islice groupby zip_longest pairwise repeat namedtuple partial cache lru_cache wraps gcd lcm floor ceil sqrt isqrt log log2 log10 exp sin cos tan hypot fabs factorial comb perm isinf isnan isclose bin hex oct locals globals vars",
+    "0": "len abs reversed enumerate zip range map int float bool ord chr divmod pow round hash id isinstance issubclass type print next iter callable getattr hasattr setattr super object Exception ValueError KeyError IndexError RuntimeError TypeError StopIteration cmp_to_key accumulate combinations permutations product chain count cycle islice groupby zip_longest pairwise repeat namedtuple partial cache lru_cache wraps gcd lcm floor ceil sqrt isqrt log log2 log10 exp sin cos tan hypot fabs factorial comb perm isinf isnan isclose bin hex oct locals globals vars",
     arg: "min max sum any all heapify Counter reduce",
     log: "heappush heappop heappushpop heapreplace bisect_left bisect_right bisect",
-    n: "insort insort_left insort_right",
+    n: "insort insort_left insort_right filter",
     sort: "sorted nlargest nsmallest",
     made: "list tuple set dict frozenset deque OrderedDict defaultdict str repr bytearray bytes deepcopy copy",
   },
@@ -106,7 +109,7 @@ export const JAVA_COSTS: CostTable = {
     arg: "startsWith endsWith",
     made: "substring split toCharArray concat replace toLowerCase toUpperCase trim strip repeat toString",
   },
-  StringBuilder: { "0": "append length charAt setCharAt setLength isEmpty capacity", n: "insert deleteCharAt delete reverse indexOf replace", made: "toString substring" },
+  StringBuilder: { arg: "append", "0": "length charAt setCharAt setLength isEmpty capacity", n: "insert deleteCharAt delete reverse indexOf replace", made: "toString substring" },
   ArrayList: {
     "0": "get set add size isEmpty iterator listIterator subList removeLast getLast getFirst addLast push pop peek empty clear trimToSize ensureCapacity",
     n: "insert remove removeFirst addFirst contains indexOf lastIndexOf equals hashCode forEach removeIf replaceAll stream search toString",
@@ -175,11 +178,16 @@ export const CPP_COSTS: CostTable = {
   other: { "0": "get reset release value has_value value_or str eof good fail first second swap" },
   /** Free functions. An algorithm is priced by the distance between its first two arguments. */
   call: {
-    "0": "swap max min abs fabs labs move forward make_pair make_tuple tie get isalnum isalpha isdigit isspace islower isupper ispunct tolower toupper sqrt cbrt pow gcd lcm __gcd __lg __builtin_popcount __builtin_popcountll __builtin_ctz __builtin_clz __builtin_ctzll __builtin_clzll popcount floor ceil round trunc log log2 log10 exp sin cos tan atan2 hypot fmod next prev advance begin end rbegin rend size ssize empty data distance greater less greater_equal less_equal hash equal_to printf puts putchar make_unique make_shared ref cref function back_inserter front_inserter inserter assert clamp midpoint setw setprecision endl getline iter_swap div isfinite isnan exit priority_queue stack queue bitset",
+    "0": "swap max min abs fabs labs move forward tie get isalnum isalpha isdigit isspace islower isupper ispunct tolower toupper sqrt cbrt pow gcd lcm __gcd __lg __builtin_popcount __builtin_popcountll __builtin_ctz __builtin_clz __builtin_ctzll __builtin_clzll popcount floor ceil round trunc log log2 log10 exp sin cos tan atan2 hypot fmod begin end rbegin rend size ssize empty data greater less greater_equal less_equal hash equal_to printf puts putchar make_unique make_shared ref cref function back_inserter front_inserter inserter assert clamp midpoint setw setprecision endl getline iter_swap div isfinite isnan exit priority_queue stack queue bitset",
     n: "reverse fill fill_n iota accumulate reduce min_element max_element minmax_element find find_if find_if_not count count_if copy copy_n copy_if unique rotate next_permutation prev_permutation is_sorted equal all_of any_of none_of remove remove_if replace replace_if transform for_each partial_sum merge inplace_merge set_intersection set_union set_difference includes lexicographical_compare shuffle mismatch search inner_product is_permutation adjacent_find partition stable_partition swap_ranges make_heap nth_element exclusive_scan inclusive_scan generate",
     sort: "sort stable_sort partial_sort sort_heap",
     log: "lower_bound upper_bound binary_search equal_range push_heap pop_heap partition_point",
-    arg: "stoi stol stoll stod atoi strlen",
-    made: "to_string",
+    arg: "stoi stol stoll stod atoi",
+    back: "strlen",
+    made: "to_string make_pair make_tuple",
+    /** A jump over an array, a walk over a set. */
+    step: "next prev advance distance",
+    /** As many bytes as the last argument says. */
+    bytes: "memset memcpy memmove",
   },
 };

@@ -233,7 +233,8 @@ describe("shapes that are easy to get wrong", () => {
 
 /** The class its steps grow like, over lists of 8 to 128, or what kept it from having one. */
 async function grew(language: NativeLanguage, code: string): Promise<string> {
-  const made = traceProgram(language, SUM, code);
+  // Python's own `sum` has to stay reachable, so there the function has another name.
+  const made = traceProgram(language, language === "python" ? { ...SUM, signature: { ...SUM.signature, name: "total" } } as typeof SUM : SUM, code);
   if (!made.ok) return made.error.message;
   return withNative(
     language,
@@ -254,9 +255,74 @@ async function grew(language: NativeLanguage, code: string): Promise<string> {
 }
 const cpp = (...lines: string[]) => ["class Solution {", "public:", "  int sum(vector<int>& nums) {", "    int n = nums.size();", ...lines.map((l) => `    ${l}`), "  }", "};"].join("\n");
 const java = (...lines: string[]) => ["class Solution {", "  int sum(int[] nums) {", "    int n = nums.length;", ...lines.map((l) => `    ${l}`), "  }", "}"].join("\n");
-const py = (...lines: string[]) => ["import heapq", "def sum(nums):", ...lines.map((l) => `    ${l}`)].join("\n");
+const py = (...lines: string[]) => ["import heapq", "def total(nums):", ...lines.map((l) => `    ${l}`)].join("\n");
 
 describe.skipIf(!HAVE.cpp)("C++ that the tracer used to change or underprice", () => {
+  it("reads every way of writing a value in braces", async () => {
+    const code = cpp(
+      "int x{}; vector<int> v{}; unordered_map<int, int> m{}; string s{}; int c[26]{}; array<int, 26> d{};",
+      "vector<int> dirs{0, 1, 0, -1, 0}; set<char> vowels{'a', 'e', '}', ','}; vector<int> w{n, x, abs(-3)}; int a[3]{1, 2, 3};",
+      "vector<vector<int>> grid{{0, 1}, {1, 0}, {0, -1}}; vector<string> words{\"a,b\", \"c\", s};",
+      "enum Color { RED, GREEN, BLUE }; struct Empty {}; struct Pair { int l{}; int r{2}; Pair() : l{1}, r{3} {} };",
+      "priority_queue<pair<int, pair<int, int>>, vector<pair<int, pair<int, int>>>, greater<pair<int, pair<int, int>>>> pq;",
+      "pq.push({4, {1, 2}}); m[1]++; v.push_back(BLUE); Pair p{}; Empty e{};",
+      "return x + c[3] + d[2] + (int)dirs.size() * 1000 + (int)vowels.size() * 100 + w[2] * 10 + a[2] + (int)words[0].size() + v[0] + pq.top().first + p.r;",
+    );
+    const { walk, unknown } = await trace("cpp", SUM, code, [[1, 2]]);
+    expect([walk.error, last(walk), unknown]).toEqual([null, "5445", []]);
+    const names = walk.steps.flatMap((s) => s.frames.flatMap((f) => f.vars.map(([v]) => v)));
+    for (const v of ["x", "v", "m", "s", "c", "d", "dirs", "vowels", "w", "a", "words"]) expect(names, v).toContain(v);
+  });
+  it("leaves braces, constants and returns meaning what they meant", async () => {
+    const code = [
+      "class Solution {", "  static const int INF = 1000; string word = \"ab\"; struct Bits { bool end : 1; int n : 7; }; Bits bits{true, 5};",
+      "  struct Point { int r, c; }; typedef struct { int x, y; } Two; typedef enum { RED, BLUE } Color; enum Size : unsigned int { SMALL, LARGE }; struct Empty {};",
+      "  int far(int k) { if (k > 5) return INF; int r = k > 2 ? INF : k; r += INF; return k > 1 ? r : INF; }",
+      "  bool ended() { return bits.end; }",
+      "  void one() { word += \"c\"; } void two() { word += \"de\"; } void either(bool a) { return a ? one() : two(); }",
+      "public:", "  int sum(vector<int>& nums) {", "    int n = nums.size(), i = 1, j = 2;",
+      "    pair<int, int> p{i, j + 1}; vector<int> v{n, n + 1}, w{i + 1, j}; Point t{i + 1, j + 1}; Two two{4, 5};",
+      "    auto f = [&](int k) -> long long { int a, b; vector<int> c(k), d(k); pair<int, int> q{1, 2}; a = 1; b = 2; return a + b + c.size() + d.size() + q.second; };",
+      "    either(false); either(true);",
+      "    return far(9) + far(1) + p.second + v[1] + w.back() + t.c + two.y + f(2) + word.size() + ended() + BLUE + LARGE;", "  }", "};",
+    ].join("\n");
+    const { walk, unknown } = await trace("cpp", SUM, code, [[1, 2]]);
+    expect([walk.error, last(walk), unknown]).toEqual([null, "2033", []]);
+  });
+  it("keeps one function's names out of another's", async () => {
+    const code = [
+      "class Solution {", "  list<int> ones{1}; vector<int> dirs{0, 1, 0, -1, 0}; int zero{};",
+      "  int sized(vector<int>& a) { const int m = a.size(); int row[m]; static const int J = 2 + 3; const int K = J; int five[K]; row[0] = 0; five[K - 1] = 0; return row[0] + five[K - 1] + zero; }",
+      "  int ways(int n) { int dp[n + 1]; dp[0] = 1; for (int i = 1; i <= n; i++) dp[i] = dp[i - 1] + 1; return dp[n]; }",
+      "  int twice(int n) { vector<int> dp(n, 2); return dp.back(); }",
+      "  int plain() { string word[2]; map<int, int> g; word[0] = \"a\"; g[1] = 2; return (int)word[0].size() + g[1]; }",
+      "  bool has(vector<string>& w, string word) { return find(w.begin(), w.end(), word) != w.end(); }",
+      "public:", "  int sum(vector<int>& nums) {", "    int n = nums.size(); int dp = 0; vector<vector<int>> g(n); vector<string> w(1, \"b\");", "    for (int x : nums) dp += x;",
+      "    for (int i = 0; i < n; i++) g[i].push_back(i);", "    return dp * 1000 + sized(nums) + ways(n) * 100 + twice(n) * 10 + plain() + has(w, \"b\");", "  }", "};",
+    ].join("\n");
+    const { walk, unknown } = await trace("cpp", SUM, code, [[1, 2]]);
+    expect([walk.error, last(walk), unknown]).toEqual([null, "3324", []]);
+  });
+  it.each(Object.entries({
+      "text in a list": ['vector<string> rows(1);', "for (int x : nums) rows[0] = rows[0] + 'a';", "return rows[0].size();"],
+      "a struct with a list in it": ["struct State { vector<int> path; int at; }; State s{nums, 0}; int t = 0;", "for (int x : nums) { State c = s; t += c.path.size(); }", "return t;"],
+      "a pair with a list in it": ["int t = 0;", "for (int x : nums) { auto p = make_pair(nums, x); t += p.second; }", "return t;"],
+      "the distance across a set": ["set<int> st(nums.begin(), nums.end()); int t = 0;", "for (int x : nums) t += distance(st.begin(), st.find(x)) + distance(st.begin(), st.end());", "return t;"],
+      "a step along a list": ["struct Node { Node* next; }; list<int> l(nums.begin(), nums.end()); int t = 0;", "for (int i = 0; i < n; i++) t += *next(l.begin(), i);", "return t;"],
+      "a search over a set's iterators": ["set<int> st(nums.begin(), nums.end()); int t = 0;", "for (int x : nums) t += *lower_bound(st.begin(), st.end(), x);", "return t;"],
+      "a merge into a long list": ["vector<int> one{1}, out(n + 1); int t = 0;", "for (int x : nums) { merge(one.begin(), one.end(), nums.begin(), nums.end(), out.begin()); t += out[0] + x; }", "return t;"],
+      "strlen in a loop": ["char s[n + 1]; memset(s, 'a', n); s[n] = 0; int t = 0;", "for (int x : nums) t += strlen(s);", "return t;"],
+      "a list handed back": ["vector<int> kept(n); map<int, vector<int>> m; m[0] = kept; auto get = [&](int k) { return m[k]; }; int t = 0;", "for (int x : nums) t += get(0).size() + x;", "return t;"],
+      "one of two lists": ["vector<int> kept(n); int t = 0;", "for (int x : nums) { vector<int> v = x > 3 ? kept : nums; t += v.size(); }", "return t;"],
+      "a grid sized at run time": ["int g[n][n]; memset(g, 0, sizeof(g));", "return g[0][0];"],
+      "a memset in a loop": ["vector<int> v(n); int t = 0;", "for (int x : nums) { memset(v.data(), 0, n * sizeof(int)); t += v[0]; }", "return t;"],
+  }))("counts a copy it used to miss: %s", async (_, lines) => expect(await grew("cpp", cpp(...lines))).toBe("n^2"), 30_000);
+  it("counts no copy where nothing is copied", async () => {
+    const refs = ["class Solution {", "  vector<int> kept;", "  vector<int>& ref() { return kept; }", "  vector<int> made(int n) { vector<int> v; v.push_back(n); return v; }", "public:", "  int sum(vector<int>& nums) {", "    kept = nums; int t = 0;", "    for (int x : nums) t += ref().size() + made(x).size();", "    return t;", "  }", "};"].join("\n");
+    expect(await grew("cpp", refs)).toBe("n");
+    expect(await grew("cpp", refs.replace("vector<int>& ref()", "vector<int> ref()"))).toBe("n^2");
+    expect(await grew("cpp", cpp("int t = 0;", "for (int i = 0; i < n; i++) t += distance(nums.begin(), nums.begin() + i) + *next(nums.begin(), i);", "return t;"))).toBe("n");
+  }, 90_000);
   it("lets algorithms work on plain arrays, sized when written or when run", async () => {
     const code = cpp(
       "int a[4] = {4, 2, 3, 1}, c[26]; int v[n], g[n][n];",
@@ -285,6 +351,36 @@ describe.skipIf(!HAVE.cpp)("C++ that the tracer used to change or underprice", (
 });
 
 describe.skipIf(!HAVE.java)("Java that the tracer used to refuse or underprice", () => {
+  it("tells a String from a number of the same name somewhere else", async () => {
+    const code = [
+      "class Solution {", "  static final String A = \"k\"; static final String B = A + 1; String val = \"\";", "  record Node(int val) {}", "  interface Keys { String K = \"k\"; }",
+      "  boolean ok(String s, String[] cnt, String a, String b) { String c = a + b; return (s + c).length() > 1 && cnt.length == 0; }",
+      "  int sum(int[] nums) {", "    int s = 0; int[] cnt = new int[2]; char c = 'a'; int a = 200, b = 1;",
+      "    for (int x : nums) s += x;", "    cnt[1] += 2; char d = (char) (c + 1); val += d; val += 1;",
+      "    final String one = \"o\", two = one + 2, far = \"f\" + Keys.K; switch (val) { case far: s += 700; break; case two: s += 500; break; case B: s += 1000; break; case A + 2: s += 5; break; default: s += 100; }",
+      "    return s + cnt[1] + ((a + b) == (b + a) ? 10 : 0) + val.length() + new Node(3).val();", "  }", "}",
+    ].join("\n");
+    const { walk, unknown } = await trace("java", SUM, code, [[1, 2]]);
+    expect([walk.error, last(walk), unknown]).toEqual([null, "120", []]);
+  });
+  it("reads arrays with their last sizes left out, or with spaces between", async () => {
+    const { walk } = await trace("java", SUM, java("int[][][] a = new int[2][][]; int [] [] b = new int [n] [n];", "a[1] = new int[3][4]; List<Integer>[] g = new List[n];", "return a[1].length * 10 + b[1].length + g.length;"), [[1, 2]]);
+    expect([walk.error, last(walk)]).toEqual([null, "34"]);
+  });
+  it.each(Object.entries({
+      "a list": ['List<String> l = new ArrayList<>(); l.add("");', "for (int x : nums) l.set(0, l.get(0) + 'a');", "return l.get(0).length();"],
+      "a queue": ['Queue<String> q = new LinkedList<>(); q.add("");', "for (int x : nums) q.add(q.poll() + 'a');", "return q.poll().length();"],
+      "either of two": ['String s = "";', "for (int x : nums) s = (x > 3 ? s : s) + 'a';", "return s.length();"],
+      "a var": ['var s = "";', "for (int x : nums) s += 'a';", "return s.length();"],
+      "a builder given most of a text": ['String w = "a".repeat(n); StringBuilder sb = new StringBuilder();', "for (int x : nums) sb.append(w, 1, n);", "return sb.length();"],
+      "a builder given most of an array": ["char[] w = new char[n]; StringBuilder sb = new StringBuilder();", "for (int x : nums) sb.append(w, 1, n - 1);", "return sb.length();"],
+      "a builder given long text": ['String w = "a".repeat(n); StringBuilder sb = new StringBuilder();', "for (int x : nums) sb.append(w);", "return sb.length();"],
+  }))("counts text put together, kept in %s", async (_, lines) => expect(await grew("java", java(...lines))).toBe("n^2"), 30_000);
+  it("counts only what a builder is given", async () => {
+    expect(await grew("java", java("StringBuilder sb = new StringBuilder();", "for (int x : nums) sb.append('a').append(x % 7);", "return sb.length();"))).toBe("n");
+    for (const w of ['String w = "a".repeat(n);', "char[] w = new char[n];"])
+      expect(await grew("java", java(`${w} StringBuilder sb = new StringBuilder();`, `for (int i = 0; i < n; i++) sb.append(w, i, ${w[0] === "S" ? "i + 1" : "1"});`, "return sb.length();")), w).toBe("n");
+  }, 60_000);
   it("reads arrays of three and more dimensions", async () => {
     const code = java("int[][][] dp = new int[n][2][3];", "long[][][][] far = new long[2][2][2][n];", "dp[1][1][2] = 4; far[1][1][1][0] = 5;", "return dp[1][1][2] * 10 + (int) far[1][1][1][0] + dp[0].length;");
     const { walk } = await trace("java", SUM, code, [[1, 2]]);
@@ -302,6 +398,33 @@ describe.skipIf(!HAVE.java)("Java that the tracer used to refuse or underprice",
 });
 
 describe.skipIf(!HAVE.python)("Python that the tracer used to break or underprice", () => {
+  it("counts what a lazy list makes a call walk", async () => {
+    for (const call of ["sum(map(abs, nums))", "max(map(abs, nums))", "min(filter(None, nums))", "any(map(lambda x: x < 0, nums))", "len(Counter(map(abs, nums)))", "reduce(max, map(abs, nums))", "heapq.nlargest(n=1, iterable=nums)[0]", "sum(x for x in nums)", "max(nums)"])
+      expect(await grew("python", ["from collections import Counter", "from functools import reduce", py(`return int(${call})`)].join("\n")), call).toMatch(/heapq/.test(call) ? /^n( log n)?$/ : /^n$/);
+    for (const keep of ["a.extend(map(abs, nums))", "a += map(abs, nums)", "s.update(map(abs, nums))", "a.append(next(filter(lambda y: y < 0, nums), 0))", "a.append(len(list(filter(lambda y: y < 0, nums))))"]) expect(await grew("python", py("a = []; s = set()", `for x in nums: ${keep}`, "return len(a)")), keep).toBe("n^2");
+    expect(await grew("python", py("lo, hi = 1, len(nums)", "while lo < hi:", "    m = (lo + hi) // 2", "    if sum(map(lambda p: p // m, nums)) < 3: hi = m", "    else: lo = m + 1", "return lo"))).toBe("n log n");
+  });
+  it("counts text that is copied to be longer", async () => {
+    const loops = {
+      "added in front": ["res = ''", "for x in nums: res = 'a' + res", "return len(res)"],
+      "added to another name": ["res = ''", "for x in nums:", "    t = res + 'a'", "    res = t", "return len(res)"],
+      "passed on": ["def go(i, path): return len(path) if i == len(nums) else go(i + 1, path + 'a')", "return go(0, '')"],
+      "written into a template": ["res = ''", "for x in nums: res = f'a{res}'", "return len(res)"],
+      "added to twice": ["s = ''", "for x in nums: s = s + 'a' + 'b'", "return len(s)"],
+      "long, and added in place": ["s = ''; w = 'a' * len(nums)", "for x in nums: s += w", "return len(s)"],
+      "long, and added the long way": ["s = ''; w = 'a' * len(nums)", "for x in nums: s = s + w", "return len(s)"],
+      "filled in with %": ["s = ''", "for x in nums: s = '%sa' % s", "return len(s)"],
+      "filled in with format": ["s = ''", "for x in nums: s = '{}a'.format(s)", "return len(s)"],
+      "a list, doubled": ["t = 0", "for x in nums: t += len(nums * 2)", "return t"],
+      "repeated": ["t = 0", "for x in nums: t += len('a' * len(nums))", "return t"],
+    };
+    for (const [what, lines] of Object.entries(loops)) expect(await grew("python", py(...lines)), what).toBe("n^2");
+    for (const add of ["res += 'a'", "res = res + 'a'"]) expect(await grew("python", py("res = ''", `for x in nums: ${add}`, "return len(res)")), add).toBe("n");
+  });
+  it("answers what a cache is asked about itself", async () => {
+    const code = ["from functools import lru_cache", "def sum(nums):", "    @lru_cache(None)", "    def fib(k): return k if k < 2 else fib(k - 1) + fib(k - 2)", "    fib(5); i = fib.cache_info()", "    return i.hits * 100 + i.misses * 10 + i.currsize + (fib.__name__ != 'fib') + (fib.cache_clear() or 0) + fib.cache_info().misses"].join("\n");
+    expect(last((await trace("python", SUM, code, [[1]])).walk)).toBe("366");
+  });
   it("runs the calls that take the list second, and caches called by name", async () => {
     const code = ["import heapq", "from functools import cache", "def sum(nums):", "    @cache", "    def go(i, step=1):", "        return 0 if i <= 0 else 1 + go(i - step, step=step)", "    return heapq.nlargest(1, nums)[0] * 100 + heapq.nsmallest(1, (x for x in nums))[0] * 10 + go(4, step=2)"].join("\n");
     const { walk, unknown } = await trace("python", SUM, code, [[3, 1, 2]]);

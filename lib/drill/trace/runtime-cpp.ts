@@ -31,6 +31,7 @@ static vector<pair<const char*, Ref>> outsides; static vector<long> lines; stati
 
 template <class T> void look(Sink& s, const T& v);
 template <class T> void open(Sink& s, const void* p, long n);
+template <class T> long deep(const T& v);
 
 static void quote(string& b, const string& s) {
   b += '"';
@@ -94,10 +95,11 @@ struct Sink {
   }
 };
 struct Fields {
-  Sink& s; long n = 0;
+  Sink& s; long n = 0; bool weighing = false;
   void type(const char* name) { if (s.drawing) { s.b += ",\"type\":\""; s.b += name; s.b += '"'; s.begin("object", "fields"); } }
   template <class T> void operator()(const char* name, const T& v) {
     if constexpr (Called<remove_cv_t<T>>) return;
+    else if (weighing) n += deep(v);
     else { if (s.drawing) { if (n) s.b += ','; s.b += "[\""; s.b += name; s.b += "\","; } look<remove_cv_t<T>>(s, v); if (s.drawing) s.b += ']'; n++; }
   }
 };
@@ -223,9 +225,11 @@ template <class T> long deep(const T& v) {
   else if constexpr (is_array_v<T>) { if constexpr (is_array_v<remove_extent_t<T>>) return (long)extent_v<T> * deep(v[0]); else return (long)extent_v<T>; }
   else if constexpr (Range<T>) {
     using E = typename T::value_type; long n = (long)v.size();
-    if constexpr (Text<E> || Range<E>) { long all = Text<E> ? n : 0; for (auto& x : v) all += deep(x); return max(all, n); } else return n;
+    if constexpr (Text<E> || Range<E> || Shown<E> || Is<E>::pair || Is<E>::tuple) { long all = Text<E> ? n : 0; for (auto& x : v) all += deep(x); return max(all, n); } else return n;
   }
   else if constexpr (Is<T>::pair) return deep(v.first) + deep(v.second);
+  else if constexpr (Is<T>::tuple) return apply([](const auto&... x) { return (0L + ... + deep(x)); }, v);
+  else if constexpr (Shown<T>) { Sink s; Fields f{s, 0, true}; v.trace_fields(f); return f.n; }
   else return 0;
 }
 template <class T> const char* kind() {
@@ -258,7 +262,12 @@ template <class T> T&& on(const char* name, T&& r) { if (live) ask(name, r); ret
 template <class T> void grown(const T& v) { long k = deep(v); charge(k); hold(k); }
 template <class T> decay_t<T> made(T&& x) { long k = deep(x); charge(k); hold(k); return std::forward<T>(x); }
 template <class T> T&& sized(T&& x) { charge(deep(x)); return std::forward<T>(x); }
-template <class T> T&& copy(T&& x) { if constexpr (is_lvalue_reference_v<T>) charge(deep(x)); return std::forward<T>(x); }
+template <class T> constexpr T&& copy(T&& x) { if constexpr (is_lvalue_reference_v<T> && (Text<remove_cvref_t<T>> || holds<remove_cvref_t<T>>)) charge(deep(x)); return std::forward<T>(x); }
+// Only the compiler knows whether a + makes text. Everything else passes through, constants included.
+template <class T> constexpr decay_t<T> joined(T&& x) { if constexpr (Text<remove_cvref_t<T>>) { charge((long)x.size()); hold((long)x.size()); } return std::forward<T>(x); }
+template <class T> constexpr T&& added(T&& x) { if constexpr (Text<remove_cvref_t<T>>) charge((long)x.size()); return std::forward<T>(x); }
+template <class N> N back(N n) { charge((long)n); return n; }
+static size_t bytes(size_t n, size_t each) { charge((long)(n / each)); return n; }
 template <class T> void copied(const T& x) { charge(deep(x)); }
 template <class T> void taken(const T& x) { if (frames.size() > 1) charge(deep(x)); }
 template <class T> T* fresh(T* p) { known.insert(p); return p; }
@@ -272,7 +281,17 @@ template <class A, class B, class... R> long span(const A& a, const B& b, const 
   else if constexpr (is_integral_v<B> && requires(I i) { *i; ++i; }) return (long)b;
   else return span(a);
 }
-template <class F, class... A> decltype(auto) algo(const char* cost, F f, A&&... a) { if (live) price(cost, span(a...)); return f(std::forward<A>(a)...); }
+// A set or a list has no way to jump: a search or a step over it goes item by item.
+template <class I> constexpr bool strolls = input_or_output_iterator<I> && !random_access_iterator<I>;
+template <class F, class A, class... R> decltype(auto) algo(const char* cost, F f, A&& a, R&&... r) {
+  if (live) {
+    if (cost[1] != 't') price(*cost == 'l' && strolls<decay_t<A>> ? "n" : cost, span(a, r...));
+    else if constexpr (strolls<decay_t<A>>) charge(abs(span(a, r...)));
+  }
+  return f(std::forward<A>(a), std::forward<R>(r)...);
+}
+// merge, set_union and the like: two ranges.
+template <class F, class A, class B, class C, class D, class... R> decltype(auto) both(const char* cost, F f, A&& a, B&& b, C&& c, D&& d, R&&... r) { if (live) price(cost, span(a, b) + span(c, d)); return f(std::forward<A>(a), std::forward<B>(b), std::forward<C>(c), std::forward<D>(d), std::forward<R>(r)...); }
 // nth_element, rotate and the like: first, middle, last.
 template <class F, class A, class B, class C, class... R> decltype(auto) wide(const char* cost, F f, A&& a, B&& b, C&& c, R&&... r) { if (live) price(cost, span(a, c)); return f(std::forward<A>(a), std::forward<B>(b), std::forward<C>(c), std::forward<R>(r)...); }
 

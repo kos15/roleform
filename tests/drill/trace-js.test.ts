@@ -157,6 +157,10 @@ describe("the traced copy does what the original does", () => {
     ["a name declared again inside try and catch", "function f(nums) { let e = 1; try { let e = 2; throw e; } catch (e) { const z = e; { let z = 8; nums.push(z); } nums.push(z); } return nums; }"],
     ["swapping two items", "function f(nums) { let i = 0, j = 2; [nums[i], nums[j]] = [nums[j], nums[i]]; return nums; }"],
     ["swapping in a loop's header, and in a function of one line", "function f(nums) { const swap = (i, j) => [nums[i], nums[j]] = [nums[j], nums[i]]; swap(0, 1); for (let i = 0, j = 2; i < j; [nums[i], nums[j]] = [nums[j], nums[i]], i++, j--); return nums; }"],
+    ["swapping straight after an if", "function f(nums) { for (let i = 0; i < 2; i++) for (let j = 0; j < 2 - i; j++) if (nums[j] > nums[j + 1]) [nums[j], nums[j + 1]] = [nums[j + 1], nums[j]]; return nums; }"],
+    ["swapping straight after a for, a while and an else if", "function f(nums) { const m = [[1, 2], [3, 4]]; for (let i = 0; i < 2; i++) for (let j = i; j < 2; j++)\n [m[i][j], m[j][i]] = [m[j][i], m[i][j]]; let k = 0; if (k) k++; else if (nums.length > (1 + 1)) [nums[0], nums[1]] = [nums[1], nums[0]]; let cur = { v: 1, next: { v: 2, next: null } }, prev = null; while (cur) [cur.next, prev, cur] = [prev, cur, cur.next]; return [m[0][1], nums[0], prev.v]; }"],
+    ["swapping in a file with an emoji", "// \u{1F389}\nfunction f(nums) { [nums[0], nums[1]] = [nums[1], nums[0]]; return nums; }"],
+    ["a getter that counts", "function f(nums) { let c = 0; const o = { get next() { return ++c; } }; o.next; nums.push(1); nums.push(2); return o.next; }"],
     ["swapping fields, with the rest", "function f(nums) { const o = { a: 1, b: [] }; [o.a, ...o.b] = nums; return [o.a, ...o.b]; }"],
     ["an array that only looks like a swap", "function f(nums) { const s = '[a] = [b]'; // [a[0]] = 1\n const [a, b] = nums; nums[a - 1] = b; return nums[a - 1] == b ? [s.length, a] : []; }"],
     ["a call to a method that may be missing", "function f(nums) { const o = {}; return [String(o.go?.()), String(o.a?.b.c()), o.go?.(1) ?? 7]; }"],
@@ -177,6 +181,11 @@ describe("work that is easy to miss", () => {
     expect(grew("const f = ([h, ...t]) => h === undefined ? 0 : h + f(t);")).toBe("n^2");
     expect(grew("function f(nums) { const [h, ...t] = nums; return t.length === 0 ? h : f(t); }")).toBe("n^2");
     expect(grew("function f(nums) { let t = 0; for (const [a, ...b] of [nums, nums]) t += b.length; return t; }")).toBe("n");
+  });
+  it("counts an array turned into text", () => {
+    const seen = (how: string) => `function f(nums) { const seen = new Set(); for (const x of nums) seen.add(${how}); return seen.size; }`;
+    for (const how of ["nums.toString()", "String(nums)", "`${nums}`"]) expect(grew(seen(how)), how).toBe("n^2");
+    expect(grew(seen("`${x},${x}`"))).toBe("n");
   });
   it("names a built-in that is called in a roundabout way", () => {
     expect(grew("function f(nums) { return Array.prototype.slice.call(nums).length; }")).toBe("unknown: slice.call");
