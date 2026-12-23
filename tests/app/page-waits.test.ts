@@ -52,7 +52,7 @@ vi.mock("@/lib/db/queries/problems", () => ({
   getLibraryState: read({ status: {}, bookmarked: [], activity: [] }), getProblemState: read({ bookmarked: false, notes: "", submissions: [] }),
 }));
 
-const params = Promise.resolve({ id: "a", slug: "two-sum" });
+const params = Promise.resolve({ id: "a", slug: "two-sum", lesson: "halving" });
 const searchParams = Promise.resolve({});
 /** The page component's own reads, in rows waited for in a row. */
 const PAGES: [string, () => Promise<{ default: (p: never) => unknown }>, number][] = [
@@ -62,6 +62,8 @@ const PAGES: [string, () => Promise<{ default: (p: never) => unknown }>, number]
   ["/profile", () => import("@/app/(app)/profile/page"), 3],
   ["/practice", () => import("@/app/(app)/practice/page"), 1],
   ["/practice/[slug]", () => import("@/app/(app)/practice/[slug]/page"), 1],
+  ["/practice/complexity", () => import("@/app/(app)/practice/complexity/page"), 1],
+  ["/practice/complexity/[lesson]", () => import("@/app/(app)/practice/complexity/[lesson]/page"), 1],
   ["analysis layout", () => import("@/app/(app)/analysis/[id]/layout"), 1],
   ["resumes", () => import("@/app/(app)/analysis/[id]/resumes/page"), 2],
   ["roadmap", () => import("@/app/(app)/analysis/[id]/roadmap/page"), 1],

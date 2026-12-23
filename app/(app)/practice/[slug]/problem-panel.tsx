@@ -5,8 +5,8 @@ import { Lightbulb } from "lucide-react";
 import { openProblemSolution, setProblemProgress, type ProblemSolutionView } from "@/app/actions/problems";
 import { Prose } from "@/app/(app)/analysis/[id]/rapid/shared";
 import { Button, ErrorRegion, Tag } from "@/components/ui";
-import { CODE_LANGUAGES, LANGUAGE_LABEL, type CodeLanguage } from "@/lib/domain/drill";
-import { MAX_NOTES_CHARS, TRACK_LABEL, type SubmissionView } from "@/lib/domain/problems";
+import { CODE_LANGUAGES, LANGUAGE_LABEL } from "@/lib/domain/drill";
+import { MAX_NOTES_CHARS, TRACK_LABEL, type ProblemLanguage, type SubmissionView } from "@/lib/domain/problems";
 import { formatClock } from "@/lib/domain/practice";
 import type { ProblemView } from "./types";
 
@@ -16,11 +16,17 @@ const OFFLINE = "We couldn't reach Roleform. Check your connection and try again
 
 export function ProblemPanel({
   problem,
+  language,
   submissions,
   initialNotes,
+  busy,
   onLoad,
 }: {
   problem: ProblemView;
+  /** The editor's language: the solution opens in it. */
+  language: ProblemLanguage;
+  /** While code runs, nothing may change the editor's language. */
+  busy: boolean;
   submissions: SubmissionView[];
   initialNotes: string;
   onLoad: (s: SubmissionView) => void;
@@ -44,8 +50,8 @@ export function ProblemPanel({
       </div>
       <div className="workbench-body">
         {tab === "Problem" ? <Statement problem={problem} hintsShown={hintsShown} onHint={() => setHintsShown((n) => n + 1)} /> : null}
-        {tab === "Solution" ? <Solution slug={problem.card.slug} solution={solution} onOpen={setSolution} /> : null}
-        {tab === "Submissions" ? <Submissions submissions={submissions} onLoad={onLoad} /> : null}
+        {tab === "Solution" ? <Solution slug={problem.card.slug} current={language} solution={solution} onOpen={setSolution} /> : null}
+        {tab === "Submissions" ? <Submissions submissions={submissions} busy={busy} onLoad={onLoad} /> : null}
         {tab === "Notes" ? <Notes slug={problem.card.slug} notes={notes} onChange={setNotes} /> : null}
       </div>
     </section>
@@ -107,8 +113,18 @@ function Statement({ problem, hintsShown, onHint }: { problem: ProblemView; hint
   );
 }
 
-function Solution({ slug, solution, onOpen }: { slug: string; solution: ProblemSolutionView | null; onOpen: (s: ProblemSolutionView) => void }) {
-  const [language, setLanguage] = useState<CodeLanguage>("javascript");
+function Solution({
+  slug,
+  current,
+  solution,
+  onOpen,
+}: {
+  slug: string;
+  current: ProblemLanguage;
+  solution: ProblemSolutionView | null;
+  onOpen: (s: ProblemSolutionView) => void;
+}) {
+  const [picked, setLanguage] = useState<ProblemLanguage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -137,6 +153,8 @@ function Solution({ slug, solution, onOpen }: { slug: string; solution: ProblemS
   }
 
   const languages = CODE_LANGUAGES.filter((l) => solution.code[l]);
+  const wanted = picked ?? current;
+  const language = solution.code[wanted] ? wanted : "javascript";
   return (
     <div className="space-y-4">
       <Prose text={solution.approach} className="answer-prose" />
@@ -151,7 +169,7 @@ function Solution({ slug, solution, onOpen }: { slug: string; solution: ProblemS
         </div>
       </dl>
       {languages.length > 1 ? (
-        <div className="seg" role="group" aria-label="Solution language">
+        <div className="seg max-w-full overflow-x-auto" role="group" aria-label="Solution language">
           {languages.map((l) => (
             <button key={l} type="button" aria-pressed={l === language} onClick={() => setLanguage(l)}>
               {LANGUAGE_LABEL[l]}
@@ -166,7 +184,7 @@ function Solution({ slug, solution, onOpen }: { slug: string; solution: ProblemS
   );
 }
 
-function Submissions({ submissions, onLoad }: { submissions: SubmissionView[]; onLoad: (s: SubmissionView) => void }) {
+function Submissions({ submissions, busy, onLoad }: { submissions: SubmissionView[]; busy: boolean; onLoad: (s: SubmissionView) => void }) {
   if (submissions.length === 0) {
     return <p className="answer-prose">No submissions yet. Each one you make is kept here, with its code.</p>;
   }
@@ -188,7 +206,7 @@ function Submissions({ submissions, onLoad }: { submissions: SubmissionView[]; o
               <pre className="code-block" tabIndex={0}>
                 {s.code}
               </pre>
-              <Button variant="secondary" size="sm" onClick={() => onLoad(s)}>
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => onLoad(s)}>
                 Put this in the editor
               </Button>
             </div>
