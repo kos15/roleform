@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { workerCsp } from "./lib/shared/runtimes";
 
 const nextConfig: NextConfig = {
   // F26: the QuickJS sandbox loads its WebAssembly from its own package
@@ -30,6 +31,11 @@ const nextConfig: NextConfig = {
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },
           { key: "Service-Worker-Allowed", value: "/" },
         ],
+      },
+      // F36: a worker's own header is what binds the code inside it.
+      {
+        source: "/workers/:path*",
+        headers: [{ key: "Content-Security-Policy", value: workerCsp() }],
       },
     ];
   },
