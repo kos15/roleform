@@ -7,6 +7,7 @@ import {
   filterFromQuery,
   filterProblems,
   filterToQuery,
+  groupByTopic,
   oneStatementPerLine,
   sameJson,
   statusBySlug,
@@ -55,8 +56,36 @@ describe("problem list filters", () => {
     expect(filterToQuery(DEFAULT_PROBLEM_FILTER)).toBe("");
     expect(filterFromQuery(new URLSearchParams("difficulty=impossible&sort=x"))).toEqual(DEFAULT_PROBLEM_FILTER);
   });
-  it("counts problems per topic, most first", () =>
-    expect(topicCounts([...cards, card("x", { topic: "DP" })])[0]).toEqual({ topic: "DP", count: 2 }));
+  it("counts problems per topic, in learning order and then as first seen", () =>
+    expect(topicCounts([card("t", { topic: "Timers" }), card("g", { topic: "Graphs" }), card("h", { topic: "Hashing" }), card("a"), card("b")])).toEqual([
+      { topic: "Arrays", count: 2 },
+      { topic: "Graphs", count: 1 },
+      { topic: "Timers", count: 1 },
+      { topic: "Hashing", count: 1 },
+    ]));
+  it("leaves the bank order alone under the topic sort, and keeps it in the address", () => {
+    expect(slugs({ sort: "topic" })).toEqual(["two-sum", "debounce", "edit-distance"]);
+    expect(filterFromQuery(new URLSearchParams("sort=topic")).sort).toBe("topic");
+  });
+});
+
+describe("groupByTopic", () => {
+  const list = [
+    card("debounce", { topic: "Timers" }),
+    card("islands", { topic: "Graphs" }),
+    card("hard", { difficulty: "hard" }),
+    card("easy-1"),
+    card("medium", { difficulty: "medium" }),
+    card("easy-2"),
+  ];
+  const groups = groupByTopic(list, new Map([["easy-1", "solved" as const], ["hard", "attempted" as const]]));
+  it("puts the sheet's topics first, then the rest as first seen", () =>
+    expect(groups.map((g) => g.topic)).toEqual(["Arrays", "Graphs", "Timers"]));
+  it("orders a topic easy first, keeping ties as they were, and counts what is solved", () => {
+    expect(groups[0].cards.map((c) => c.slug)).toEqual(["easy-1", "easy-2", "medium", "hard"]);
+    expect(groups.map((g) => g.solved)).toEqual([1, 0, 0]);
+    expect(list[2].slug).toBe("hard");
+  });
 });
 
 describe("status", () => {
@@ -107,7 +136,7 @@ describe("inputs", () => {
   const ok = { slug: "two-sum", language: "javascript", code: "function f(){}" };
   it("takes only a language we run, and code within the limit", () => {
     expect(SubmitProblemInput.safeParse(ok).success).toBe(true);
-    expect(SubmitProblemInput.safeParse({ ...ok, language: "java" }).success).toBe(false);
+    expect(SubmitProblemInput.safeParse({ ...ok, language: "ruby" }).success).toBe(false);
     expect(SubmitProblemInput.safeParse({ ...ok, code: "x".repeat(12_001) }).success).toBe(false);
     expect(SubmitProblemInput.safeParse({ ...ok, code: "   " }).success).toBe(false);
     expect(SubmitProblemInput.safeParse({ ...ok, browserRun: { passed: 7, total: 6 } }).success).toBe(false);

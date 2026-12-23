@@ -4,7 +4,8 @@
  * would mark an empty file right.
  */
 import { describe, expect, it } from "vitest";
-import { PROBLEMS, findProblem, problemCard, sampleOf } from "@/lib/drill/library";
+import { PROBLEM_LANGUAGES, SHEET_TOPICS } from "@/lib/domain/problems";
+import { PROBLEMS, casesIn, findProblem, growthCases, problemCard, sampleOf } from "@/lib/drill/library";
 import { BANK } from "@/lib/drill/bank";
 import { runScripts } from "@/lib/drill/problem-runner";
 
@@ -15,6 +16,16 @@ describe("problem library", () => {
     for (const b of BANK) expect(slugs).toContain(b.slug);
     expect(PROBLEMS.filter((p) => p.track === "javascript").length).toBeGreaterThanOrEqual(24);
     for (const d of ["easy", "medium", "hard"]) expect(PROBLEMS.some((p) => p.track === "javascript" && p.difficulty === d)).toBe(true);
+  });
+  it("offers every DSA problem in all four languages, under a sheet topic, with an input that grows", () => {
+    for (const p of PROBLEMS.filter((p) => p.track === "dsa")) {
+      expect(Object.keys(p.starters), p.slug).toEqual([...PROBLEM_LANGUAGES]);
+      expect(Object.keys(p.solutions).sort(), p.slug).toEqual([...PROBLEM_LANGUAGES].sort());
+      expect(SHEET_TOPICS, p.slug).toContain(p.topic);
+      expect(p.judge?.cases.length, p.slug).toBe(p.scripts.length);
+      expect(growthCases(p.growth!).length, p.slug).toBeGreaterThanOrEqual(5);
+    }
+    for (const p of PROBLEMS.filter((p) => p.track === "javascript")) expect([p.judge, p.growth, casesIn(p, "java")]).toEqual([null, null, null]);
   });
   it("finds a problem by slug, and nothing for a made-up one", () => {
     expect(findProblem("two-sum")?.title).toBe("Two Sum");
@@ -39,10 +50,10 @@ describe("problem library", () => {
   it.each(PROBLEMS.map((p) => [p.slug, p] as const))("%s: the reference passes, the starter does not", async (_slug, p) => {
     expect(p.scripts.length).toBeGreaterThanOrEqual(4);
     expect(p.hints).toHaveLength(3);
-    const good = await runScripts(p.solutions.javascript!, p.scripts);
+    const good = await runScripts(p.solutions.javascript!, p.scripts, p.setup);
     expect(good.results.filter((r) => !r.passed), JSON.stringify(good)).toEqual([]);
     expect(good.error).toBeNull();
-    const blank = await runScripts(p.starters.javascript!, p.scripts);
+    const blank = await runScripts(p.starters.javascript!, p.scripts, p.setup);
     expect(blank.error).toBeNull();
     expect(blank.passed).toBeLessThan(blank.total);
     expect(sampleOf(p.scripts).length).toBeLessThan(p.scripts.length);

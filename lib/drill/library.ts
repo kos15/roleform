@@ -1,11 +1,16 @@
-import { CHALLENGE_MINUTES, parseTestCase, snake, starterCode, type CodeLanguage, type Difficulty } from "@/lib/domain/drill";
-import { SAMPLE_CASES, type ProblemCard, type ProblemLanguage, type ProblemTrack } from "@/lib/domain/problems";
-import { BANK, type BankProblem } from "./bank";
+import { CHALLENGE_MINUTES, type CodeLanguage, type Difficulty } from "@/lib/domain/drill";
+import { starterFor } from "@/lib/domain/problem-signature";
+import { PROBLEM_LANGUAGES, SAMPLE_CASES, type ProblemCard, type ProblemLanguage, type ProblemTrack } from "@/lib/domain/problems";
 import { JS_BANK, type JsProblem } from "./js-bank";
+import { judgeScripts, judgeSetup, type Judge } from "./judge";
+import { JUDGED, type Judged } from "./judged";
 import type { ProblemScript } from "./problem-runner";
+import type { Growth } from "./sheet/types";
+
+export { growthCases } from "./sheet/growth";
 
 /**
- * F35 — the practice library: the F26 DSA bank and the JavaScript set, in one
+ * F35, F36 — the practice library: the DSA problems and the JavaScript set, in one
  * shape. Curated and fixed, so the list, a run and a submission cost no model
  * call. Server only by use: it holds every answer, so a browser gets
  * `problemCard` or the page's own view, never a `Problem`.
@@ -25,11 +30,13 @@ export interface Problem {
   optimalTime: string;
   optimalSpace: string;
   starters: Partial<Record<ProblemLanguage, string>>;
-  /** Java and C++ answers are there to read; only `starters` languages run. */
   solutions: Partial<Record<CodeLanguage, string>>;
   scripts: ProblemScript[];
-  /** Set when the problem also runs in Python, in the browser. */
-  python: { entry: string; cases: { args: unknown[]; expected: unknown; shown: string }[] } | null;
+  /** Loads before the member's JavaScript: node classes and the helpers `scripts` call. */
+  setup: string;
+  /** How a result is judged in a browser language. Null on the JavaScript track, whose tests are scripts. */
+  judge: Judge | null;
+  growth: Growth | null;
 }
 
 const BLURB_MAX = 160;
@@ -42,31 +49,13 @@ function blurbOf(statement: string): string {
   return first.length <= BLURB_MAX ? first : `${first.slice(0, BLURB_MAX - 1).trimEnd()}…`;
 }
 
-function fromBank(p: BankProblem): Problem {
-  const cases = p.tests.flatMap((test) => {
-    const c = parseTestCase(test, p.signature);
-    if (!c) return [];
-    const shown = p.signature.params.map((param, i) => `${param.name} = ${JSON.stringify(c.args[i])}`).join(", ");
-    return [{ ...c, shown }];
-  });
-  const { functionName } = p.signature;
-  return {
-    ...p,
-    blurb: blurbOf(p.statement),
-    track: "dsa",
-    starters: { javascript: starterCode(p.signature, "javascript"), python: starterCode(p.signature, "python") },
-    scripts: cases.map((c, i) => ({
-      name: `Case ${i + 1}`,
-      run: `return ${functionName}(...${JSON.stringify(c.args)})`,
-      expected: c.expected,
-      shown: c.shown,
-    })),
-    python: { entry: snake(functionName), cases },
-  };
+function fromJudged(p: Judged): Problem {
+  const starters = Object.fromEntries(PROBLEM_LANGUAGES.map((l) => [l, starterFor(p.judge.signature, l)]));
+  return { ...p, blurb: blurbOf(p.statement), track: "dsa", starters, scripts: judgeScripts(p.judge), setup: judgeSetup(p.judge) };
 }
 
 function fromJs({ starter, solution, tests, ...p }: JsProblem): Problem {
-  return { ...p, track: "javascript", starters: { javascript: starter }, solutions: { javascript: solution }, scripts: tests, python: null };
+  return { ...p, track: "javascript", starters: { javascript: starter }, solutions: { javascript: solution }, scripts: tests, setup: "", judge: null, growth: null };
 }
 
 /** The two sets interleaved, so the opening screen shows both kinds. */
@@ -77,7 +66,7 @@ function interleave(a: Problem[], b: Problem[]): Problem[] {
 }
 
 const LEVELS: Difficulty[] = ["easy", "medium", "hard"];
-const dsa = BANK.map(fromBank);
+const dsa = JUDGED.map(fromJudged);
 const js = JS_BANK.map(fromJs);
 
 /** Easy first, both tracks mixed within a level. */
@@ -89,6 +78,11 @@ const bySlug = new Map(PROBLEMS.map((p) => [p.slug, p]));
 
 export function findProblem(slug: string): Problem | null {
   return bySlug.get(slug) ?? null;
+}
+
+/** How many cases a full run has in this language, or null where the problem isn't offered in it. */
+export function casesIn(p: Problem, language: ProblemLanguage): number | null {
+  return p.starters[language] === undefined ? null : p.scripts.length;
 }
 
 export function problemCard(p: Problem): ProblemCard {

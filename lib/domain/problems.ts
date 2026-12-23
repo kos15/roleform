@@ -13,9 +13,27 @@ export const PROBLEM_TRACKS = ["dsa", "javascript"] as const;
 export type ProblemTrack = (typeof PROBLEM_TRACKS)[number];
 export const TRACK_LABEL: Record<ProblemTrack, string> = { dsa: "DSA", javascript: "JavaScript" };
 
-/** Only languages we execute: a green tick here always means the tests ran. */
-export const PROBLEM_LANGUAGES = ["javascript", "python"] as const;
+/** Only languages we execute: a green tick here always means the tests ran. The same four as the database's `code_language`. */
+export const PROBLEM_LANGUAGES = ["javascript", "python", "java", "cpp"] as const;
 export type ProblemLanguage = (typeof PROBLEM_LANGUAGES)[number];
+
+/** The DSA topics, in the order to learn them. The JavaScript set keeps its own. */
+export const SHEET_TOPICS = [
+  "Foundations",
+  "Arrays",
+  "Linked lists",
+  "Strings",
+  "Stacks and queues",
+  "Binary search",
+  "Two pointers and sliding window",
+  "Binary trees",
+  "Binary search trees",
+  "Heaps",
+  "Backtracking",
+  "Greedy",
+  "Dynamic programming",
+  "Graphs",
+] as const;
 
 /** What the list needs. No tests, hints or solutions ever ride along. */
 export interface ProblemCard {
@@ -46,7 +64,7 @@ export function statusBySlug(groups: { slug: string; passed: number; total: numb
 /* ----------------------------------------------------------------- filters */
 
 export const STATUS_FILTERS = ["all", "new", "attempted", "solved", "saved"] as const;
-export const PROBLEM_SORTS = ["default", "easiest", "hardest"] as const;
+export const PROBLEM_SORTS = ["default", "topic", "easiest", "hardest"] as const;
 
 export interface ProblemFilter {
   q: string;
@@ -81,7 +99,8 @@ export function filterProblems(
     if ((filter.status === "solved" || filter.status === "attempted") && state.status.get(c.slug) !== filter.status) return false;
     return q === "" || `${c.title} ${c.topic} ${c.blurb}`.toLowerCase().includes(q);
   });
-  if (filter.sort === "default") return kept;
+  // "topic" is grouped on screen by groupByTopic, not re-ordered here.
+  if (filter.sort === "default" || filter.sort === "topic") return kept;
   const dir = filter.sort === "easiest" ? 1 : -1;
   const rank = (c: ProblemCard) => DIFFICULTIES.indexOf(c.difficulty);
   return kept.sort((a, b) => dir * (rank(a) - rank(b)));
@@ -111,12 +130,32 @@ export function filterFromQuery(p: { get(k: string): string | null; getAll(k: st
   };
 }
 
+/** Learning order: the sheet's topics, then any others as first seen. */
+function byTopic(cards: ProblemCard[]): [string, ProblemCard[]][] {
+  const groups = new Map<string, ProblemCard[]>(SHEET_TOPICS.map((t) => [t, []]));
+  for (const c of cards) {
+    const group = groups.get(c.topic);
+    if (group) group.push(c);
+    else groups.set(c.topic, [c]);
+  }
+  return [...groups].filter(([, list]) => list.length > 0);
+}
+
 export function topicCounts(cards: ProblemCard[]): { topic: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const c of cards) counts.set(c.topic, (counts.get(c.topic) ?? 0) + 1);
-  return [...counts]
-    .map(([topic, count]) => ({ topic, count }))
-    .sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic));
+  return byTopic(cards).map(([topic, list]) => ({ topic, count: list.length }));
+}
+
+/** The list under headings: easy first within a topic, ties left as they were. */
+export function groupByTopic(
+  cards: ProblemCard[],
+  status: Map<string, ProblemStatus>,
+): { topic: string; cards: ProblemCard[]; solved: number }[] {
+  const rank = (c: ProblemCard) => DIFFICULTIES.indexOf(c.difficulty);
+  return byTopic(cards).map(([topic, list]) => ({
+    topic,
+    cards: list.sort((a, b) => rank(a) - rank(b)),
+    solved: list.filter((c) => status.get(c.slug) === "solved").length,
+  }));
 }
 
 /* ----------------------------------------------------------------- streaks */
@@ -247,7 +286,7 @@ export const SubmitProblemInput = z
     language: z.enum(PROBLEM_LANGUAGES),
     code: Code,
     secondsUsed: z.number().int().min(0).max(MAX_PROBLEM_SECONDS).optional(),
-    /** Python runs in the browser, so its counts come from there. */
+    /** Every language but JavaScript runs in the browser, so its counts come from there. */
     browserRun: z
       .object({ passed: z.number().int().min(0), total: z.number().int().min(1).max(50) })
       .strict()
