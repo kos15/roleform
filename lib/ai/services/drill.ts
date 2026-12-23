@@ -1,11 +1,11 @@
 import "server-only";
 import type { CodeReview, RevisionCard, StoredChallenge } from "../schemas/drill";
 import { clampCorrectness, type CaseResult, type CodeLanguage, type Difficulty, type DrillTopic, type QuizItem, type Signature } from "@/lib/domain/drill";
-import type { Result } from "@/lib/domain/types";
+import { appError, err, type Result } from "@/lib/domain/types";
 import { runAgent } from "../agents/define";
 import { revisionWriter } from "../agents/revision-writer";
 import { quizWriter } from "../agents/quiz-writer";
-import { challengeWriter, verifiedTests } from "../agents/challenge-writer";
+import { challengeWriter, MIN_VERIFIED_TESTS, verifiedTests } from "../agents/challenge-writer";
 import { codeReviewer } from "../agents/code-reviewer";
 import type { DrillRole } from "../prompts/drill";
 
@@ -99,6 +99,8 @@ export async function generateChallenge(args: {
   // user's. Drop it before anyone is graded against it.
   const challenge = outcome.value.value;
   const { keep } = await verifiedTests(challenge);
+  // The writer's own check found enough. Fewer now means this one had no room to run.
+  if (keep.length < MIN_VERIFIED_TESTS) return err(appError("upstream_failed", "The server is busy, so your challenge couldn't be checked. Try again in a moment."));
   return {
     ok: true,
     value: {
