@@ -34,7 +34,7 @@ export default async function ProblemPage({ params }: Props) {
     hints: problem.hints,
     starters: problem.starters,
     caseCount: problem.scripts.length,
-    python: problem.python,
+    judge: problem.judge,
   };
   const at = PROBLEMS.indexOf(problem);
   const next = PROBLEMS[at + 1];

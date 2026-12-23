@@ -17,6 +17,7 @@ import {
 import { generateChallenge, generateQuizRound, generateRevisionDeck, reviewCode } from "@/lib/ai/services/drill";
 import { StoredCardsSchema, StoredQuizSchema } from "@/lib/ai/schemas/drill";
 import { BANK, bankProblem } from "@/lib/drill/bank";
+import { BUSY } from "@/lib/drill/isolate";
 import { runJsCases } from "@/lib/drill/sandbox";
 import {
   CHALLENGE_MINUTES,
@@ -374,13 +375,14 @@ export async function runChallengeTests(challengeId: string, code: string): Prom
   if (!limited.ok) return limited;
 
   const results = await runServerTests(loaded.problem, code);
+  if (!results) return err(appError("upstream_failed", BUSY));
   return ok({ results, passed: results.filter((r) => r.passed).length, total: results.length });
 }
 
 async function runServerTests(
   problem: NonNullable<ReturnType<typeof resolveProblem>>,
   code: string,
-): Promise<CaseResult[]> {
+): Promise<CaseResult[] | null> {
   const cases = problem.tests.flatMap((t) => {
     const c = parseTestCase(t, problem.signature);
     return c ? [c] : [];
@@ -451,6 +453,7 @@ export async function submitChallenge(
   const runtime = RUNNABLE[row.language];
   if (runtime === "server") {
     const results = await runServerTests(problem, code);
+    if (!results) return err(appError("upstream_failed", BUSY));
     tests = {
       passed: results.filter((r) => r.passed).length,
       total: results.length,

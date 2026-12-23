@@ -2,7 +2,7 @@ import "server-only";
 import { generatedChallengeSchema, type GeneratedChallenge } from "../schemas/drill";
 import { PROMPT_VERSIONS, SYSTEM } from "../system-prompts";
 import { parseTestCase, type CodeLanguage, type Difficulty, type DrillTopic, type Signature } from "@/lib/domain/drill";
-import { loadSandbox, runJsCasesSync } from "@/lib/drill/sandbox";
+import { runJsCases } from "@/lib/drill/sandbox";
 import { defineAgent } from "./define";
 import * as prompt from "../prompts/challenge-writer";
 import { enumOf, type DrillRole } from "../prompts/drill";
@@ -23,7 +23,8 @@ export async function verifiedTests(value: GeneratedChallenge) {
   const parsed = value.tests
     .map((t) => ({ t, c: parseTestCase(t, sig) }))
     .filter((x): x is { t: (typeof value.tests)[number]; c: NonNullable<ReturnType<typeof parseTestCase>> } => x.c !== null);
-  const results = runJsCasesSync(await loadSandbox(), value.referenceJs, value.functionName, parsed.map((p) => p.c));
+  // Nobody is watching a spinner for this one, so it can wait far longer for a place. Unchecked counts as wrong.
+  const results = (await runJsCases(value.referenceJs, value.functionName, parsed.map((p) => p.c), 60_000)) ?? [];
   return {
     keep: parsed.filter((_, n) => results[n]?.passed).map((p) => p.t),
     malformed: value.tests.length - parsed.length,

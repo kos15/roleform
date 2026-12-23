@@ -321,7 +321,8 @@ problem_progress                       -- F35, one row per member × problem: bo
 problem_submissions                    -- F35, append-only, one row per Submit. RLS (N10)
   id, clerk_user_id, slug text, language code_language, code text, passed int, total int,
   seconds_used int null, created_at
-  CHECK problem_submissions_slug · _language IN ('javascript','python') · _code_len 1..12000
+  CHECK problem_submissions_slug · _code_len 1..12000 (every code_language is allowed since F36; the old
+        _language CHECK was dropped and must not come back: rows would fail it)
         · _counts: total 1..50 AND passed 0..total · _seconds: null or 0..86400
   -- solved, attempted and the streak are derived from these rows; none is stored
 
@@ -2663,8 +2664,8 @@ from F34.
 **Free, no model call.** No action here calls a model, so there is no `QuotaKey` (N22). The only limit is
 a burst guard, `LIMITS.problemRun`, 300 runs and submissions an hour, because running code costs CPU.
 
-**The problems.** `lib/drill/library.ts` joins two sets in one shape: the F26 DSA bank (JavaScript and
-Python run; Java and C++ answers can be read) and `lib/drill/js-bank.ts`, the JavaScript set (closures,
+**The problems.** `lib/drill/library.ts` joins the DSA problems (the F26 bank's twelve and F36's sheet, in
+four languages) and `lib/drill/js-bank.ts`, the JavaScript set (closures,
 timers, promises, polyfills, state, caching, UI internals). Statements, tests and answers are our own
 wording. `tests/drill/library.test.ts` runs every one: each reference passes all of its tests, each
 blank starter fails at least one. **Problems carry no company names**: we have no source for who asks
@@ -2681,17 +2682,70 @@ one at a time. The solution is fetched only when asked for, so it is never in th
 **Desktop note.** "This works better in desktop mode." On the list at every width, on a problem below
 1024px where the panels stack, and in the phone sheet's row.
 
-**Running code.** JavaScript: `lib/drill/problem-runner.ts`, the F26 QuickJS sandbox with a test script
-that may `await`. Timers run on a virtual clock, so a debounce test is exact and instant. One context per
-case; 1 s per case, 4 s per run; console output kept and bounded. Python: the F26 Pyodide worker in the
-member's browser, whose counts the server stores as reported (honest self-practice data, as in F26). A
-Python submission is refused unless it covers every test.
+**Running code.** JavaScript: `lib/drill/problem-runner.ts` over `lib/drill/isolate.ts`, QuickJS with a test
+script that may `await`. Timers run on a virtual clock, so a debounce test is exact and instant. One
+context per case; console output kept and bounded. Python, Java and C++ run in the member's browser (F36),
+whose counts the server stores as reported (honest self-practice data, as in F26). Such a submission is
+refused unless it covers every test, and one whose code never loaded records nothing in any language.
+
+**Time limits (F36).** Nothing a member runs can go on for ever, and each limit says which it was.
+
+| Where | Limit | How it is held |
+|---|---|---|
+| JavaScript on the server | 1 s a case, 4 s a run, 32 MB | QuickJS checks its clock between steps. One built-in call can outlast that (`new Array(2147483647).map(f)`, a backtracking regular expression), so each run has its own worker thread, ended at 4.5 s whatever it is doing. The thread gets no environment variables |
+| JavaScript on the server, everyone at once | 4 runs at a time, 8 s in line | A gate (`lib/drill/gate.ts`) in front of the threads. A run that got no place says "The server is busy, so your code didn't run" and records nothing |
+| Python, Java, C++ in the browser | 10 s for all cases together, restarts included | The page ends the worker. The compiler sits in another worker and survives |
+| Step by step, any language | 2,000 steps, 5 s | The traced program stops itself; the worker is ended if it cannot |
+| Growth, any language | 3 s a size | As above; sizes that finished are kept |
+
+Endless recursion, too much memory, an index outside the array and a null each fail their own case with a
+plain sentence, and the cases after it still run.
 
 **Privacy.** Code and notes are the member's alone: RLS on both tables, deleted with the account by both
 delete paths, never logged, and never repeated in an error (N7).
 
-**Switch (F31).** `problems`, "Practice library". Off hides the tab and the sheet row, 404s both pages
-and refuses every action; rows are kept.
+**Switch (F31).** `problems`, "Practice library". Off hides the tab and the sheet row, 404s every page
+under `/practice` and refuses every action; rows are kept.
+
+### F36 — Practice: four languages, the full sheet, the visualiser, the lessons (Dec 2026)
+
+Design: `docs/superpowers/specs/2026-12-22-practice-languages-visualiser-design.md`. No model call, no
+`QuotaKey`, nothing new stored, behind the `problems` switch.
+
+**Languages.** JavaScript runs on the server; Python (Pyodide), Java (javac and TeaVM) and C++ (clang) run
+in the member's browser, in workers under `public/workers/`. Exact versions and download sizes live in
+`lib/shared/runtimes.ts`; the editor says the size before the first run. Java needs a browser with
+WebAssembly garbage collection and says so when it is missing. `/workers/*` is served with its own
+Content-Security-Policy: the three runtimes and nothing else, not even our own origin. Before anything
+loads, each worker also deletes `caches`, `indexedDB`, `BroadcastChannel` and `navigator.storage`, which
+that policy does not cover.
+
+**The sheet.** `lib/drill/sheet/`, one file per topic, fourteen topics in learning order: 157 problems, and
+the bank's twelve beside them. Statements, tests and answers are our own words; no company and no source is
+named. Slugs are permanent and `complexity` is reserved. `pnpm check:drill` runs every answer in all four
+languages. "By topic" sorts the list under headings with `n of m solved` (N16).
+
+**The visualiser.** "Visualise" in the editor, on every problem with a judge. The editor turns read-only
+and marks the running line; going back loses nothing.
+- *Step by step*: one of the first three tests. What the code holds is drawn as what it is (`structuresOf`
+  in `lib/domain/trace-view.ts`): arrays with their index variables under the cells, grids, maps, sets,
+  linked lists, trees, graphs. Beside it, time (steps so far, and on which lines), space (cells now, the
+  most so far, and the curve over the walk) and the open calls.
+- *Growth*: the same code on larger inputs, from `growthInputs(slug)`. A chart of steps or memory against n
+  with the class it fits and the ones either side, and a table of which line the steps went to.
+- *How it works*: `lib/drill/trace/` rewrites the code so that it reports on itself, line for line (no
+  newline is ever added), and prices library calls from `costs.ts`. The cost model is one for all four
+  languages: a statement is one step, a loop header one per check, a built-in what it walks; memory is
+  cells, without the input. Everything stays in the browser. Code the tracer's grammar can't read is
+  refused by line and sent to Run, which can say whether it is wrong; it is never called a mistake here.
+- *Honesty*: always "grew like O(n) on these inputs, n = 8 to 256". A call with no known cost is named and
+  no class is given; under four sizes, or a fit that isn't clear, says "couldn't tell". Never a percentage.
+  `tests/drill/growth.test.ts` holds every problem's stated growth to what is measured.
+
+**The lessons.** `/practice/complexity` and `/practice/complexity/[lesson]`, twelve of them
+(`lib/content/complexity/`): the theory, one worked example whose growth is measured in
+`tests/content/complexity.test.ts`, a figure the reader moves, a short check, and problems that grow the
+same way. The visualiser links to the lesson for the class it found.
 
 ## 10. AI layer
 

@@ -4,12 +4,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ProblemList } from "@/app/(app)/practice/problem-list";
 import { DesktopNote } from "@/app/(app)/practice/desktop-note";
-import { DEFAULT_PROBLEM_FILTER } from "@/lib/domain/problems";
+import { DEFAULT_PROBLEM_FILTER, filterProblems } from "@/lib/domain/problems";
 import { PROBLEMS, problemCard } from "@/lib/drill/library";
 import { sourceOf } from "../structure/files";
 
 (globalThis as { React?: typeof React }).React = React;
 
+const none = { status: new Map(), bookmarked: new Set<string>() };
 const render = (filter = {}) =>
   renderToStaticMarkup(
     createElement(ProblemList, {
@@ -30,6 +31,23 @@ describe("practice list", () => {
     const html = render({ q: "debounce" });
     expect(html).toContain(`1 of ${PROBLEMS.length} problems`);
     expect(html).not.toContain('href="/practice/two-sum"');
+  });
+  it("groups by topic, counting the whole topic whatever is filtered", () => {
+    expect(render({ sort: "topic" })).toMatch(/Arrays<\/h2>[\s\S]*?\d+ of \d+ solved/);
+    const { topic } = PROBLEMS.find((p) => p.slug === "two-sum")!;
+    const total = PROBLEMS.filter((p) => p.topic === topic).length;
+    const html = render({ sort: "topic", q: "two sum" });
+    expect(html).toContain(`1 of ${total} solved`);
+    expect(html.match(/<\/h2><p[^>]*>\d+ of \d+ solved/g)).toHaveLength(
+      new Set(filterProblems(PROBLEMS.map(problemCard), none, { ...DEFAULT_PROBLEM_FILTER, q: "two sum" }).map((c) => c.topic)).size,
+    );
+    expect(render()).not.toMatch(/<\/h2><p[^>]*>\d+ of \d+ solved/);
+  });
+  it("offers the order by name, and leads to the complexity lessons", () => {
+    const html = render();
+    expect(html).toContain('<option value="topic">By topic</option>');
+    expect(html).toContain('href="/practice/complexity"');
+    expect(html).toContain("Learn to read what code costs, with figures you can move.");
   });
   it("says so when nothing matches", () => expect(render({ q: "zzz" })).toContain("Nothing matches"));
 });

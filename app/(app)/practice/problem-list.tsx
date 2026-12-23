@@ -13,6 +13,7 @@ import {
   dayStreaks,
   filterProblems,
   filterToQuery,
+  groupByTopic,
   topicCounts,
   type LibraryState,
   type ProblemCard,
@@ -30,6 +31,7 @@ const STATUS_OPTIONS: { value: ProblemFilter["status"]; label: string }[] = [
 ];
 const SORT_OPTIONS: { value: ProblemFilter["sort"]; label: string }[] = [
   { value: "default", label: "Suggested order" },
+  { value: "topic", label: "By topic" },
   { value: "easiest", label: "Easiest first" },
   { value: "hardest", label: "Hardest first" },
 ];
@@ -52,6 +54,15 @@ export function ProblemList({
   const topics = useMemo(() => topicCounts(cards), [cards]);
   const shown = filterProblems(cards, { status, bookmarked }, filter);
   const query = filterToQuery(filter);
+  const row = (card: ProblemCard) => (
+    <Row
+      key={card.slug}
+      card={card}
+      status={status.get(card.slug)}
+      saved={bookmarked.has(card.slug)}
+      onBookmark={() => toggleBookmark(card.slug)}
+    />
+  );
 
   // The address keeps the filter, so a reload or a shared link opens the same
   // list. Session storage lets "All problems" on a problem page come back to it.
@@ -87,6 +98,12 @@ export function ProblemList({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <Link href="/practice/complexity" className="card card-flat card-link block no-underline lg:col-span-2">
+        <span className="block text-base font-bold">Time and space complexity</span>
+        <span className="mt-1 block text-sm text-[var(--color-text-muted)]">
+          Learn to read what code costs, with figures you can move.
+        </span>
+      </Link>
       <section aria-label="Problems" className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center gap-2.5">
           <div className="seg" role="group" aria-label="Kind of problem">
@@ -146,18 +163,27 @@ export function ProblemList({
 
         {shown.length === 0 ? (
           <EmptyState title="Nothing matches">Try fewer filters, or a shorter search.</EmptyState>
+        ) : filter.sort === "topic" ? (
+          <div className="space-y-6">
+            {/* Totals come from the whole list, so a filter never changes "n of m". */}
+            {groupByTopic(cards, status).map((group) => {
+              const rows = group.cards.filter((c) => shown.includes(c));
+              if (rows.length === 0) return null;
+              return (
+                <div key={group.topic}>
+                  <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3">
+                    <h2 className="text-lg font-bold">{group.topic}</h2>
+                    <p className="text-sm tabular-nums text-[var(--color-text-muted)]">
+                      {group.solved} of {group.cards.length} solved
+                    </p>
+                  </div>
+                  <ul className="space-y-2.5">{rows.map(row)}</ul>
+                </div>
+              );
+            })}
+          </div>
         ) : (
-          <ul className="space-y-2.5">
-            {shown.map((card) => (
-              <Row
-                key={card.slug}
-                card={card}
-                status={status.get(card.slug)}
-                saved={bookmarked.has(card.slug)}
-                onBookmark={() => toggleBookmark(card.slug)}
-              />
-            ))}
-          </ul>
+          <ul className="space-y-2.5">{shown.map(row)}</ul>
         )}
       </section>
 

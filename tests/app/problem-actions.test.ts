@@ -12,7 +12,7 @@ vi.mock("@/lib/services/auth", () => auth);
 vi.mock("@/lib/services/features", () => features);
 vi.mock("@/lib/services/rate-limit", () => ({ rateLimit: rl.rateLimit, LIMITS: { problemRun: { limit: 300, windowSeconds: 3600 } } }));
 
-import { openProblemSolution, runProblem, setProblemProgress, submitProblem } from "@/app/actions/problems";
+import { growthInputs, openProblemSolution, runProblem, setProblemProgress, submitProblem } from "@/app/actions/problems";
 import { findProblem } from "@/lib/drill/library";
 
 const answer = findProblem("two-sum")!.solutions.javascript!;
@@ -37,21 +37,43 @@ describe("practice library actions", () => {
     const { data } = db.problemSubmission.create.mock.calls[0][0];
     expect(data).toMatchObject({ clerkUserId: "user_1", slug: "two-sum", language: "javascript", total, secondsUsed: 90 });
     expect(data.passed).toBeLessThan(total);
-    expect(r.ok && r.value.submission.passed).toBe(data.passed);
+    expect(r.ok && r.value.submission?.passed).toBe(data.passed);
   });
-  it("a file that will not load is stored as zero passes", async () => {
+  it("a file that will not load says why and is not recorded", async () => {
     const r = await submitProblem({ slug: "two-sum", language: "javascript", code: "function (" });
-    expect(db.problemSubmission.create.mock.calls[0][0].data).toMatchObject({ passed: 0, total });
+    expect(db.problemSubmission.create).not.toHaveBeenCalled();
+    expect(r.ok && r.value.submission).toBeNull();
     expect(r.ok && r.value.run?.error).toMatch(/SyntaxError/);
   });
-  it("python takes the browser's counts, but only for the whole set", async () => {
-    expect((await submitProblem({ slug: "two-sum", language: "python", code: "def f(): pass", browserRun: { passed: 3, total: 3 } })).ok).toBe(false);
-    expect((await submitProblem({ slug: "two-sum", language: "python", code: "def f(): pass" })).ok).toBe(false);
+  it.each(["python", "java", "cpp"] as const)("%s takes the browser's counts, but only for the whole set", async (language) => {
+    const submit = (browserRun?: { passed: number; total: number }) => submitProblem({ slug: "two-sum", language, code: "x", browserRun });
+    expect((await submit({ passed: 3, total: 3 })).ok).toBe(false);
+    expect((await submit()).ok).toBe(false);
     expect(db.problemSubmission.create).not.toHaveBeenCalled();
-    expect((await submitProblem({ slug: "two-sum", language: "python", code: "def f(): pass", browserRun: { passed: 2, total } })).ok).toBe(true);
+    expect((await submit({ passed: 2, total })).ok).toBe(true);
+    expect(db.problemSubmission.create.mock.calls[0][0].data).toMatchObject({ language, passed: 2, total });
+  });
+  it("runs a problem with nodes, whose helpers load before the code", async () => {
+    const list = findProblem("reverse-linked-list")!;
+    const r = await submitProblem({ slug: list.slug, language: "javascript", code: list.solutions.javascript });
+    expect(r.ok && [r.value.submission?.passed, r.value.run?.error]).toEqual([list.scripts.length, null]);
+  });
+  it("hands out growing inputs without the class they show, which is the answer", async () => {
+    const r = await growthInputs("two-sum");
+    if (!r.ok) throw new Error("refused");
+    expect(Object.keys(r.value)).toEqual(["size", "sizes"]);
+    expect(r.value.sizes.map((s) => s.n)).toEqual([8, 16, 32, 64, 128, 256]);
+    expect(r.value.sizes[0].args).toHaveLength(2);
+  });
+  it("growing inputs stop at a problem without them, the switch and the limit", async () => {
+    expect((await growthInputs("debounce")).ok).toBe(false);
+    features.requireFeature.mockResolvedValueOnce({ ok: false, error: { code: "feature_off", message: "off" } });
+    expect((await growthInputs("two-sum")).ok).toBe(false);
+    rl.rateLimit.mockReturnValueOnce({ allowed: false, remaining: 0, retryAfterSeconds: 9 });
+    expect((await growthInputs("two-sum")).ok).toBe(false);
   });
   it("refuses a language the problem does not have, and an unknown problem", async () => {
-    expect((await submitProblem({ slug: "debounce", language: "python", code: "x", browserRun: { passed: 1, total: 5 } })).ok).toBe(false);
+    expect((await submitProblem({ slug: "debounce", language: "java", code: "x", browserRun: { passed: 1, total: 5 } })).ok).toBe(false);
     for (const r of [await runProblem({ slug: "nope", code: "x" }), await openProblemSolution("nope"), await setProblemProgress({ slug: "nope", bookmarked: true })]) expect(r.ok).toBe(false);
     expect(db.problemProgress.upsert).not.toHaveBeenCalled();
   });

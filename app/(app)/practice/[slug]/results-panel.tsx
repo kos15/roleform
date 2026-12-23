@@ -43,7 +43,7 @@ export function ResultsPanel({
           </button>
         </div>
       </div>
-      <div className="workbench-body" aria-live="polite" aria-busy={busy !== null}>
+      <div className="workbench-body" aria-live="polite">
         {busy ? (
           <p className="text-sm text-[var(--color-text-muted)]">{busy}</p>
         ) : failure ? (
@@ -65,7 +65,11 @@ export function ResultsPanel({
 
 function Tests({ outcome: { kind, run }, next }: { outcome: Outcome; next: { slug: string; title: string } | null }) {
   if (run.error) {
-    return <ErrorRegion title="Your code didn't load, so no test ran">{run.error}</ErrorRegion>;
+    return (
+      <ErrorRegion title="The tests didn't run to the end">
+        <span className="block whitespace-pre-wrap break-words">{run.error}</span>
+      </ErrorRegion>
+    );
   }
   const all = run.passed === run.total;
   const Icon = all ? CheckCircle2 : XCircle;

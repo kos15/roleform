@@ -11,6 +11,7 @@ import {
   type SectionSlug,
 } from "@/lib/domain/analysis-nav";
 import { scoreDash } from "@/lib/domain/coverage";
+import { useNavHeight } from "@/components/use-nav-height";
 import { SECTION_ICONS } from "./section-icons";
 
 /**
@@ -62,23 +63,6 @@ export function SectionNav({
       <SectionChipStrip analysisId={analysisId} labels={labels} hidden={hidden} current={current} />
     </aside>
   );
-}
-
-/** Publishes the sticky site header's height as `--nav-h`, so both navs tuck under wherever it ends. */
-function useNavHeight() {
-  useEffect(() => {
-    const header = document.querySelector<HTMLElement>("header.nav");
-    if (!header) return;
-    const root = document.documentElement;
-    const measure = () => root.style.setProperty("--nav-h", `${Math.round(header.getBoundingClientRect().height)}px`);
-    measure();
-    const resize = new ResizeObserver(measure);
-    resize.observe(header);
-    return () => {
-      resize.disconnect();
-      root.style.removeProperty("--nav-h");
-    };
-  }, []);
 }
 
 export function SectionSidebar({

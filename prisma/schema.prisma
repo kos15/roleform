@@ -2361,13 +2361,14 @@ model ProblemProgress {
 
 /// One submission, append-only. Solved, attempted and the streak are all
 /// derived from these rows. JavaScript counts come from the server's sandbox;
-/// Python counts come from the member's own browser. Shape CHECKs are added
+/// Python, Java and C++ counts come from the member's own browser, so they are
+/// that member's record and never compare members. Shape CHECKs are added
 /// by hand in the migration.
 model ProblemSubmission {
   id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   clerkUserId String       @map("clerk_user_id")
   slug        String
-  /// javascript or python only (CHECK): the languages that are executed.
+  /// Every value of the enum is a language that is executed.
   language    CodeLanguage
   code        String
   passed      Int

@@ -2067,3 +2067,272 @@
   .timer-ring .track { stroke: var(--color-chip); }
   .timer-ring .fill { stroke: var(--color-accent-500); }
 }
+
+/* ---------------------------------------------------------------------------
+   F36 — complexity lessons (app/(app)/practice/complexity). The spark marks
+   what is measured or active; a number, a sign or a heavier line says it too.
+--------------------------------------------------------------------------- */
+@layer components {
+  .lesson-code { display: grid; margin: 0; padding: 0; list-style: none; }
+  .lesson-code li { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; padding: 6px 0; border-top: 1px solid var(--color-line); }
+  .lesson-code li:first-child { border-top: 0; }
+  .lesson-code code { font-family: var(--font-mono); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .lesson-line { color: var(--color-text-faint); font-family: var(--font-mono); font-size: 12px; text-align: right; }
+  .lesson-note { grid-column: 2; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); }
+  .lesson-note:empty { display: none; }
+  @media (min-width: 768px) {
+    .lesson-code li { grid-template-columns: 24px minmax(0, 6fr) minmax(0, 5fr); align-items: baseline; }
+    .lesson-note { grid-column: 3; }
+  }
+  .lesson-table td { font-variant-numeric: tabular-nums; }
+  .table-scroll > .lesson-table { min-width: 0; }
+
+  .lesson-option { display: flex; gap: 10px; min-height: 40px; align-items: center; padding: 6px 14px; text-align: left; border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); background: transparent; color: var(--color-text); cursor: pointer; }
+  .lesson-option[aria-pressed="true"] { border-color: var(--color-accent-500); background: var(--color-accent-100); }
+
+  .fig-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .fig-buttons { display: inline-flex; gap: 8px; }
+  .fig-range { display: grid; flex: 1 1 200px; gap: 2px; min-width: 0; max-width: 320px; font-size: 13px; color: var(--color-text-muted); }
+  .fig-range b { color: var(--color-text); font-variant-numeric: tabular-nums; }
+  .fig-range input { width: 100%; min-height: 28px; accent-color: var(--color-accent-500); }
+  .fig-box { overflow-x: auto; padding: 14px; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+  .fig-say { margin: 12px 0 0; font-size: 14px; min-height: 44px; }
+  .fig-label { margin: 0 0 8px; font-size: 12px; color: var(--color-text-muted); }
+  .fig-row + .fig-label, .fig-slots + .fig-label { margin-top: 16px; }
+  .fig-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; font-size: 12px; color: var(--color-text-muted); }
+  .fig-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+  .fig-key { display: inline-block; width: 18px; border-top: 3px solid var(--color-accent-500); }
+  .fig-key-ref { border-top: 2px dashed var(--color-text-muted); }
+  .fig-key-dot { width: 9px; height: 9px; border: 0; border-radius: var(--radius-pill); background: var(--color-accent-500); }
+
+  .fig-chart { display: block; width: 100%; max-width: 520px; height: auto; }
+  .fig-chart text { fill: var(--color-text-muted); font-size: 11px; }
+  .fig-axis { fill: none; stroke: var(--color-line-strong); stroke-width: 1; }
+  .fig-curve { fill: none; stroke-width: 2; }
+  .fig-curve-on { stroke: var(--color-accent-500); stroke-width: 3; }
+  .fig-curve-ref { stroke: var(--color-text-muted); stroke-dasharray: 6 5; }
+  .fig-marker { fill: none; stroke: var(--color-line-strong); stroke-dasharray: 2 3; }
+  .fig-dot { fill: var(--color-accent-500); }
+  .fig-dot-ref { fill: var(--color-text-muted); }
+  .fig-ring { fill: none; stroke: var(--color-text); stroke-width: 1.5; }
+
+  .fig-row { display: flex; gap: 4px; width: max-content; }
+  .fig-cell { display: grid; flex: none; place-content: center; justify-items: center; width: 48px; min-height: 48px; padding: 2px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-xs); background: transparent; color: var(--color-text); font: 500 15px/1.2 var(--font-mono); }
+  button.fig-cell { cursor: pointer; }
+  .fig-cell small { font-size: 10px; color: var(--color-text-muted); white-space: nowrap; }
+  .fig-cell[data-on="true"] { border: 2px solid var(--color-accent-500); background: var(--color-accent-100); }
+  .fig-cell[data-found="true"] { background: var(--color-accent-500); color: var(--color-on-accent); }
+  .fig-cell[data-found="true"] small { color: var(--color-on-accent); }
+
+  .fig-lines { display: grid; margin: 0; padding: 0; list-style: none; }
+  .fig-lines li { display: grid; grid-template-columns: 16px minmax(0, 1fr) 48px; align-items: center; min-height: 26px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--radius-xs); font-size: 12.5px; }
+  .fig-lines li[data-on="true"] { border-color: var(--color-accent-500); background: var(--color-accent-100); }
+  .fig-lines code { font-family: var(--font-mono); white-space: pre-wrap; }
+  .fig-lines b { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .fig-grid { border-collapse: separate; border-spacing: 3px; }
+  .fig-grid caption { margin-bottom: 4px; font-size: 12px; text-align: left; color: var(--color-text-muted); white-space: nowrap; }
+  .fig-grid th { min-width: 20px; font-size: 11px; font-weight: 500; color: var(--color-text-muted); }
+  .fig-grid td { padding: 0; text-align: center; }
+  .fig-square { width: 28px; min-height: 28px; font-size: 11px; }
+  .fig-skip { color: var(--color-text-faint); }
+
+  .fig-bars { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .fig-bars li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 2px 10px; font-size: 12px; }
+  .fig-bar-name { color: var(--color-text-muted); white-space: nowrap; }
+  .fig-track { display: block; }
+  .fig-bar { display: block; height: 14px; border-radius: var(--radius-xs); background: var(--color-sage-500); }
+  .fig-bar[data-on="true"] { background: var(--color-accent-500); }
+  .fig-bar-value { grid-column: 2; font-variant-numeric: tabular-nums; }
+
+  .fig-round + .fig-round { margin-top: 14px; }
+  .fig-round .fig-row { gap: 10px; }
+  .fig-run { display: flex; border: 1px solid var(--color-line-strong); border-radius: var(--radius-xs); font: 500 13px/1 var(--font-mono); }
+  .fig-run > span { min-width: 26px; padding: 8px 3px; text-align: center; }
+  .fig-run > span + span { border-left: 1px solid var(--color-line); }
+  .fig-run[data-on="true"] { border: 2px solid var(--color-accent-500); background: var(--color-accent-100); }
+
+  .fig-tree { display: block; margin: 0 auto; }
+  .fig-tree circle, .fig-tree rect { fill: var(--color-bg-raised); stroke: var(--color-line-strong); stroke-width: 1.5; }
+  .fig-tree text { fill: var(--color-text); font: 500 12px var(--font-mono); }
+  .fig-tree .fig-note { fill: var(--color-text-muted); font-size: 9px; }
+  .fig-tree [data-on="true"] circle { stroke: var(--color-accent-500); stroke-width: 3; }
+  .fig-tree [data-saved="true"] rect { stroke: var(--color-accent-500); stroke-dasharray: 3 2; }
+
+  .fig-stack { display: grid; gap: 4px; max-width: 320px; margin: 0; padding: 0; list-style: none; }
+  .fig-stack li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border: 1px dashed var(--color-line); border-radius: var(--radius-xs); color: var(--color-text-muted); font-size: 13px; }
+  .fig-stack li[data-open="true"] { border: 1px solid var(--color-line-strong); color: var(--color-text); }
+  .fig-stack li[data-on="true"] { border: 2px solid var(--color-accent-500); background: var(--color-accent-100); }
+  .fig-stack code { font-family: var(--font-mono); }
+
+  .fig-slots { display: flex; flex-wrap: wrap; gap: 3px; }
+  .fig-slot { display: grid; place-content: center; width: 28px; height: 28px; border: 1px dashed var(--color-line-strong); border-radius: var(--radius-xs); font: 500 11px var(--font-mono); }
+  .fig-slot[data-full="true"] { border-style: solid; background: var(--color-bg-high); }
+  .fig-slot[data-on="true"] { border: 2px solid var(--color-accent-500); background: var(--color-accent-100); }
+}
+
+/* ---------------------------------------------------------------------------
+   F36 — the visualiser (app/(app)/practice/[slug]/visualiser). It takes the
+   place of the problem and the results, which stay mounted, so going back to
+   editing loses nothing. The spark marks the running line and what just
+   changed; a heavier edge or a name says the same without it.
+--------------------------------------------------------------------------- */
+@layer components {
+  .workbench[data-mode="visualise"] > :is([data-panel="problem"], [data-panel="results"]) { display: none; }
+  @media (max-width: 1023px) {
+    .workbench[data-mode="visualise"] > [data-panel="editor"] { display: none; }
+  }
+  @media (min-width: 1024px) {
+    .workbench[data-mode="visualise"] { grid-template-rows: minmax(0, 1fr); }
+  }
+  @media (min-width: 1360px) {
+    .workbench[data-mode="visualise"] { grid-template-columns: minmax(0, 4.5fr) minmax(0, 9fr); }
+  }
+
+  .workbench-panel[data-panel="visualiser"] { container-type: inline-size; }
+  .viz-input { flex: 1 1 130px; max-width: 280px; min-width: 0; }
+  .viz-input select { text-overflow: ellipsis; }
+  .viz-stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-bottom: 1px solid var(--color-line); background: var(--color-bg-raised); }
+  .viz-buttons { display: inline-flex; align-items: center; gap: 14px; }
+  .viz-range { display: flex; flex: 1 1 220px; align-items: center; gap: 12px; min-width: 0; font-size: 13px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .viz-range input { flex: 1; min-width: 0; min-height: 28px; accent-color: var(--color-accent-500); }
+  /* The helper floats over the last corner, so the end of the panel scrolls clear of it. */
+  .viz-body { display: flex; flex: 1; flex-direction: column; gap: 16px; min-height: 0; overflow: auto; padding: 16px 18px 88px; }
+  .viz-body > * { flex: none; }
+  .viz-body > .seg { align-self: flex-start; }
+  .viz-body h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+  .viz-quiet { color: var(--color-text-muted); font-size: 14px; }
+  .viz-quiet a { color: var(--color-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .viz-now { font-size: 14px; }
+  .viz-now code { margin-left: 6px; font-family: var(--font-mono); font-size: 13px; color: var(--color-text-muted); }
+
+  .viz-strip { display: grid; flex: 1 0 100%; min-width: 0; margin: 0; padding: 6px 0; list-style: none; border: 1px solid var(--color-line); border-radius: var(--radius-sm); overflow-x: auto; font-size: 12.5px; }
+  .viz-strip li { display: flex; gap: 10px; padding: 3px 10px; white-space: pre; }
+  .viz-strip li[data-on] { background: var(--color-accent-100); box-shadow: inset 3px 0 0 var(--color-accent-500); }
+  .viz-strip span { width: 20px; text-align: right; color: var(--color-text-faint); }
+  .viz-strip code { font-family: var(--font-mono); }
+  @media (min-width: 1024px) {
+    .viz-strip { display: none; }
+  }
+  /* Phones scroll the page, not the panel, so the stepper and its line stay while the drawing moves. */
+  @media (max-width: 1023px) {
+    /* The strip above shows the code. A screen reader still hears it from here. */
+    .viz-now { position: relative; }
+    .viz-now code { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .workbench-panel[data-panel="visualiser"] { overflow: visible; }
+    .viz-stepper { position: sticky; top: var(--nav-h, 0px); z-index: 5; }
+    .viz-body { overflow: visible; }
+  }
+
+  .viz-split { display: grid; gap: 24px; }
+  .viz-side { display: grid; align-content: start; gap: 20px; min-width: 0; }
+  @container (min-width: 700px) {
+    .viz-split { grid-template-columns: minmax(0, 1fr) 240px; }
+    .viz-side { padding-left: 20px; border-left: 1px solid var(--color-line); }
+  }
+  /* Room to spare: the drawing is what the eye should land on. */
+  @container (min-width: 820px) {
+    .viz-figure > :not(figcaption) { zoom: 1.25; }
+    .viz-structures { gap: 28px; }
+  }
+
+  .viz-structures { display: grid; align-content: start; gap: 22px; min-width: 0; }
+  .viz-figure { margin: 0; min-width: 0; }
+  .viz-figure figcaption { margin-bottom: 8px; font-size: 12px; color: var(--color-text-muted); }
+  .viz-figure figcaption code { margin-right: 6px; font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--color-text); }
+  .viz-scroll { overflow-x: auto; padding: 2px; }
+
+  .viz-cells { display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: flex-start; margin: 0; padding: 0; list-style: none; }
+  .viz-cell { display: grid; justify-items: center; min-width: 36px; max-width: 220px; }
+  .viz-cell > small { font-size: 10px; color: var(--color-text-faint); font-variant-numeric: tabular-nums; }
+  .viz-cell > span { width: 100%; padding: 7px 8px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-xs); text-align: center; font: 500 13px/1.3 var(--font-mono); overflow-wrap: anywhere; }
+  .viz-cell[data-here] > span { background: var(--color-bg-high); border-color: var(--color-text); }
+  .viz-cell[data-changed] > span { box-shadow: inset 0 0 0 1px var(--color-accent-500); border-color: var(--color-accent-500); background: var(--color-accent-100); }
+  .viz-cell > b { font: 700 11px/1.5 var(--font-mono); color: var(--color-text); }
+  .viz-past { margin-top: 6px; font-size: 12px; color: var(--color-text-muted); }
+
+  .viz-grid { border-collapse: separate; border-spacing: 3px; }
+  .viz-grid th { padding: 0 4px; font-size: 10px; font-weight: 500; color: var(--color-text-faint); vertical-align: bottom; }
+  .viz-grid th b { display: block; font: 700 11px/1.4 var(--font-mono); color: var(--color-text); }
+  .viz-grid tbody td { min-width: 30px; padding: 5px 6px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-xs); text-align: center; font: 500 12.5px/1.3 var(--font-mono); }
+  .viz-grid td[data-here] { background: var(--color-bg-high); border-color: var(--color-text); }
+  .viz-grid td[data-changed] { box-shadow: inset 0 0 0 1px var(--color-accent-500); border-color: var(--color-accent-500); background: var(--color-accent-100); }
+
+  .viz-pairs { display: grid; gap: 4px; margin: 0; font: 500 12.5px/1.45 var(--font-mono); }
+  .viz-pairs > div { display: grid; grid-template-columns: minmax(44px, max-content) minmax(0, 1fr); gap: 10px; padding: 3px 8px; border: 1px solid transparent; border-radius: var(--radius-xs); }
+  .viz-pairs dt { color: var(--color-text-muted); }
+  .viz-pairs dd { margin: 0; overflow-wrap: anywhere; }
+  .viz-pairs > div[data-changed] { border-color: var(--color-accent-500); background: var(--color-accent-100); }
+  .viz-structures .viz-pairs { max-width: 420px; }
+  .viz-structures .viz-pairs > div { background: var(--color-bg-sunken); }
+  .viz-structures .viz-pairs > div[data-changed] { background: var(--color-accent-100); }
+
+  .viz-chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; margin: 0; padding: 0; list-style: none; }
+  .viz-chain li { display: grid; justify-items: center; }
+  .viz-chain small { font: 700 11px/1.5 var(--font-mono); }
+  .viz-chain span { min-width: 38px; padding: 7px 9px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); text-align: center; font: 500 13px/1.3 var(--font-mono); }
+  .viz-chain li[data-named] span { border-color: var(--color-text); background: var(--color-bg-high); }
+  .viz-chain li[data-changed] span { border-color: var(--color-accent-500); box-shadow: inset 0 0 0 1px var(--color-accent-500); background: var(--color-accent-100); }
+  .viz-arrow, .viz-end { padding-bottom: 7px; font-size: 13px; color: var(--color-text-muted); }
+
+  .viz-nodes { display: block; }
+  .viz-nodes line { stroke: var(--color-line-strong); stroke-width: 1.5; }
+  .viz-nodes line[data-side] { stroke-dasharray: 3 3; }
+  .viz-nodes circle { fill: var(--color-bg-raised); stroke: var(--color-line-strong); stroke-width: 1.5; }
+  .viz-nodes [data-open] circle { stroke: var(--color-text); stroke-dasharray: 4 3; }
+  .viz-nodes [data-named] circle { fill: var(--color-bg-high); stroke: var(--color-text); stroke-width: 2; stroke-dasharray: none; }
+  .viz-nodes [data-changed] circle { fill: var(--color-accent-100); stroke: var(--color-accent-500); stroke-width: 2.5; }
+  .viz-nodes text { fill: var(--color-text); font: 500 12.5px var(--font-mono); }
+  .viz-nodes .viz-name { font-size: 11px; font-weight: 700; }
+
+  .viz-figure-line { font-size: 13px; color: var(--color-text-muted); }
+  .viz-figure-line b { color: var(--color-text); font-size: 16px; font-variant-numeric: tabular-nums; }
+  .viz-bars { display: grid; gap: 4px; max-height: 190px; margin: 8px 0 0; padding: 0; overflow: auto; list-style: none; font-size: 12px; }
+  .viz-bars li { display: grid; grid-template-columns: 46px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
+  .viz-bars span { color: var(--color-text-muted); white-space: nowrap; }
+  .viz-bars i { display: block; min-width: 2px; height: 8px; border-radius: 0 var(--radius-xs) var(--radius-xs) 0; background: var(--color-sage-500); }
+  .viz-bars b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .viz-spark { display: block; width: 100%; height: 44px; margin-top: 8px; border-bottom: 1px solid var(--color-line-strong); }
+  .viz-spark path { fill: none; stroke: var(--color-text-muted); stroke-width: 1.5; }
+  .viz-spark line { stroke: var(--color-accent-500); stroke-width: 2; }
+
+  .viz-frames { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .viz-frames > li { padding: 8px; border: 1px dashed var(--color-line-strong); border-radius: var(--radius-sm); }
+  .viz-frames > li[data-on] { border-style: solid; border-color: var(--color-text-muted); }
+  .viz-frames dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .viz-frames > li > code { display: block; margin: 0 0 4px 8px; font: 700 12.5px/1.4 var(--font-mono); }
+
+  .viz-body .viz-verdict { margin: 0; font-size: 18px; line-height: 1.35; letter-spacing: -0.01em; }
+  .viz-verdict + .viz-quiet { margin-top: -8px; max-width: 68ch; }
+  .viz-chart { max-width: 640px; }
+  .viz-chart > svg { display: block; width: 100%; height: auto; }
+  .viz-chart text { fill: var(--color-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  /* The drawing shrinks with the panel; its words should not. */
+  @container (max-width: 480px) {
+    .viz-chart text { font-size: 16px; }
+    .viz-lines :is(th, td) { padding: 8px; }
+  }
+  .viz-readout { font-size: 13px; color: var(--color-text-muted); }
+  .viz-readout b { color: var(--color-text); font-variant-numeric: tabular-nums; }
+  .viz-gridline { stroke: var(--color-line); stroke-width: 1; }
+  .viz-measured { fill: none; stroke: var(--color-accent-500); stroke-width: 2.5; }
+  .viz-dot { fill: var(--color-accent-500); stroke: var(--color-bg-raised); stroke-width: 2; }
+  .viz-hit { fill: transparent; }
+  .viz-curve { fill: none; stroke: var(--color-text-muted); stroke-width: 1.5; }
+  .viz-curve[data-dash="0"] { stroke-dasharray: 8 5; stroke-width: 2; stroke: var(--color-text); }
+  .viz-curve[data-dash="1"] { stroke-dasharray: 2 4; }
+  .viz-curve[data-dash="2"] { stroke-dasharray: 9 4 2 4; }
+  .viz-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--color-text-muted); }
+  .viz-key li { display: inline-flex; align-items: center; gap: 7px; }
+
+  .table-scroll > .viz-lines { min-width: 0; }
+  .viz-lines td { font-variant-numeric: tabular-nums; }
+  .viz-lines td:nth-child(2) code { font-family: var(--font-mono); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .viz-lines button { min-width: 32px; min-height: 32px; border-radius: var(--radius-xs); color: var(--color-text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .viz-lines tr[data-most] td { background: var(--color-accent-100); }
+  .viz-lines small { color: var(--color-text-muted); }
+  .viz-details { font-size: 14px; color: var(--color-text-muted); }
+  .viz-details summary { min-height: 40px; align-content: center; font-weight: 600; color: var(--color-text); cursor: pointer; }
+  .viz-details p { max-width: 68ch; margin-bottom: 8px; }
+  .viz-details .table { max-width: 420px; }
+}

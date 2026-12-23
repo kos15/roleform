@@ -3,20 +3,22 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bookmark, Pause, Play, Send, Timer } from "lucide-react";
+import { ArrowLeft, Bookmark, Eye, Pause, Play, RotateCcw, Send, Timer } from "lucide-react";
 import { runProblem, setProblemProgress, submitProblem } from "@/app/actions/problems";
-import { usePythonRunner } from "@/components/python-runner";
+import { useCodeRunner } from "@/components/code-runner";
 import { Button, Skeleton } from "@/components/ui";
 import { LANGUAGE_LABEL, MAX_CODE_CHARS } from "@/lib/domain/drill";
 import { formatClock } from "@/lib/domain/practice";
 import {
   MAX_PROBLEM_SECONDS,
+  PROBLEM_LANGUAGES,
   SAMPLE_CASES,
   type ProblemLanguage,
   type ProblemRun,
   type ProblemState,
   type SubmissionView,
 } from "@/lib/domain/problems";
+import { RUNTIMES } from "@/lib/shared/runtimes";
 import { LIST_QUERY_KEY } from "../list-query";
 import { ProblemPanel } from "./problem-panel";
 import { ResultsPanel, type Outcome } from "./results-panel";
@@ -27,8 +29,41 @@ const CodeEditor = dynamic(() => import("./code-editor"), {
   loading: () => <Skeleton className="m-4 h-40" />,
 });
 
+// The tracer brings a parser for every language, so it loads when it is asked for.
+const Visualiser = dynamic(() => import("./visualiser/visualiser"), {
+  ssr: false,
+  loading: () => (
+    <section className="workbench-panel" data-panel="visualiser" aria-label="Visualiser">
+      <Skeleton className="m-4 h-40" />
+    </section>
+  ),
+});
+
 const OFFLINE = "We couldn't reach Roleform. Your code is still here. Check your connection and try again.";
 const draftKey = (slug: string, language: ProblemLanguage) => `rf-problem-${slug}-${language}`;
+
+const LANGUAGE_KEY = "rf-practice-language";
+/** What the first run of each browser language downloads. */
+const DOWNLOAD = { python: "the Python runtime", java: "the Java compiler", cpp: "the C++ compiler" } as const;
+/** Languages already run since the app loaded, on any problem: the browser has them now. */
+const fetched = new Set<ProblemLanguage>();
+
+function readLanguage(): ProblemLanguage | null {
+  try {
+    const stored = localStorage.getItem(LANGUAGE_KEY);
+    return PROBLEM_LANGUAGES.find((l) => l === stored) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberLanguage(language: ProblemLanguage) {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch {
+    /* a convenience, not storage */
+  }
+}
 
 function readDraft(slug: string, language: ProblemLanguage): string | null {
   try {
@@ -55,15 +90,30 @@ export function Workbench({
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState<"run" | "submit" | null>(null);
   const [bookmarked, setBookmarked] = useState(saved.bookmarked);
-  const python = usePythonRunner();
+  const [watching, setWatching] = useState(false);
+  const [mark, setMark] = useState<number | null>(null);
+  const runner = useCodeRunner(problem.judge);
   const timer = useStopwatch();
   const listHref = useListHref();
 
-  // The draft is read after mount: the server cannot see it, and the two must
-  // render the same thing first.
+  /** The language and its code change together, so one language's code never reaches another's draft. */
+  const show = (l: ProblemLanguage, draft = readDraft(slug, l) ?? problem.starters[l] ?? "") => {
+    setLanguage(l);
+    setCode(draft);
+  };
+
+  // The choice and the draft are read after mount: the server cannot see them,
+  // and the two must render the same thing first.
   useEffect(() => {
-    setCode(readDraft(slug, language) ?? problem.starters[language] ?? "");
-  }, [slug, language, problem.starters]);
+    const l = readLanguage();
+    show(l && languages.includes(l) ? l : "javascript");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once: the page is keyed by problem
+  }, []);
+
+  const pick = (l: ProblemLanguage) => {
+    rememberLanguage(l);
+    show(l);
+  };
 
   const edit = (value: string) => {
     setCode(value);
@@ -74,43 +124,41 @@ export function Workbench({
     }
   };
 
-  /** Python runs in this tab; its results are put in the shape the server's have. */
-  const runPython = async (count: number): Promise<ProblemRun | { failure: string }> => {
-    if (!problem.python) return { failure: "This problem has no Python tests." };
-    const cases = problem.python.cases.slice(0, count);
-    const r = await python.run(code, problem.python.entry, cases);
-    if ("error" in r) {
-      return { results: [], passed: 0, total: cases.length, logs: [], error: r.error };
-    }
-    return {
-      results: r.results.map((c, i) => ({ ...c, name: `Case ${i + 1}`, input: cases[i].shown, logs: [] })),
-      passed: r.passed,
-      total: r.total,
-      logs: r.logs,
-      error: null,
-    };
+  /** Whether there is code to run at all; says why when there isn't. */
+  const runnable = (): boolean => {
+    if (code.trim() && code.length <= MAX_CODE_CHARS) return true;
+    setFailure(code.trim() ? `Keep it under ${MAX_CODE_CHARS.toLocaleString("en")} characters.` : "Write some code first.");
+    return false;
+  };
+
+  const watch = () => {
+    if (busy || !runnable()) return;
+    setFailure(null);
+    if (language !== "javascript") fetched.add(language);
+    setWatching(true);
+  };
+  const stopWatching = () => {
+    setWatching(false);
+    setMark(null);
   };
 
   const attempt = async (kind: "run" | "submit") => {
-    if (busy) return;
-    if (!code.trim() || code.length > MAX_CODE_CHARS) {
-      setFailure(code.trim() ? `Keep it under ${MAX_CODE_CHARS.toLocaleString("en")} characters.` : "Write some code first.");
-      return;
-    }
+    if (busy || watching || !runnable()) return;
     setBusy(kind);
     setFailure(null);
+    fetched.add(language);
     try {
+      // Every language but JavaScript runs in this tab, and its Run never reaches the server.
+      const local =
+        language === "javascript" ? null : await runner.run(language, code, kind === "run" ? SAMPLE_CASES : problem.caseCount);
       if (kind === "run") {
-        const r = language === "python" ? await runPython(SAMPLE_CASES) : await runProblem({ slug, code });
-        if ("failure" in r) setFailure(r.failure);
-        else if (!("ok" in r)) setOutcome({ kind, run: r });
-        else if (r.ok) setOutcome({ kind, run: r.value });
+        if (local) return setOutcome({ kind, run: local });
+        const r = await runProblem({ slug, code });
+        if (r.ok) setOutcome({ kind, run: r.value });
         else setFailure(r.error.message);
         return;
       }
-      const local = language === "python" ? await runPython(problem.caseCount) : null;
-      if (local && "failure" in local) return setFailure(local.failure);
-      // Python that didn't load ran no tests, so there is nothing to record.
+      // A run that stopped early has no result to record.
       if (local?.error) return setOutcome({ kind, run: local });
       const r = await submitProblem({
         slug,
@@ -122,7 +170,8 @@ export function Workbench({
       if (!r.ok) return setFailure(r.error.message);
       const run = r.value.run ?? local;
       if (run) setOutcome({ kind, run });
-      setSubmissions((s) => [r.value.submission, ...s]);
+      const { submission } = r.value;
+      if (submission) setSubmissions((s) => [submission, ...s]);
       if (run && run.passed === run.total) timer.pause();
     } catch {
       setFailure(OFFLINE);
@@ -137,8 +186,8 @@ export function Workbench({
     } catch {
       /* a convenience, not storage */
     }
-    if (s.language === language) setCode(s.code);
-    else setLanguage(s.language);
+    rememberLanguage(s.language);
+    show(s.language, s.code);
   };
 
   const toggleBookmark = async () => {
@@ -154,11 +203,8 @@ export function Workbench({
   const busyLine =
     busy === null
       ? null
-      : language === "python" && !python.loaded
-        ? "Loading Python. The first run takes a few seconds…"
-        : busy === "run"
-          ? "Running the first tests…"
-          : "Running every test…";
+      : (runner.progress?.line ?? (busy === "run" ? "Running the first tests…" : "Running every test…"));
+  const download = language === "javascript" || fetched.has(language) ? null : language;
 
   return (
     <div>
@@ -182,26 +228,53 @@ export function Workbench({
         </div>
       </div>
 
-      <div className="workbench">
-        <ProblemPanel problem={problem} submissions={submissions} initialNotes={saved.notes} onLoad={load} />
+      <div className="workbench" data-mode={watching ? "visualise" : undefined}>
+        <ProblemPanel
+          problem={problem}
+          language={language}
+          submissions={submissions}
+          initialNotes={saved.notes}
+          busy={busy !== null}
+          onLoad={load}
+        />
 
         <section className="workbench-panel" data-panel="editor" aria-label="Editor">
           <div className="workbench-head">
             {languages.length > 1 ? (
-              <div className="seg" role="group" aria-label="Language">
-                {languages.map((l) => (
-                  <button key={l} type="button" aria-pressed={l === language} disabled={busy !== null} onClick={() => setLanguage(l)}>
-                    {LANGUAGE_LABEL[l]}
-                  </button>
-                ))}
-              </div>
+              <span className="field-inline">
+                <select
+                  className="input input-inline cursor-pointer"
+                  aria-label="Language"
+                  value={language}
+                  disabled={busy !== null || watching}
+                  onChange={(e) => pick(e.target.value as ProblemLanguage)}
+                >
+                  {languages.map((l) => (
+                    <option key={l} value={l}>
+                      {LANGUAGE_LABEL[l]}
+                    </option>
+                  ))}
+                </select>
+              </span>
             ) : (
               <span className="px-1 text-sm font-semibold">{LANGUAGE_LABEL[language]}</span>
             )}
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => edit(problem.starters[language] ?? "")}>
-                Reset
-              </Button>
+            <div className="ml-auto flex items-center gap-2" hidden={watching}>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Reset to the starter code"
+                title="Reset to the starter code"
+                disabled={busy !== null}
+                onClick={() => edit(problem.starters[language] ?? "")}
+              >
+                <RotateCcw className="lucide h-4 w-4" aria-hidden />
+              </button>
+              {problem.judge ? (
+                <button type="button" className="btn btn-sm" disabled={busy !== null} onClick={watch} title="See each step, and how time and memory grow">
+                  <Eye className="lucide h-4 w-4" aria-hidden /> Visualise
+                </button>
+              ) : null}
               <Button variant="secondary" size="sm" disabled={busy !== null} busy={busy === "run"} onClick={() => attempt("run")} title="Ctrl or ⌘ + Enter">
                 <Play className="lucide h-4 w-4" /> Run
               </Button>
@@ -211,9 +284,19 @@ export function Workbench({
             </div>
           </div>
           <div className="workbench-editor">
-            <CodeEditor key={language} value={code} language={language} onChange={edit} onRun={() => void attempt("run")} />
+            <CodeEditor key={language} value={code} language={language} onChange={edit} onRun={() => void attempt("run")} readOnly={watching} markLine={mark} />
           </div>
+          {download ? (
+            <p className="border-t border-[var(--color-line)] px-3 py-2 text-xs text-[var(--color-text-muted)]">
+              The first run downloads {DOWNLOAD[download]}, about {RUNTIMES[download].megabytes} MB. Your code stays in this
+              browser until you submit it.
+            </p>
+          ) : null}
         </section>
+
+        {watching && problem.judge ? (
+          <Visualiser slug={slug} judge={problem.judge} language={language} code={code} getEngine={runner.getEngine} onMark={setMark} onClose={stopWatching} />
+        ) : null}
 
         <ResultsPanel
           outcome={outcome}

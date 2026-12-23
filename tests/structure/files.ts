@@ -1,8 +1,8 @@
 /**
  * Repo-walking helpers for the structure tests. Paths are repo-relative.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
 
 export const ROOT = join(__dirname, "../..");
 const SKIP_DIRS = new Set(["node_modules", ".next", "generated", ".git", ".superpowers"]);
@@ -35,6 +35,22 @@ export function valueImportsOf(file: string): string[] {
   const src = sourceOf(file).replace(/^\s*(import|export)\s+type\b[^;]*;/gm, "");
   const forms = [/\bfrom\s*["']([^"'\n]+)["']/g, /\bimport\s*["']([^"'\n]+)["']/g, /\bimport\s*\(\s*["']([^"'\n]+)["']/g, /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g];
   return forms.flatMap((re) => [...src.matchAll(re)].map((m) => m[1]));
+}
+
+/** Every repo file that `file` pulls in when it is bundled, itself left out. Server actions stop the walk: only their names travel. */
+export function filesReachedFrom(file: string): string[] {
+  const seen = new Set<string>([file]);
+  for (const f of seen) {
+    if (f !== file && /^\s*["']use server/.test(sourceOf(f))) continue;
+    for (const spec of valueImportsOf(f)) {
+      const base = spec.startsWith("@/") ? spec.slice(2) : spec.startsWith(".") ? normalize(join(dirname(f), spec)) : null;
+      if (base === null) continue;
+      const hit = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find((p) => /\.(tsx?|mjs)$/.test(p) && existsSync(join(ROOT, p)));
+      if (hit) seen.add(hit);
+    }
+  }
+  seen.delete(file);
+  return [...seen];
 }
 
 export const APP_SOURCES = () => ["app", "components", "lib", "scripts", "tests", "middleware.ts"].flatMap(filesUnder);

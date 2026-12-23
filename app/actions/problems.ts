@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/services/auth";
 import { requireFeature } from "@/lib/services/features";
 import { LIMITS, rateLimit } from "@/lib/services/rate-limit";
-import { findProblem, sampleOf, type Problem } from "@/lib/drill/library";
+import { casesIn, findProblem, growthCases, sampleOf, type Problem } from "@/lib/drill/library";
 import { runScripts } from "@/lib/drill/problem-runner";
 import type { CodeLanguage } from "@/lib/domain/drill";
 import {
@@ -38,7 +38,7 @@ function burst(clerkUserId: string): Result<null> {
   return r.allowed ? ok(null) : err(appError("invalid_input", `That's a lot of runs. Try again in ${r.retryAfterSeconds}s.`));
 }
 
-/** The first few cases, JavaScript only. Nothing is recorded. */
+/** The first few cases, JavaScript only: the other languages run in the browser. Nothing is recorded. */
 export async function runProblem(input: unknown): Promise<Result<ProblemRun>> {
   const user = await member();
   if (!user.ok) return user;
@@ -48,11 +48,11 @@ export async function runProblem(input: unknown): Promise<Result<ProblemRun>> {
   if (!problem) return err(NO_PROBLEM);
   const limited = burst(user.value);
   if (!limited.ok) return limited;
-  return ok(await runScripts(parsed.data.code, sampleOf(problem.scripts)));
+  return ok(await runScripts(parsed.data.code, sampleOf(problem.scripts), problem.setup));
 }
 
-/** Every case, recorded. `run` is null for Python, whose results the browser already has. */
-export async function submitProblem(input: unknown): Promise<Result<{ run: ProblemRun | null; submission: SubmissionView }>> {
+/** Every case, recorded, unless the code never loaded: then there is nothing to record. `run` is null for the languages that run in the browser, which already has the results. */
+export async function submitProblem(input: unknown): Promise<Result<{ run: ProblemRun | null; submission: SubmissionView | null }>> {
   const user = await member();
   if (!user.ok) return user;
   const parsed = SubmitProblemInput.safeParse(input);
@@ -66,11 +66,13 @@ export async function submitProblem(input: unknown): Promise<Result<{ run: Probl
   let run: ProblemRun | null = null;
   let counts: { passed: number; total: number };
   if (language === "javascript") {
-    run = await runScripts(code, problem.scripts);
+    run = await runScripts(code, problem.scripts, problem.setup);
+    if (run.error !== null) return ok({ run, submission: null });
     counts = { passed: run.passed, total: run.total };
   } else {
-    if (!problem.python || browserRun?.total !== problem.python.cases.length) {
-      return err(appError("invalid_input", "The Python tests didn't finish, so there is nothing to record. Run them again."));
+    const total = casesIn(problem, language);
+    if (total === null || browserRun?.total !== total) {
+      return err(appError("invalid_input", "The tests didn't run to the end, so there is nothing to record. Run them again."));
     }
     counts = browserRun;
   }
@@ -100,6 +102,20 @@ export async function setProblemProgress(input: unknown): Promise<Result<null>> 
     update: change,
   });
   return ok(null);
+}
+
+/**
+ * F36 — arguments of growing size, for the browser to measure someone's code
+ * on. The class our own answer reaches stays here: that is the answer.
+ */
+export async function growthInputs(slug: string): Promise<Result<{ size: string; sizes: { n: number; args: unknown[] }[] }>> {
+  const user = await member();
+  if (!user.ok) return user;
+  const problem = findProblem(slug);
+  if (!problem?.growth) return err(NO_PROBLEM);
+  const limited = burst(user.value);
+  if (!limited.ok) return limited;
+  return ok({ size: problem.growth.size, sizes: growthCases(problem.growth) });
 }
 
 export interface ProblemSolutionView extends Pick<Problem, "approach" | "optimalTime" | "optimalSpace"> {
