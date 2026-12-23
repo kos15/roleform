@@ -48,6 +48,14 @@ describe("CLAUDE.md", () => {
   });
 });
 
+describe("visual work", () => {
+  it("§9 asks for polish, inside the design system's own limits", () => {
+    const section = doc.slice(doc.indexOf("## 9."), doc.indexOf("## 10."));
+    const rule = section.split("\n\n").find((p) => p.includes("Make visuals look better.")) ?? "";
+    expect(rule).toContain("within the rules above");
+  });
+});
+
 describe("deploy-time sync rules", () => {
   const row = (n: string) => doc.split("\n").find((l) => l.startsWith(`| ${n} |`)) ?? "";
 
