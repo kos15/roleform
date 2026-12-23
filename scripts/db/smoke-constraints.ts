@@ -658,7 +658,6 @@ async function main() {
     { name: "problem_progress_slug — a slug with spaces", statement: progress("slug", "'Two Sum'") },
     { name: "problem_progress_notes_len — 4,001 characters", statement: progress("slug, notes", "'two-sum', repeat('x', 4001)") },
     { name: "problem_submissions_slug — an empty slug", statement: submission({ slug: "''" }) },
-    { name: "problem_submissions_language — a language nobody ran", statement: submission({ language: "java" }) },
     { name: "problem_submissions_code_len — 12,001 characters", statement: submission({ code: "repeat('x', 12001)" }) },
     { name: "problem_submissions_counts — more passes than tests", statement: submission({ passed: 7, total: 6 }) },
     { name: "problem_submissions_seconds — more than a day", statement: submission({ seconds: 86_401 }) },
@@ -666,6 +665,10 @@ async function main() {
   for (const c of f35) {
     results.push(await expectRejection(sql, { ...c, rule: "F35" }, "23514"));
   }
+  // The enum is what says which languages run. 22P02 invalid_text_representation.
+  results.push(
+    await expectRejection(sql, { name: "code_language — a language nobody runs", rule: "F36", statement: submission({ language: "ruby" }) }, "22P02"),
+  );
 
   /* ------------------------------------------ 6. N10 — RLS denies strangers */
   results.push(...(await rlsCheck()));
