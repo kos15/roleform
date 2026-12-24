@@ -110,6 +110,70 @@ describe("run engine", () => {
     expect([run.results.length, starts]).toEqual([0, 1]);
   });
 
+  it("says whether a failed run is about the code, or never reached it", async () => {
+    const run = async (answers: Record<string, Answer>) => (vi.useRealTimers(), runCases(fakes(answers).engine, "cpp", "x", judge, 3));
+    expect(await run({ cpp: () => [{ error: "The C++ compiler couldn't load." }] })).toMatchObject({ error: "The C++ compiler couldn't load.", neverRan: true });
+    expect(await run({ cpp: compiled, "wasm-run": () => [{ error: "This browser can't start it." }] })).toMatchObject({ neverRan: true });
+    const refused = await run({ cpp: () => [{ problems: [{ file: "solution.cpp", line: 3, message: "expected ';'" }] }] });
+    expect(refused.error).toBe("Line 3: expected ';'");
+    expect(refused.neverRan).toBeUndefined();
+    expect((await run({ cpp: compiled, "wasm-run": () => [{ stdout: "", trap: "unreachable" }] })).neverRan).toBeUndefined();
+  });
+  it("gives a Python that never answers the time a download takes, and blames the connection", async () => {
+    const running = runCases(fakes({ "py-runner": () => [] }).engine, "python", "x", judge, 3);
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(await running).toMatchObject({ error: "Python took too long to load. Check your connection and try again.", neverRan: true });
+  });
+  it("still stops a Python program 10 s after it starts", async () => {
+    const running = runCases(fakes({ "py-runner": () => [{ progress: { phase: "running" } }] }).engine, "python", "x", judge, 3);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const run = await running;
+    expect(run.error).toBe("Stopped after 10 s: check for an infinite loop.");
+    expect(run.neverRan).toBeUndefined();
+  });
+  it("answers at once when the page is left mid-run, and says nothing about the code", async () => {
+    const f = fakes({ cpp: compiled, "wasm-run": () => [] });
+    const running = runCases(f.engine, "cpp", "x", judge, 3);
+    await vi.advanceTimersByTimeAsync(10);
+    f.engine.dispose();
+    expect(await running).toMatchObject({ error: "Stopped.", neverRan: true });
+  });
+  it("counts a C++ throw against its case, unless the code meant to catch it, which nothing here can", async () => {
+    const thrown: Answer = (m) => [JSON.parse(m.stdin!).from === 0 ? { stdout: lines("S0"), trap: "St16invalid_argument was thrown unreachable" } : { stdout: lines("S1", "R4", "S2", "R6", "D"), trap: null }];
+    const run = await runCases(fakes({ cpp: compiled, "wasm-run": thrown }).engine, "cpp", "throw invalid_argument(\"no\");", judge, 3);
+    expect(run.results[0].actual).toBe("Stopped: it threw invalid_argument");
+    expect(run.passed).toBe(2);
+    const caught = await runCases(fakes({ cpp: compiled, "wasm-run": thrown }).engine, "cpp", "try { f(); } catch (...) {}", judge, 3);
+    expect(caught).toMatchObject({ results: [], neverRan: true });
+    expect(caught.error).toMatch(/can't catch/);
+  });
+  it("isn't fooled by the word try, and lets no catch hide a wrong answer", async () => {
+    const thrown = (first: string): Answer => (m) => [JSON.parse(m.stdin!).from === 0 ? { stdout: lines("S0", first, "S1"), trap: "St12out_of_range was thrown unreachable" } : { stdout: lines("S2", "R6", "D"), trap: null }];
+    const run = (first: string, code: string) => runCases(fakes({ cpp: compiled, "wasm-run": thrown(first) }).engine, "cpp", code, judge, 3);
+    expect(await run("R2", "// try each pair, then catch up")).toMatchObject({ passed: 2, total: 3, error: null });
+    expect(await run("R2", "try { f(); } catch(...) {}")).toMatchObject({ neverRan: true });
+    expect(await run("R99", "try { f(); } catch (...) {}")).toMatchObject({ passed: 1, total: 3, error: null });
+  });
+  it("says Python is loading before its worker can", async () => {
+    const seen: RunProgress[] = [];
+    const engine = fakes({ "py-runner": () => [{ progress: { phase: "running" } }, { stdout: lines("S0", "R2", "S1", "R4", "S2", "R6", "D"), trap: null }] }).engine;
+    await runCases(engine, "python", "x", judge, 3, (p) => seen.push(p));
+    await runCases(engine, "python", "x", judge, 3, (p) => seen.push(p));
+    expect(seen.map((p) => p.phase)).toEqual(["loading", "running", "running"]);
+  });
+  it("names what C++ threw where it can", () => {
+    expect(trapMessage("St12out_of_range was thrown unreachable")).toBe("Stopped: an index or key was out of range");
+    expect(trapMessage("invalid_argument was thrown unreachable")).toBe("Stopped: it threw invalid_argument");
+    expect(trapMessage("i was thrown unreachable")).toBe("Stopped: it threw an exception");
+    expect(trapMessage("N8Solution4OopsE was thrown unreachable")).toBe("Stopped: it threw an exception");
+    expect(trapMessage("bad_alloc was thrown unreachable")).toBe("Stopped: it used too much memory");
+  });
+  it("blames the code for a loop without end, not the runner", async () => {
+    const running = runCases(fakes({ java: compiled, "wasm-run": () => [] }).engine, "java", "loop", judge, 3);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((await running).neverRan).toBeUndefined();
+  });
+
   it("ends a program that never stops, and keeps the compiler", async () => {
     const f = fakes({ java: compiled, "wasm-run": () => [] });
     const running = runCases(f.engine, "java", "loop", judge, 3);

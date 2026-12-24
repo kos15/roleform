@@ -17,11 +17,11 @@ export interface ChallengeWriterInput {
 /** Below this many self-consistent tests a generated problem is not worth serving. */
 export const MIN_VERIFIED_TESTS = 4;
 
-/** Runs every generated test against the model's own reference solution in QuickJS. */
-export async function verifiedTests(value: GeneratedChallenge) {
+/** Runs every generated test against the model's own reference solution in QuickJS. `language` is what the member will write in. */
+export async function verifiedTests(value: GeneratedChallenge, language: CodeLanguage) {
   const sig: Signature = { functionName: value.functionName, params: value.params, returnType: value.returnType };
   const parsed = value.tests
-    .map((t) => ({ t, c: parseTestCase(t, sig) }))
+    .map((t) => ({ t, c: parseTestCase(t, sig, language) }))
     .filter((x): x is { t: (typeof value.tests)[number]; c: NonNullable<ReturnType<typeof parseTestCase>> } => x.c !== null);
   // Nobody is watching a spinner for this one, so it can wait far longer for a place. Unchecked counts as wrong.
   const results = (await runJsCases(value.referenceJs, value.functionName, parsed.map((p) => p.c), 60_000)) ?? [];
@@ -50,10 +50,10 @@ export const challengeWriter = defineAgent({
   retries: 1,
   inputGuards: ["pii"],
   outputGuards: ["no_urls", "tone_prep"],
-  verify: async (value) => {
+  verify: async (value, { language }) => {
     const names = value.params.map((p) => p.name);
     if (new Set(names).size !== names.length) return "Two parameters share a name.";
-    const { keep, malformed, failed } = await verifiedTests(value);
+    const { keep, malformed, failed } = await verifiedTests(value, language);
     if (keep.length < MIN_VERIFIED_TESTS) {
       const detail = failed
         .slice(0, 3)
@@ -61,7 +61,7 @@ export const challengeWriter = defineAgent({
         .join("; ");
       return (
         `Only ${keep.length} of ${value.tests.length} tests agree with referenceJs` +
-        (malformed ? ` (${malformed} do not match the parameter types)` : "") +
+        (malformed ? ` (${malformed} do not match the parameter types${language === "java" || language === "cpp" ? ", or hold an int past 32 bits or text outside ASCII" : ""})` : "") +
         `. ${detail}. Fix referenceJs or the expected values so every test is what referenceJs returns.`
       );
     }

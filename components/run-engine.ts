@@ -21,8 +21,8 @@ export interface RunProgress {
   line: string;
 }
 
-/** `late`: it was ended because its time was up. */
-export type Executed = { stdout: string; trap: string | null } | { error: string; late?: true };
+/** `late`: it was ended because its time was up. `refused`: the compiler turned the code down. Any other error is not about the code. */
+export type Executed = { stdout: string; trap: string | null } | { error: string; late?: true; refused?: true };
 
 export interface RunEngine {
   execute(language: EngineLanguage, files: Record<string, string>, stdin: string, o: { budgetMs: number; onProgress?: (p: RunProgress) => void }): Promise<Executed>;
@@ -63,6 +63,8 @@ export function createRunEngine(spawn: (url: string) => WorkerLike = (url) => ne
   let seq = 0;
   let last: { key: string; wasm: ArrayBuffer } | null = null;
   let disposed = false;
+  /** Answers the open question, if there is one, when the page is left. */
+  let giveUp = () => {};
 
   const drop = (url: string) => {
     workers.get(url)?.terminate();
@@ -94,6 +96,10 @@ export function createRunEngine(spawn: (url: string) => WorkerLike = (url) => ne
         clearTimeout(timer);
         resolve(data);
       };
+      giveUp = () => {
+        clearTimeout(timer);
+        resolve({ id, error: "Stopped." });
+      };
       worker.onerror = () => {
         clearTimeout(timer);
         drop(url);
@@ -110,7 +116,9 @@ export function createRunEngine(spawn: (url: string) => WorkerLike = (url) => ne
 
     if (language === "javascript" || language === "python") {
       const program = files["main.py"] ?? files["main.js"];
-      const r = await ask(WORKER[language], { program, stdin }, (phase) => (phase === "loading" ? LOAD_MS : budgetMs), say);
+      // Its worker can say nothing until its first download ends.
+      if (language === "python" && !workers.has(WORKER.python)) say({ phase: "loading" });
+      const r = await ask(WORKER[language], { program, stdin }, (phase) => (language === "python" && phase !== "running" ? LOAD_MS : budgetMs), say);
       if ("late" in r) return r.late === LOAD_MS ? { error: `${name} took too long to load. Check your connection and try again.` } : tooLong;
       if (r.error !== undefined) return { error: r.error };
       return { stdout: r.stdout ?? "", trap: r.trap ?? null };
@@ -121,7 +129,7 @@ export function createRunEngine(spawn: (url: string) => WorkerLike = (url) => ne
       const args = language === "cpp" ? [...CPP_FLAGS, ...CPP_LINK_FLAGS] : [];
       const r = await ask(WORKER[language], { files, args }, (phase) => (phase === "compiling" ? COMPILE_MS : LOAD_MS), say);
       if ("late" in r) return { error: r.late === LOAD_MS ? `The ${name} compiler took too long to load. Check your connection and try again.` : `The ${name} compiler took too long. Try again.` };
-      if (r.problems) return { error: compileError(r.problems) };
+      if (r.problems) return { error: compileError(r.problems), refused: true };
       if (r.error !== undefined || !r.wasm) return { error: r.error ?? `The ${name} compiler gave nothing back. Try again.` };
       last = { key, wasm: r.wasm };
     }
@@ -149,6 +157,7 @@ export function createRunEngine(spawn: (url: string) => WorkerLike = (url) => ne
     dispose() {
       disposed = true;
       for (const url of [...workers.keys()]) drop(url);
+      giveUp();
     },
   };
 }
@@ -177,14 +186,18 @@ export function trapMessage(trap: string): string {
   if (endless) return `Stopped: a loop in ${endless[1]} has no way out. Give it a condition that ends it, a break or a return.`;
   if (/call stack|recursion|stack overflow/i.test(trap)) return "Stopped: the recursion went too deep";
   if (/bad_alloc|out of memory|allocation failed/i.test(trap)) return "Stopped: it used too much memory";
+  const thrown = /(\w+) was thrown/.exec(trap)?.[1];
+  // C++ gives a type's inner name, St16invalid_argument, and its own library the plain one.
+  if (thrown) return /out_of_range/.test(thrown) ? "Stopped: an index or key was out of range" : `Stopped: it threw ${/^(?:St\d+)?([a-z_]{4,})$/.exec(thrown)?.[1] ?? "an exception"}`;
   if (/null/i.test(trap)) return "Stopped: it used something that is null";
   if (/array|index/i.test(trap)) return "Stopped: an index was outside the array";
-  if (/unreachable|exit 1?34|abort/i.test(trap)) return "Stopped: an index past the end, or reading from something empty";
+  if (/unreachable|exit 1?34|abort/i.test(trap)) return "Stopped: an index past the end, reading from something empty, or a missing return";
   if (/memory|bounds/i.test(trap)) return "Stopped: it read or wrote outside its memory";
   return `Stopped: ${trap}`;
 }
 
 const RUN_MS = 10_000;
+const NO_CATCH = "C++ here can't catch an exception, so the tests can't judge this code. To run them, check for the bad case with an if.";
 const MAX_SHOWN = 300;
 const clip = (s: string): string => (s.length > MAX_SHOWN ? `${s.slice(0, MAX_SHOWN - 1)}…` : s);
 
@@ -193,6 +206,7 @@ export async function runCases(engine: RunEngine, language: BrowserLanguage, cod
   const cases = judge.cases.slice(0, count);
   const files = programFiles(language, judge.signature, code, judge.resultFrom);
   const found = new Map<number, ProgramCase>();
+  const passes = (i: number, r: ProgramCase) => r.ok && judgeResult(judge.match, cases[i].args, parse(r.value), cases[i].expected);
   const failed = (error: string): ProblemRun => ({ results: [], passed: 0, total: cases.length, logs: [], error });
 
   // A crash ends the program, so the rest of the cases get a fresh start of the same one, on what is left of the same clock.
@@ -206,12 +220,17 @@ export async function runCases(engine: RunEngine, language: BrowserLanguage, cod
     const ran = await engine.execute(language, files, programInput(cases.map((c) => c.args), from), { budgetMs: left, onProgress: watch });
     // What earlier cases said still stands.
     if ("error" in ran && ran.late && found.size > 0) break;
-    if ("error" in ran) return failed(ran.late ? `Stopped after ${RUN_MS / 1000} s: check for an infinite loop.` : ran.error);
+    if ("error" in ran && ran.late) return failed(`Stopped after ${RUN_MS / 1000} s: check for an infinite loop.`);
+    if ("error" in ran) return { ...failed(ran.error), ...(ran.refused ? {} : { neverRan: true }) };
     left -= started ? Date.now() - started : 0;
     const out = readProgram(ran.stdout);
     if (out.unloaded !== null) return failed(out.unloaded);
     out.cases.forEach((c, i) => found.set(i, c));
     if (out.done) break;
+    // The C++ runtime here ends at a throw. Code that meant to catch it can't be tested, unless a case has already shown it wrong.
+    if (language === "cpp" && / was thrown/.test(ran.trap ?? "") && /\bcatch\s*\(/.test(code) && [...found].every(([i, r]) => passes(i, r))) {
+      return { ...failed(NO_CATCH), neverRan: true };
+    }
     if (out.open === null) return failed(trapMessage(ran.trap ?? "the program ended early"));
     found.set(out.open, { ok: false, value: trapMessage(ran.trap ?? "the program ended early"), logs: out.openLogs });
     // Never backwards: what it printed could name any case.
@@ -225,7 +244,7 @@ export async function runCases(engine: RunEngine, language: BrowserLanguage, cod
       input: clip(c.shown),
       expected: clip(JSON.stringify(c.expected)),
       actual: clip(r.value),
-      passed: r.ok && judgeResult(judge.match, c.args, parse(r.value), c.expected),
+      passed: passes(i, r),
       logs: r.logs,
     };
   });

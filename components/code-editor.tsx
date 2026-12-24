@@ -11,9 +11,8 @@ import type { ProblemLanguage } from "@/lib/domain/problems";
 import { EDITOR_LANGUAGE } from "./code-language";
 
 /**
- * CodeMirror 6, loaded only when a problem page opens (workbench.tsx). Rapid
- * prep keeps its plain textarea: that is one timed challenge, this is a page
- * people come back to write code on.
+ * CodeMirror 6, for a practice problem and a rapid prep challenge. Both load it
+ * with `next/dynamic`, so only a page with code to write pays for it.
  *
  * Every colour is a token (N9). Particle has one hue, so the code is told
  * apart by the spark, by weight and by grey rather than by a rainbow.

@@ -8,6 +8,7 @@ import type {
   QuizGrade,
 } from "@/lib/domain/drill";
 import type { RevisionCard } from "@/lib/ai/schemas/drill";
+import type { Judge } from "@/lib/drill/judge";
 
 /**
  * F26 — what the rapid-prep screens render. Shapes only, so client components
@@ -64,11 +65,8 @@ export interface ChallengeView {
   constraints: string[];
   examples: { input: string; output: string; explanation: string }[];
   starter: string;
-  /** The name the code must define, in this language's convention. */
-  entryName: string;
-  runnable: "server" | "browser" | null;
-  /** Sent only where the browser runs the tests (Python, in Pyodide). */
-  browserTests: { args: unknown[]; expected: unknown }[] | null;
+  /** The tests, sent only where the member's browser runs them; null when the server does. */
+  judge: Judge | null;
   testCount: number;
   hints: string[];
   hintsTotal: number;

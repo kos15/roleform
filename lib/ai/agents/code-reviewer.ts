@@ -9,7 +9,8 @@ export interface CodeReviewerInput {
   problem: { title: string; statement: string; signature: Signature; optimalTime: string; optimalSpace: string };
   language: CodeLanguage;
   code: string;
-  tests: { passed: number; total: number; failing: CaseResult[] } | null;
+  /** RunFacts, with the first failing cases. */
+  tests: { passed: number; total: number; failing: CaseResult[] } | { error: string } | null;
   secondsUsed: number;
   minutes: number;
 }

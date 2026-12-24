@@ -15,9 +15,11 @@ import {
   toRoundView,
 } from "@/lib/db/queries/drill";
 import { generateChallenge, generateQuizRound, generateRevisionDeck, reviewCode } from "@/lib/ai/services/drill";
+import type { CodeReviewerInput } from "@/lib/ai/agents/code-reviewer";
 import { StoredCardsSchema, StoredQuizSchema } from "@/lib/ai/schemas/drill";
 import { BANK, bankProblem } from "@/lib/drill/bank";
 import { BUSY } from "@/lib/drill/isolate";
+import { challengeJudge } from "@/lib/drill/judge";
 import { runJsCases } from "@/lib/drill/sandbox";
 import {
   CHALLENGE_MINUTES,
@@ -416,20 +418,29 @@ export async function revealSolution(challengeId: string): Promise<Result<Soluti
   });
 }
 
-const BrowserRunSchema = z
-  .object({ passed: z.number().int().min(0), total: z.number().int().min(1) })
-  .refine((r) => r.passed <= r.total);
+const upTo = (max: number) => z.string().transform((s) => s.slice(0, max));
+const BrowserRunSchema = z.union([
+  z
+    .object({
+      passed: z.number().int().min(0),
+      total: z.number().int().min(1),
+      failing: z.array(z.object({ passed: z.literal(false), input: upTo(300), expected: upTo(300), actual: upTo(300) })).max(3),
+    })
+    .refine((r) => r.passed <= r.total),
+  z.object({ error: upTo(600) }),
+]);
 
 /**
  * Submit for review: one model call. The clock is the server's (the row's
- * `created_at` to now); tests are executed here for JavaScript, reported by
- * the in-browser Pyodide run for Python (honest self-practice data — it only
- * changes the user's own review), and absent for Java and C++.
+ * `created_at` to now). Tests are executed here for JavaScript. The other
+ * languages run in the member's browser, which reports the counts, or what
+ * stopped the code (honest self-practice data: it only changes their own
+ * review), or null when the runtime never loaded.
  */
 export async function submitChallenge(
   challengeId: string,
   code: string,
-  browserRun: { passed: number; total: number; failing: CaseResult[] } | null,
+  browserRun: CodeReviewerInput["tests"],
 ): Promise<Result<AttemptView>> {
   const featureOn = await requireFeature("rapid");
   if (!featureOn.ok) return featureOn;
@@ -449,9 +460,8 @@ export async function submitChallenge(
   const tokens = await checkTokenAllowance(user.value, "review");
   if (!tokens.ok) return tokens;
 
-  let tests: { passed: number; total: number; failing: CaseResult[] } | null = null;
-  const runtime = RUNNABLE[row.language];
-  if (runtime === "server") {
+  let tests: CodeReviewerInput["tests"] = null;
+  if (RUNNABLE[row.language] === "server") {
     const results = await runServerTests(problem, code);
     if (!results) return err(appError("upstream_failed", BUSY));
     tests = {
@@ -459,12 +469,12 @@ export async function submitChallenge(
       total: results.length,
       failing: results.filter((r) => !r.passed),
     };
-  } else if (runtime === "browser" && browserRun) {
-    const counts = BrowserRunSchema.safeParse(browserRun);
-    if (counts.success && counts.data.total === problem.tests.length) {
-      tests = { ...counts.data, failing: (browserRun.failing ?? []).slice(0, 3) };
-    }
+  } else if (browserRun) {
+    const told = BrowserRunSchema.safeParse(browserRun).data;
+    const { cases } = challengeJudge(problem.signature, problem.tests, row.language);
+    if (told && ("error" in told || told.total === cases.length)) tests = told;
   }
+  const counts = tests && "passed" in tests ? { passed: tests.passed, total: tests.total } : null;
 
   const secondsUsed = Math.max(0, Math.round((Date.now() - row.createdAt.getTime()) / 1000));
 
@@ -491,7 +501,7 @@ export async function submitChallenge(
     correctness: review.correctness,
     timeVerdict: review.timeVerdict,
     spaceVerdict: review.spaceVerdict,
-    tests: tests ? { passed: tests.passed, total: tests.total } : null,
+    tests,
     secondsUsed,
     minutes: row.minutes,
     hintsUsed: row.hintsRevealed,
@@ -506,8 +516,8 @@ export async function submitChallenge(
       language: row.language,
       code,
       secondsUsed,
-      testsPassed: tests?.passed ?? null,
-      testsTotal: tests?.total ?? null,
+      testsPassed: counts?.passed ?? null,
+      testsTotal: counts?.total ?? null,
       evaluation,
       verdict: verdict.label,
       aiRunId,

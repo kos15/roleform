@@ -1,5 +1,5 @@
-import { snake } from "@/lib/domain/drill";
-import { judgeResult, shownCase, type MatchRule, type ProblemSignature, type ResultFrom } from "@/lib/domain/problem-signature";
+import { parseTestCase, snake, type CodeLanguage, type Signature, type TestCase } from "@/lib/domain/drill";
+import { judgeResult, shownCase, type FunctionSignature, type MatchRule, type ProblemSignature, type ResultFrom } from "@/lib/domain/problem-signature";
 import type { ProblemScript } from "./problem-runner";
 import { javascriptSetup } from "./harness/javascript";
 
@@ -24,6 +24,13 @@ export interface JudgeCase {
 
 export function judgeCases(signature: ProblemSignature, tests: { args: unknown[]; expected: unknown }[]): JudgeCase[] {
   return tests.map((t) => ({ args: t.args, expected: t.expected, shown: shownCase(signature, t.args) }));
+}
+
+/** An F26 signature and its tests. `language` drops the tests that language can't hold. */
+export function challengeJudge(s: Signature, tests: TestCase[], language?: CodeLanguage): Judge {
+  const signature: FunctionSignature = { kind: "function", name: s.functionName, params: s.params, returns: s.returnType };
+  const cases = judgeCases(signature, tests.flatMap((t) => parseTestCase(t, s, language) ?? []));
+  return { signature, resultFrom: "return", match: "exact", cases };
 }
 
 /** The name a member's file must define, in that language's own style. */

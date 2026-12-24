@@ -246,18 +246,15 @@ export const LANGUAGE_LABEL: Record<CodeLanguage, string> = {
 };
 
 /**
- * Which languages we can execute, and where. Free and open source only:
- * JavaScript runs in a QuickJS sandbox on the server (no host access, memory
- * and time capped); Python runs in Pyodide in a Web Worker in the browser.
- * Java and C++ have no free runtime we can host inside a serverless function,
- * so they are reviewed by reading, and the screen says so rather than faking a
- * green tick.
+ * Where each language runs. Free and open source only: JavaScript in a QuickJS
+ * sandbox on the server (no host access, memory and time capped); the others in
+ * Web Workers in the member's own browser (components/run-engine.ts).
  */
-export const RUNNABLE: Record<CodeLanguage, "server" | "browser" | null> = {
+export const RUNNABLE: Record<CodeLanguage, "server" | "browser"> = {
   javascript: "server",
   python: "browser",
-  java: null,
-  cpp: null,
+  java: "browser",
+  cpp: "browser",
 };
 
 /** The clock for a challenge. Preparation time, not contest time. */
@@ -370,10 +367,22 @@ export function matchesType(value: unknown, type: ValueType): boolean {
   }
 }
 
-/** Parses a test case against a signature. null when it does not fit. */
+/**
+ * Java and C++ keep an int in 32 bits, and a C++ string is bytes, not letters.
+ * A test past either would fail a right answer.
+ */
+function fitsLanguage(value: unknown, type: ValueType, language: CodeLanguage | undefined): boolean {
+  if (language !== "java" && language !== "cpp") return true;
+  const items = [value].flat(2);
+  if (type.startsWith("int")) return items.every((n) => (n as number) >= -(2 ** 31) && (n as number) < 2 ** 31);
+  return language === "java" || !type.startsWith("string") || items.every((s) => !/[\u0080-\uffff]/.test(s as string));
+}
+
+/** Parses a test case against a signature. null when it does not fit it, or what the language can hold. */
 export function parseTestCase(
   test: TestCase,
   sig: Signature,
+  language?: CodeLanguage,
 ): { args: unknown[]; expected: unknown } | null {
   try {
     const args: unknown = JSON.parse(test.args);
@@ -381,6 +390,8 @@ export function parseTestCase(
     if (!Array.isArray(args) || args.length !== sig.params.length) return null;
     if (!sig.params.every((p, i) => matchesType(args[i], p.type))) return null;
     if (!matchesType(expected, sig.returnType)) return null;
+    if (!fitsLanguage(expected, sig.returnType, language)) return null;
+    if (!sig.params.every((p, i) => fitsLanguage(args[i], p.type, language))) return null;
     return { args, expected };
   } catch {
     return null;
@@ -420,6 +431,13 @@ export const CORRECTNESS = ["correct", "likely_correct", "partially_correct", "i
 export type Correctness = (typeof CORRECTNESS)[number];
 
 /**
+ * What running the code showed: how many tests passed, or what stopped it
+ * before any could be counted. Null when nothing ran it, which says nothing
+ * about the code.
+ */
+export type RunFacts = { passed: number; total: number } | { error: string } | null;
+
+/**
  * The model reads code; the tests execute it. Where both exist the tests win:
  * a reviewer who calls failing code "correct" is overruled here, after the
  * call, rather than asked nicely in the prompt. This is also the injection
@@ -428,9 +446,11 @@ export type Correctness = (typeof CORRECTNESS)[number];
  */
 export function clampCorrectness(
   model: Correctness,
-  tests: { passed: number; total: number } | null,
+  tests: RunFacts,
 ): Correctness {
-  if (!tests || tests.total === 0) return model;
+  if (!tests) return model;
+  if ("error" in tests) return model === "correct" || model === "likely_correct" ? "partially_correct" : model;
+  if (tests.total === 0) return model;
   if (tests.passed === tests.total) return model === "incorrect" ? "partially_correct" : model;
   if (tests.passed === 0) return "incorrect";
   return model === "correct" || model === "likely_correct" ? "partially_correct" : model;
@@ -453,7 +473,7 @@ export function overallVerdict(input: {
   correctness: Correctness;
   timeVerdict: ComplexityVerdict;
   spaceVerdict: ComplexityVerdict;
-  tests: { passed: number; total: number } | null;
+  tests: RunFacts;
   secondsUsed: number;
   minutes: number;
   hintsUsed: number;
@@ -463,8 +483,9 @@ export function overallVerdict(input: {
   const overTime = input.secondsUsed > input.minutes * 60;
   const correctEnough = input.correctness === "correct" || input.correctness === "likely_correct";
 
-  if (input.tests) reasons.push(`${input.tests.passed} of ${input.tests.total} tests passed.`);
-  else reasons.push("Not executed — this language is reviewed by reading.");
+  if (!input.tests) reasons.push("Not executed, so its correctness comes from reading it.");
+  else if ("error" in input.tests) reasons.push(`No tests counted. ${input.tests.error.split("\n")[0]}`);
+  else reasons.push(`${input.tests.passed} of ${input.tests.total} tests passed.`);
 
   reasons.push(
     input.timeVerdict === "optimal"

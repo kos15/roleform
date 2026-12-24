@@ -2064,14 +2064,21 @@ language (JavaScript · Python · Java · C++).
 - Starter code in every language comes from the one typed signature (`starterCode`), so a stub can
   never disagree with its tests.
 - Execution: JavaScript runs server-side in QuickJS (quickjs-emscripten, MIT: no host access,
-  32 MB, 1 s per test). Python runs in the browser in a Pyodide worker (`public/workers/py-runner.js`).
-  Java and C++ have no free hostable runtime, so they are reviewed by reading, and the screen says so.
+  32 MB, 1 s per test). Python, Java and C++ run in the member's browser on Practice's engine (F36:
+  same runtimes, same limits, 10 s for all tests together), and the screen says what the first run
+  downloads. `challengeJudge` turns the typed signature and its tests into what that engine runs. A
+  test that Java or C++ can't hold (an int past 32 bits, or for C++ text outside ASCII) is dropped,
+  since a right answer would fail it.
+- The editor is Practice's (`components/code-editor.tsx`), so a compile error's line can be found.
 - Hints are revealed one at a time and the full solution behind a confirm. Both are recorded on
   the challenge row and both count against the verdict.
 - Submit → one mid-tier review: complexity in Big-O, time and space each rated optimal ·
   acceptable · suboptimal against the known optimum, correctness, missed edge cases, strengths,
   improvements. **The tests outrank the reading** (`clampCorrectness`): failing code cannot be
-  called correct, whatever a comment in it says. The clock is the server's (`created_at` → submit).
+  called correct, whatever a comment in it says. Code that didn't compile or never finished has no
+  counts: the review is told what stopped it, cannot call it correct, and the verdict quotes it. Only
+  when the run says nothing about the code (the runtime never loaded, or C++ that needs a `catch`) is
+  it judged by reading alone. The clock is the server's (`created_at` → submit).
 - The overall verdict is `overallVerdict`, a pure function of the tests, both complexity ratings,
   time against the clock, hints and solution-viewing: *Interview-ready answer* · *Solid, with gaps*
   · *Keep practising*, each shown with the facts it rests on. Words, not a number (N4/N16).
@@ -2699,7 +2706,8 @@ refused unless it covers every test, and one whose code never loaded records not
 | Growth, any language | 3 s a size | As above; sizes that finished are kept |
 
 Endless recursion, too much memory, an index outside the array and a null each fail their own case with a
-plain sentence, and the cases after it still run.
+plain sentence, and the cases after it still run. A C++ `throw` does too. The browser's C++ can't `catch`:
+code that meant to is told so, no tests are counted, and it is not held against the code.
 
 **Privacy.** Code and notes are the member's alone: RLS on both tables, deleted with the account by both
 delete paths, never logged, and never repeated in an error (N7).
@@ -2948,7 +2956,7 @@ startChallenge({ analysisId, source, slug, difficulty, language }) → Challenge
                                                             //   F26, bank: free; generated: meter 'challenge'
 runChallengeTests(challengeId, code)      → TestRun             // F26, JS only, QuickJS sandbox, no model
 revealHint(challengeId) · revealSolution(challengeId)         // F26, recorded; count against the verdict
-submitChallenge(challengeId, code, browserRun) → AttemptView    // F26, meter 'review'; tests clamp the review
+submitChallenge(challengeId, code, browserRun) → AttemptView    // F26, meter 'review'; tests clamp the review; browserRun = counts | { error } | null
 ```
 
 ## 15. Open decisions

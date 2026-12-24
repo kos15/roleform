@@ -2,7 +2,8 @@ import type { CodeReviewerInput } from "../agents/code-reviewer";
 import { LANGUAGE_LABEL } from "@/lib/domain/drill";
 
 function testLine(t: CodeReviewerInput["tests"]): string {
-  if (!t) return "Not executed (no runtime for this language) — trace the examples.";
+  if (!t) return "Not executed. Trace the examples.";
+  if ("error" in t) return `Executed: it didn't run to the end, so no test counts. ${t.error.split("\n").join("; ")}`;
   return (
     `Executed: ${t.passed} of ${t.total} tests passed.` +
     (t.failing.length

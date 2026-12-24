@@ -10,11 +10,10 @@ import {
   StoredQuizSchema,
 } from "@/lib/ai/schemas/drill";
 import { bankProblem } from "@/lib/drill/bank";
+import { challengeJudge } from "@/lib/drill/judge";
 import {
   RUNNABLE,
   gradeQuiz,
-  parseTestCase,
-  snake,
   starterCode,
   withDeckSlices,
   type CodeLanguage,
@@ -169,10 +168,6 @@ export function resolveProblem(row: {
   };
 }
 
-export function entryName(sig: Signature, language: CodeLanguage): string {
-  return language === "python" ? snake(sig.functionName) : sig.functionName;
-}
-
 export async function getChallengeView(clerkUserId: string, challengeId: string): Promise<ChallengeView | null> {
   const row = await db.codingChallenge.findFirst({
     where: { clerkUserId, id: challengeId },
@@ -182,7 +177,7 @@ export async function getChallengeView(clerkUserId: string, challengeId: string)
   const problem = resolveProblem(row);
   if (!problem) return null;
 
-  const runnable = RUNNABLE[row.language];
+  const judge = challengeJudge(problem.signature, problem.tests, row.language);
   return {
     id: row.id,
     source: row.source,
@@ -196,16 +191,8 @@ export async function getChallengeView(clerkUserId: string, challengeId: string)
     constraints: problem.constraints,
     examples: problem.examples,
     starter: starterCode(problem.signature, row.language),
-    entryName: entryName(problem.signature, row.language),
-    runnable,
-    browserTests:
-      runnable === "browser"
-        ? problem.tests.flatMap((t) => {
-            const c = parseTestCase(t, problem.signature);
-            return c ? [c] : [];
-          })
-        : null,
-    testCount: problem.tests.length,
+    judge: RUNNABLE[row.language] === "browser" ? judge : null,
+    testCount: judge.cases.length,
     hints: problem.hints.slice(0, row.hintsRevealed),
     hintsTotal: problem.hints.length,
     solution: row.solutionRevealedAt

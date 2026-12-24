@@ -1382,6 +1382,19 @@
     outline: none;
   }
   .code-editor:focus { border-color: var(--color-accent-600); }
+  /* The live editor on its own, outside the practice workbench. Pull it taller. */
+  .code-frame {
+    height: 440px;
+    min-height: 240px;
+    resize: vertical;
+    overflow: hidden;
+    font-size: 0.86rem;
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+  }
+  .code-frame .cm-editor { height: 100%; }
+  .code-frame:focus-within { border-color: var(--color-accent-600); }
   .code-inline {
     font-family: var(--font-mono);
     font-size: 0.85em;

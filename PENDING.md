@@ -310,7 +310,15 @@ Plan: `docs/superpowers/plans/2026-12-22-practice-languages-visualiser.md`.
 - [ ] Minor: the tracer counts one step for comparing two lists or texts, for hashing a list used as a key, and for text joined inside a Java generic, a list of lists or a method reference (`String::concat`) — neji, F36 review
 - [ ] Minor: a mistake in traced code can name the counter (`__t.sp is not a function`) instead of the member's own expression; the ordinary run says it right — neji, F36 review
 - [ ] CLAUDE.md §8, §10 and §13 for F36 (needs the user's OK)
-- [ ] Rapid prep still says Java and C++ cannot run (`RUNNABLE` in `lib/domain/drill.ts`)
+- [x] ~~Rapid prep still says Java and C++ cannot run (`RUNNABLE` in `lib/domain/drill.ts`)~~ — 2026-12-24
+- [x] ~~Rapid prep: code that doesn't compile or never ends is reviewed by reading, so it can still be called interview-ready~~ — 2026-12-24
+- [x] ~~Rapid prep's editor has no line numbers, and a compile error names a line~~ — 2026-12-24
+- [x] ~~C++ with a `throw` doesn't compile in the browser, in Practice or rapid prep~~ — 2026-12-24
+- [ ] Minor: in rapid prep an endless loop can be "Solid, with gaps" where failing every test is "Keep practising" (`clampCorrectness`): decide whether a loop counts as incorrect — neji
+- [ ] Minor: a compiler that stops or takes over 60 s counts as never having run the code, even when the code caused it — neji
+- [ ] Minor: no test drives the rapid prep workspace's buttons (there is no DOM in the suite); checked in a browser instead — neji
+- [ ] C++ in the browser can't `catch`: the compiler's library ships without exception support (`make_exception_ptr` doesn't link either)
+- [ ] Minor: the visualiser ends at a C++ throw inside a `try` without saying a `catch` can't run here — neji
 - [ ] A Java loop that keeps allocating arrays of a million ints can take the browser tab down before the 10 s limit ends it: TeaVM's memory is the tab's own, so there is no ceiling to set
 
 ## Speed and observability (branch `feat/practice-and-performance`)

@@ -106,8 +106,9 @@ async function runWasi(wasm, stdin, out) {
   }
 }
 
+let teavm = null;
 async function runTeavm(wasm, stdin, out) {
-  const { load } = await import(TEAVM);
+  const { load } = await teavm;
   let at = 0;
   let held = [];
   const encoder = new TextEncoder();
@@ -140,6 +141,15 @@ self.onmessage = async ({ data: { id, kind, wasm, stdin } }) => {
   const out = sink();
   const input = new TextEncoder().encode(stdin);
   let trap = null;
+  if (kind === "teavm") {
+    try {
+      await (teavm = teavm || import(TEAVM));
+    } catch {
+      // Not the program's doing, so it is not a trap.
+      teavm = null;
+      return self.postMessage({ id, error: "Java couldn't load. Check your connection and try again." });
+    }
+  }
   try {
     if (kind === "wasi") await runWasi(wasm, input, out);
     else await runTeavm(new Int8Array(wasm), input, out);
