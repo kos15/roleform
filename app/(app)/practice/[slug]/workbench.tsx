@@ -18,13 +18,13 @@ import {
   type ProblemState,
   type SubmissionView,
 } from "@/lib/domain/problems";
-import { RUNTIMES } from "@/lib/shared/runtimes";
+import { firstRunNote } from "@/lib/shared/runtimes";
 import { LIST_QUERY_KEY } from "../list-query";
 import { ProblemPanel } from "./problem-panel";
 import { ResultsPanel, type Outcome } from "./results-panel";
 import type { ProblemView } from "./types";
 
-const CodeEditor = dynamic(() => import("./code-editor"), {
+const CodeEditor = dynamic(() => import("@/components/code-editor"), {
   ssr: false,
   loading: () => <Skeleton className="m-4 h-40" />,
 });
@@ -43,8 +43,6 @@ const OFFLINE = "We couldn't reach Roleform. Your code is still here. Check your
 const draftKey = (slug: string, language: ProblemLanguage) => `rf-problem-${slug}-${language}`;
 
 const LANGUAGE_KEY = "rf-practice-language";
-/** What the first run of each browser language downloads. */
-const DOWNLOAD = { python: "the Python runtime", java: "the Java compiler", cpp: "the C++ compiler" } as const;
 /** Languages already run since the app loaded, on any problem: the browser has them now. */
 const fetched = new Set<ProblemLanguage>();
 
@@ -288,8 +286,7 @@ export function Workbench({
           </div>
           {download ? (
             <p className="border-t border-[var(--color-line)] px-3 py-2 text-xs text-[var(--color-text-muted)]">
-              The first run downloads {DOWNLOAD[download]}, about {RUNTIMES[download].megabytes} MB. Your code stays in this
-              browser until you submit it.
+              {firstRunNote(download)} Your code stays in this browser until you submit it.
             </p>
           ) : null}
         </section>

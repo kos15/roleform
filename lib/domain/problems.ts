@@ -216,6 +216,8 @@ export interface ProblemRun {
   logs: string[];
   /** Set when the file itself didn't run, so no test did. */
   error: string | null;
+  /** With `error`: the code was never reached, so the run says nothing about it. A runtime that didn't load, say. */
+  neverRan?: true;
 }
 
 /** Test scripts are stored on one line; a member reads them one statement at a time. */

@@ -20,7 +20,7 @@ describe("when the sandbox has no room", () => {
     expect(await runJsCases("const f = () => 1;", "f", [{ args: [], expected: 1 }])).toBeNull();
   });
   it("never passes a generated test it couldn't check", async () => {
-    expect((await verifiedTests(value as unknown as Parameters<typeof verifiedTests>[0])).keep).toEqual([]);
+    expect((await verifiedTests(value as unknown as Parameters<typeof verifiedTests>[0], "java")).keep).toEqual([]);
   });
   it("hands over no challenge without its tests, so nothing is stored or counted", async () => {
     const made = await generateChallenge({ clerkUserId: "u", analysisId: "a", role: { title: "Engineer", seniority: null }, topics: [], difficulty: "easy", language: "javascript" });

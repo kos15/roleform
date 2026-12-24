@@ -5,11 +5,10 @@ import { cppType, nodeTypesOf, type ProblemParam, type ProblemSignature, type Re
  *
  * `solution.cpp` is the member's file, line for line, so clang's line numbers
  * are theirs. `main.cc` includes it, reads the cases on stdin and prints one marked
- * line per event (see `protocol.ts`). Built without exceptions: a failed
- * `.at()` or an index past the end stops the program, and the page resumes
- * from the next case.
+ * line per event (see `protocol.ts`). A failed `.at()`, a `throw` or an index
+ * past the end stops the program, and the page resumes from the next case.
  */
-export const CPP_FLAGS = ["-std=c++20", "-O0", "-fno-exceptions", "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST", "-Wno-everything"];
+export const CPP_FLAGS = ["-std=c++20", "-O0", "-fexceptions", "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST", "-Wno-everything"];
 export const CPP_LINK_FLAGS = ["-Wl,-z,stack-size=8388608"];
 
 const HEADERS = ["algorithm", "array", "bitset", "climits", "cmath", "cstdint", "cstdio", "cstdlib", "cstring", "deque", "functional", "list", "map", "memory", "numeric", "queue", "set", "stack", "string", "tuple", "type_traits", "unordered_map", "unordered_set", "utility", "vector"];
@@ -18,6 +17,23 @@ const HEADERS = ["algorithm", "array", "bitset", "climits", "cmath", "cstdint", 
 const STREAMS = /\b(cout|cerr|clog|cin|endl|getline|[io]?stringstream|istringstream|ostringstream|ostream|istream|setw|setprecision|setfill)\b/;
 /** g++'s everything-header, which clang's library doesn't have. Ours stands in, on the same line. */
 const EVERYTHING = /^([ \t]*#[ \t]*include[ \t]*)<bits\/stdc\+\+\.h>/gm;
+
+/**
+ * The browser's C++ library was built without exceptions, so code with a `throw`
+ * would not link. These stand in: a throw names its type and ends the program.
+ * A `catch` compiles and never runs; `run-engine.ts` says so.
+ */
+const THROWS = `
+#ifdef __wasm__
+#include <typeinfo>
+extern "C" {
+[[noreturn]] inline void judge_thrown(const char* type) { fprintf(stderr, "%s was thrown\\n", type); abort(); }
+inline void* __cxa_allocate_exception(size_t size) noexcept { return malloc(size); }
+inline void __cxa_free_exception(void*) noexcept {}
+[[noreturn]] inline void __cxa_throw(void*, std::type_info* type, void* (*)(void*)) { judge_thrown(type->name()); }
+[[noreturn]] inline void __cxa_rethrow() { judge_thrown("exception"); }
+}
+#endif`;
 
 const NODES: Record<string, string> = {
   ListNode: "struct ListNode { int val; ListNode* next; ListNode() : val(0), next(nullptr) {} ListNode(int x) : val(x), next(nullptr) {} ListNode(int x, ListNode* n) : val(x), next(n) {} };",
@@ -207,7 +223,7 @@ export function cppProgram(sig: ProblemSignature, code: string, from: ResultFrom
       ? `static int judge_secret = 0;\nstatic ${sig.oracle.returns} ${sig.oracle.name}(int ${sig.oracle.param}) { int secret = judge_secret; ${sig.oracle.body} }\n`
       : "";
   return {
-    "pre.h": `#pragma once\n${[...HEADERS, ...(STREAMS.test(code) ? ["iomanip", "iostream", "sstream"] : [])].map((h) => `#include <${h}>`).join("\n")}\nusing namespace std;\n${tracer}${nodes.map((n) => (tracer ? shownNode(n) : NODES[n])).join("\n")}\n${oracle}`,
+    "pre.h": `#pragma once\n${[...HEADERS, ...(STREAMS.test(code) ? ["iomanip", "iostream", "sstream"] : [])].map((h) => `#include <${h}>`).join("\n")}${THROWS}\nusing namespace std;\n${tracer}${nodes.map((n) => (tracer ? shownNode(n) : NODES[n])).join("\n")}\n${oracle}`,
     "solution.cpp": code.replace(EVERYTHING, '$1"pre.h"'),
     "main.cc": `#include "pre.h"\n#include "solution.cpp"\n${RUNTIME}${nodes.map((n) => NODE_HELPERS[n]).join("")}\n// Last, so it sees every show above.\ntemplate <class T> static void say(string& b, T v) { show(b, v); }\n${tracer && TOLD}}\nstatic void answer(string& b, const judge::J& a) {\n  ${answer(sig, from, tracer !== "")}\n}\n${MAIN}\n`,
   };

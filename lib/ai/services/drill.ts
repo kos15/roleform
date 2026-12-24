@@ -1,12 +1,12 @@
 import "server-only";
 import type { CodeReview, RevisionCard, StoredChallenge } from "../schemas/drill";
-import { clampCorrectness, type CaseResult, type CodeLanguage, type Difficulty, type DrillTopic, type QuizItem, type Signature } from "@/lib/domain/drill";
+import { clampCorrectness, type CodeLanguage, type Difficulty, type DrillTopic, type QuizItem, type Signature } from "@/lib/domain/drill";
 import { appError, err, type Result } from "@/lib/domain/types";
 import { runAgent } from "../agents/define";
 import { revisionWriter } from "../agents/revision-writer";
 import { quizWriter } from "../agents/quiz-writer";
 import { challengeWriter, MIN_VERIFIED_TESTS, verifiedTests } from "../agents/challenge-writer";
-import { codeReviewer } from "../agents/code-reviewer";
+import { codeReviewer, type CodeReviewerInput } from "../agents/code-reviewer";
 import type { DrillRole } from "../prompts/drill";
 
 export type { DrillRole };
@@ -98,7 +98,7 @@ export async function generateChallenge(args: {
   // A test the reference disagrees with is the model's mistake, not the
   // user's. Drop it before anyone is graded against it.
   const challenge = outcome.value.value;
-  const { keep } = await verifiedTests(challenge);
+  const { keep } = await verifiedTests(challenge, args.language);
   // The writer's own check found enough. Fewer now means this one had no room to run.
   if (keep.length < MIN_VERIFIED_TESTS) return err(appError("upstream_failed", "The server is busy, so your challenge couldn't be checked. Try again in a moment."));
   return {
@@ -110,16 +110,7 @@ export async function generateChallenge(args: {
   };
 }
 
-export async function reviewCode(args: {
-  clerkUserId: string;
-  analysisId: string;
-  problem: { title: string; statement: string; signature: Signature; optimalTime: string; optimalSpace: string };
-  language: CodeLanguage;
-  code: string;
-  tests: { passed: number; total: number; failing: CaseResult[] } | null;
-  secondsUsed: number;
-  minutes: number;
-}): Promise<Result<{ review: CodeReview; aiRunId: string }>> {
+export async function reviewCode(args: CodeReviewerInput & { clerkUserId: string; analysisId: string }): Promise<Result<{ review: CodeReview; aiRunId: string }>> {
   const outcome = await runAgent(
     codeReviewer,
     {

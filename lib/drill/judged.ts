@@ -1,8 +1,7 @@
-import { parseTestCase, type CodeLanguage } from "@/lib/domain/drill";
-import type { FunctionSignature } from "@/lib/domain/problem-signature";
+import type { CodeLanguage } from "@/lib/domain/drill";
 import { BANK, type BankProblem } from "./bank";
 import { BANK_EXTRAS } from "./bank-growth";
-import { judgeCases, type Judge } from "./judge";
+import { challengeJudge, judgeCases, type Judge } from "./judge";
 import { SHEET } from "./sheet";
 import type { Growth, SheetProblem } from "./sheet/types";
 
@@ -18,10 +17,8 @@ export interface Judged extends Pick<SheetProblem, "slug" | "title" | "difficult
   solutions: Record<CodeLanguage, string>;
 }
 
-function fromBank({ signature: s, tests, ...p }: BankProblem): Judged {
-  const signature: FunctionSignature = { kind: "function", name: s.functionName, params: s.params, returns: s.returnType };
-  const cases = judgeCases(signature, tests.flatMap((t) => parseTestCase(t, s) ?? []));
-  return { ...p, ...BANK_EXTRAS[p.slug], judge: { signature, resultFrom: "return", match: "exact", cases } };
+function fromBank({ signature, tests, ...p }: BankProblem): Judged {
+  return { ...p, ...BANK_EXTRAS[p.slug], judge: challengeJudge(signature, tests) };
 }
 
 function fromSheet({ signature, resultFrom = "return", match = "exact", tests, ...p }: SheetProblem): Judged {

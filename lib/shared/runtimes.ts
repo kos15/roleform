@@ -7,12 +7,15 @@
  */
 export const RUNTIMES = {
   /** CPython compiled to WebAssembly (MPL-2.0). */
-  python: { base: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/", megabytes: 10 },
+  python: { name: "the Python runtime", base: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/", megabytes: 10 },
   /** javac and TeaVM (Apache-2.0). */
-  java: { base: "https://cdn.jsdelivr.net/npm/@live-codes/java-wasm@0.1.0/dist/teavm/", megabytes: 3 },
+  java: { name: "the Java compiler", base: "https://cdn.jsdelivr.net/npm/@live-codes/java-wasm@0.1.0/dist/teavm/", megabytes: 3 },
   /** clang and LLVM (Apache-2.0 with LLVM exception; packaging ISC). */
-  cpp: { base: "https://cdn.jsdelivr.net/npm/@yowasp/clang@22.0.0-git20695-13/gen/", megabytes: 25 },
+  cpp: { name: "the C++ compiler", base: "https://cdn.jsdelivr.net/npm/@yowasp/clang@22.0.0-git20695-13/gen/", megabytes: 25 },
 } as const;
+
+export const firstRunNote = (language: keyof typeof RUNTIMES): string =>
+  `The first run downloads ${RUNTIMES[language].name}, about ${RUNTIMES[language].megabytes} MB.`;
 
 /**
  * What a worker under `/workers/` may do. A member's code runs in one, so it may

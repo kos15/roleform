@@ -10,7 +10,7 @@ vi.mock("@/app/actions/problems", () => ({
   openProblemSolution: vi.fn(),
 }));
 
-import { EDITOR_LANGUAGE } from "@/app/(app)/practice/[slug]/code-language";
+import { EDITOR_LANGUAGE } from "@/components/code-language";
 import { ResultsPanel } from "@/app/(app)/practice/[slug]/results-panel";
 import { Workbench } from "@/app/(app)/practice/[slug]/workbench";
 import { PROBLEM_LANGUAGES } from "@/lib/domain/problems";

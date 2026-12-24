@@ -52,7 +52,7 @@ const PINNED: Record<string, string> = {
   answer_grader_gap_frame: "f0615c9f3a2630eb51f061d958a04360efaca2c5d19ffdb8783cdf84f745ff71",
   bullet_tailor: "39331190083765642bad97bc4261f0624138e07fc70041c51a0864128f2e35e3",
   code_review: "8f02a04b175794eb8e90cc54bad2ba0ad524f60823bd3dcb68e605b2876476b1",
-  code_review_untested: "9b4b1d3c37ef19316f127b8c5fa3e9e5d791b6288f8de00110322291604f681b",
+  code_review_untested: "a548dd79c6090ceaf3e8aeccf98706c3941faf0649446a8007c15173e9455978",
   coding_challenge: "40918dad002d342eac9cd31aa171e128e6e88ad8453d3a9f87e1bd5d37238300",
   document_transcriber: "e25bde2c12576b24c7165392d9f0bb68204a65a05fb6242e6dc4ab1ce7ab739b",
   learning_planner: "7e374fbe7b8e0c0bf8ee7a7b5a36cb23a69d042274bd05a0366902df238d1224",
@@ -68,6 +68,12 @@ const PINNED: Record<string, string> = {
 
 it("every agent's assembled prompt is byte-identical to the pinned text", () => {
   expect(Object.fromEntries(Object.entries(assembled).map(([k, v]) => [k, sha(v)]))).toEqual(PINNED);
+});
+
+it("tells the reviewer why code that failed to run has no counts, and claims no reason when nothing ran it", () => {
+  const p = assemblePrompt(codeReviewer, { ...F.code_review_untested, language: "cpp", tests: { error: "Line 3: expected ';'\nLine 4: x" } });
+  expect(p).toContain("Executed: it didn't run to the end, so no test counts. Line 3: expected ';'; Line 4: x");
+  expect(assembled.code_review_untested).toContain("Not executed. Trace the examples.");
 });
 
 it("the typed answer sits once, after the separator, with its closing tag neutralised", () => {

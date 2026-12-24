@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -22,19 +23,25 @@ import {
 } from "@/app/actions/drill";
 import { Button, Card, ErrorRegion, Skeleton, Tag } from "@/components/ui";
 import { WaitOverlay } from "@/components/wait-overlay";
-import { usePythonRunner } from "@/components/python-runner";
+import { useCodeRunner } from "@/components/code-runner";
 import {
   CHALLENGE_MINUTES,
   CODE_LANGUAGES,
   DIFFICULTIES,
   LANGUAGE_LABEL,
-  RUNNABLE,
-  type CaseResult,
   type CodeLanguage,
   type Difficulty,
 } from "@/lib/domain/drill";
+import type { ProblemRun } from "@/lib/domain/problems";
+import { appError, err } from "@/lib/domain/types";
+import { firstRunNote } from "@/lib/shared/runtimes";
 import { Choice, Prose, formatClock, useCountdown, usePaidAction } from "../shared";
 import type { AttemptView, ChallengeSummary, ChallengeView, SolutionView, TestRun } from "../types";
+
+const CodeEditor = dynamic(() => import("@/components/code-editor"), {
+  ssr: false,
+  loading: () => <Skeleton className="m-4 h-40" />,
+});
 
 interface BankEntry {
   slug: string;
@@ -120,10 +127,9 @@ export function CodeChallenge({
         />
       </div>
 
-      {RUNNABLE[language] === null ? (
+      {language !== "javascript" ? (
         <p className="max-w-[760px] text-sm text-[var(--color-text-muted)]">
-          {LANGUAGE_LABEL[language]} isn&apos;t executed here — there is no free runtime we can host for it — so
-          your solution is reviewed by reading. Pick JavaScript or Python to run the tests as you go.
+          {LANGUAGE_LABEL[language]} runs in your browser. {firstRunNote(language)}
         </p>
       ) : null}
 
@@ -224,6 +230,15 @@ export function CodeChallenge({
 
 /* --------------------------------------------------------------- workspace */
 
+/** What the review is told about a run in this browser: its counts, or why it has none. */
+export function reportOf(run: ProblemRun | null): Parameters<typeof submitChallenge>[2] {
+  // A runtime that never loaded says nothing about the code, so the review reads it instead.
+  if (!run || run.neverRan) return null;
+  if (run.error !== null) return { error: run.error };
+  const failing = run.results.filter((r) => !r.passed).slice(0, 3);
+  return { passed: run.passed, total: run.total, failing: failing.map(({ passed, input, expected, actual }) => ({ passed, input, expected, actual })) };
+}
+
 function draftKey(id: string) {
   return `rf-code-${id}`;
 }
@@ -246,7 +261,8 @@ function Workspace({ challenge, onBack }: { challenge: ChallengeView; onBack: ()
   const [freeError, setFreeError] = useState<string | null>(null);
   const [freePending, startFree] = useTransition();
   const submit = usePaidAction<AttemptView>();
-  const python = usePythonRunner();
+  const runner = useCodeRunner(challenge.judge);
+  const { language } = challenge;
 
   const endsAt = new Date(challenge.startedAt).getTime() + challenge.minutes * 60_000;
   const left = useCountdown(endsAt) ?? 0;
@@ -259,42 +275,41 @@ function Workspace({ challenge, onBack }: { challenge: ChallengeView; onBack: ()
     }
   }, [challenge.id, code]);
 
-  const runTests = useCallback(() => {
+  /** Runs every test in this browser and shows what came back. Null for JavaScript, which the server runs. */
+  const runHere = async (): Promise<ProblemRun | null> => {
+    if (language === "javascript") return null;
+    const result = await runner.run(language, code, challenge.testCount);
+    // An old count beside a new error would read as this code's own.
+    setRun(result.error === null ? result : null);
+    setRunError(result.error);
+    return result;
+  };
+
+  const runTests = () => {
+    if (running || submit.pending) return;
     setRunError(null);
     startRunning(async () => {
-      if (challenge.runnable === "server") {
-        const result = await runChallengeTests(challenge.id, code);
-        if (result.ok) setRun(result.value);
-        else setRunError(result.error.message);
-      } else if (challenge.runnable === "browser" && challenge.browserTests) {
-        const result = await python.run(code, challenge.entryName, challenge.browserTests);
-        if ("error" in result) setRunError(result.error);
-        else setRun(result);
-      }
+      if (await runHere()) return;
+      const result = await runChallengeTests(challenge.id, code);
+      setRun(result.ok ? result.value : null);
+      if (!result.ok) setRunError(result.error.message);
     });
-  }, [challenge, code, python]);
+  };
+
+  // Leaving stops the run, and a run that was stopped is not a submission.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
 
   const doSubmit = () => {
-    const failing = run?.results.filter((r) => !r.passed) ?? [];
+    setRunError(null);
     submit.run(
       async () => {
-        // Python: run first so the review has execution facts, not just a reading.
-        let browserRun: { passed: number; total: number; failing: CaseResult[] } | null = null;
-        if (challenge.runnable === "browser" && challenge.browserTests) {
-          const fresh = await python.run(code, challenge.entryName, challenge.browserTests);
-          if (!("error" in fresh)) {
-            setRun(fresh);
-            browserRun = { passed: fresh.passed, total: fresh.total, failing: fresh.results.filter((r) => !r.passed) };
-          } else {
-            // Python didn't load or the run was stopped: no execution facts,
-            // so the review reads the code rather than recording 0 passes it
-            // never measured.
-            setRunError(fresh.error);
-          }
-        } else if (run && challenge.runnable !== "server") {
-          browserRun = { passed: run.passed, total: run.total, failing };
-        }
-        return submitChallenge(challenge.id, code, browserRun);
+        const report = reportOf(await runHere());
+        if (!here.current) return err(appError("invalid_input", "You left before the tests finished."));
+        return submitChallenge(challenge.id, code, report);
       },
       (attempt) => setAttempts((a) => [attempt, ...a]),
     );
@@ -316,7 +331,7 @@ function Workspace({ challenge, onBack }: { challenge: ChallengeView; onBack: ()
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {/* ---------------------------------------------------- the problem */}
         <div className="space-y-5">
           <div>
@@ -426,17 +441,17 @@ function Workspace({ challenge, onBack }: { challenge: ChallengeView; onBack: ()
 
         {/* ---------------------------------------------------- the editor */}
         <div className="space-y-4">
-          <CodeEditor value={code} onChange={setCode} onRun={challenge.runnable ? runTests : undefined} />
+          <div className="code-frame">
+            <CodeEditor value={code} language={language} onChange={setCode} onRun={runTests} />
+          </div>
           <div className="flex flex-wrap items-center gap-3">
-            {challenge.runnable ? (
-              <Button variant="secondary" onClick={runTests} disabled={running || submit.pending} busy={running}>
-                <Play className="lucide h-4 w-4" />
-                {running ? (challenge.runnable === "browser" && !python.loaded ? "Loading Python…" : "Running…") : "Run tests"}
-              </Button>
-            ) : null}
+            <Button variant="secondary" onClick={runTests} disabled={running || submit.pending} busy={running}>
+              <Play className="lucide h-4 w-4" />
+              {running ? "Running…" : "Run tests"}
+            </Button>
             <Button onClick={doSubmit} disabled={submit.pending || running} busy={submit.pending}>
               <Send className="lucide h-4 w-4" />
-              {submit.pending ? "Reviewing…" : "Submit for review"}
+              {!submit.pending ? "Submit for review" : runner.progress ? "Running the tests…" : "Reviewing…"}
             </Button>
             <button
               type="button"
@@ -446,18 +461,21 @@ function Workspace({ challenge, onBack }: { challenge: ChallengeView; onBack: ()
               Reset code
             </button>
           </div>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {challenge.runnable === "server"
-              ? `Runs ${challenge.testCount} hidden tests in a sandbox. Ctrl/⌘ + Enter runs them.`
-              : challenge.runnable === "browser"
-                ? `Runs ${challenge.testCount} hidden tests in your browser (Python via Pyodide). Ctrl/⌘ + Enter runs them.`
-                : "Reviewed by reading — this language isn't executed."}
+          <p role="status" className="text-xs text-[var(--color-text-muted)]">
+            {runner.progress?.line ??
+              `Runs ${challenge.testCount} hidden tests ${
+                language === "javascript" ? "in a sandbox." : `in your browser. ${firstRunNote(language)}`
+              } Ctrl/⌘ + Enter runs them.`}
           </p>
 
-          {runError ? <ErrorRegion title="The tests didn't run">{runError}</ErrorRegion> : null}
+          {runError ? (
+            <ErrorRegion title="The tests didn't finish">
+              <span className="whitespace-pre-line">{runError}</span>
+            </ErrorRegion>
+          ) : null}
           {run ? <TestResults run={run} /> : null}
           {submit.feedback}
-          {submit.pending ? (
+          {submit.pending && !runner.progress ? (
             <Card role="status" aria-label="Reviewing your code" className="space-y-3">
               <Skeleton className="h-6 w-48" />
               <Skeleton className="h-4 w-full" />
@@ -476,70 +494,10 @@ function Workspace({ challenge, onBack }: { challenge: ChallengeView; onBack: ()
   );
 }
 
-/* ------------------------------------------------------------------ editor */
-
-/**
- * A plain textarea that behaves enough like an editor: Tab indents, Enter
- * keeps the line's indentation, Ctrl/⌘+Enter runs the tests. Deliberately not
- * a 2 MB editor bundle for a surface opened a few times before an interview.
- */
-function CodeEditor({
-  value,
-  onChange,
-  onRun,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  onRun?: () => void;
-}) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-
-  const insert = (text: string, el: HTMLTextAreaElement) => {
-    const { selectionStart: s, selectionEnd: e } = el;
-    const next = value.slice(0, s) + text + value.slice(e);
-    onChange(next);
-    requestAnimationFrame(() => {
-      el.selectionStart = el.selectionEnd = s + text.length;
-    });
-  };
-
-  return (
-    <textarea
-      ref={ref}
-      className="code-editor"
-      aria-label="Your solution"
-      spellCheck={false}
-      autoCapitalize="off"
-      autoComplete="off"
-      autoCorrect="off"
-      rows={18}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => {
-        const el = e.currentTarget;
-        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-          e.preventDefault();
-          onRun?.();
-        } else if (e.key === "Tab" && !e.shiftKey) {
-          e.preventDefault();
-          insert("    ", el);
-        } else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
-          const lineStart = value.lastIndexOf("\n", el.selectionStart - 1) + 1;
-          const indent = /^[ \t]*/.exec(value.slice(lineStart, el.selectionStart))?.[0] ?? "";
-          const extra = /[:{[(]\s*$/.test(value.slice(lineStart, el.selectionStart)) ? "    " : "";
-          if (indent || extra) {
-            e.preventDefault();
-            insert(`\n${indent}${extra}`, el);
-          }
-        }
-      }}
-    />
-  );
-}
-
 /* ------------------------------------------------------------------- tests */
 
-function TestResults({ run }: { run: TestRun }) {
+export function TestResults({ run }: { run: TestRun }) {
+  if (run.total === 0) return <Card flat>None of this problem&apos;s tests can run in this language. Submit it to have it read instead.</Card>;
   const allPassed = run.passed === run.total;
   return (
     <Card flat className="rise-in space-y-3">
@@ -606,7 +564,7 @@ function ReviewPanel({ attempt, minutes }: { attempt: AttemptView; minutes: numb
           plain
           label="Correctness"
           value={CORRECT_WORD[r.correctness]}
-          note={attempt.tests ? `${attempt.tests.passed} of ${attempt.tests.total} tests` : "By reading"}
+          note={attempt.tests ? `${attempt.tests.passed} of ${attempt.tests.total} tests` : "No tests counted"}
         />
       </div>
       <p className="text-xs text-[var(--color-text-muted)]">
