@@ -190,6 +190,8 @@ Rules:
 | PDF | `@react-pdf/renderer` | Chromium ~100 MB vs Vercel's 50 MB function limit; renders <500ms vs 2–5s | Medium |
 | DOCX | `docx` (npm) | Real named paragraph styles | Medium |
 | Extraction | `unpdf` (PDF), `mammoth` (DOCX), `word-extractor` (DOC), `fflate` (ODT), pure readers for RTF/HTML/MD/TXT, one vision call for scans and photos (specs F1) | Raw text only; the LLM does the structuring | Low |
+| Running code | JavaScript on the server: QuickJS, in a worker thread of its own, ended at 4.5 s. Python (Pyodide), Java (javac + TeaVM) and C++ (clang) in the member's browser: Web Workers; a test run is ended after 10 s. The visualiser runs all four in the browser on shorter limits, 5 s a walk, 3 s a size (specs F26, F35, F36) | Python, Java and C++ never run on our servers, and a loop without end stops with a plain reason. Exact versions, in `lib/shared/runtimes.ts`: one that changed under us could mark a right answer wrong | Medium |
+| Code editor | CodeMirror 6, one editor for Practice and rapid prep's coding challenge | Line numbers, so "Line 3: …" can be found | Low |
 | Zip | `archiver` | "Download all" = 6 templates × 2 formats | Low |
 | Jobs | None in v1 — inline + streaming. Scheduled work is N24's closed list (F29 reminder sender every 5 min; F8 catalog link re-check daily), both called by Supabase pg_cron (`pnpm db:schedule`) — installed by every production build, not Vercel Cron — one scheduler keeps one list, and Hobby is daily-only. | See §12 trigger | Low |
 | Push | `web-push` (VAPID, RFC 8291) + `public/sw.js` | Standard Web Push reaches Android, desktop and iOS ≥16.4 Home Screen apps with no native app | Low |
@@ -246,6 +248,9 @@ app/
     analyze/                 JD input → parsing → results (per session)
     analysis/
       [id]/                  resumes · prep · learning · roadmap · rapid · portfolio · rounds · preview
+    practice/                F35 problems by topic, behind the `problems` switch
+      [slug]/                one problem: editor, results, visualiser (F36)
+      complexity/            F36 time and space lessons (text in lib/content/complexity)
     history/
     profile/
     jobs/
@@ -256,6 +261,12 @@ app/
     cron/                    reminders (F29) · catalog (F8) — Bearer CRON_SECRET, N24
   offline/                   the service worker's offline page (public, static)
 components/
+  code-editor.tsx            the one code editor (Practice, rapid prep's coding challenge)
+  code-language.ts           its syntax and indent per language
+  code-runner.ts             the hook a page uses to run code
+  run-engine.ts              runs Python, Java and C++ in workers, and JavaScript for the visualiser: time limits, plain error messages
+public/
+  workers/                   compile, run and trace members' code · served with their own CSP: three CDN paths, never our origin
 lib/
   domain/                    PURE. coverage, scoring, ordering, the learning engine's pure half
   ai/
@@ -282,9 +293,12 @@ lib/
     promo/                   F32 price a code, list banners
     push/                    F29 send (SERVER ONLY) · dispatch · outbox · client (browser, no server imports)
     status/
-  shared/                    utils · email-hash · sample-jd — imported by client and server alike
+  shared/                    utils · email-hash · sample-jd · runtimes (pinned versions, worker CSP) — imported by client and server alike
   catalog/                   skills · courses · taxonomy · liveness
-  drill/                     F26 curated DSA bank · QuickJS sandbox · F26.4 database bank + in-browser runner
+  drill/                     F26 curated DSA bank · QuickJS sandbox · F26.4 database bank + in-browser runner · judge.ts, one judge for every language in Practice (the JavaScript-only set has scripts) and rapid prep's browser languages
+    harness/                 a whole program around one answer (JavaScript: only the setup before it)
+    sheet/                   F36 problems, one file per topic
+    trace/                   F36 visualiser: code that reports its own steps and memory
   render/                    ats-rules · pdf · docx · portfolio · zip
   supabase/
     client.ts                anon client bound to the Clerk session
