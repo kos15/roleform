@@ -74,6 +74,30 @@ describe("deploy-time sync rules", () => {
   });
 });
 
+describe("running members' code", () => {
+  const stack = doc.slice(doc.indexOf("## 8."), doc.indexOf("## 9."));
+
+  const row = stack.split("\n").find((l) => l.startsWith("| Running code |")) ?? "";
+
+  it("§8 states the limits the code enforces", () => {
+    const ms = (file: string, name: string) => Number(sourceOf(file).match(new RegExp(`const ${name} = ([\\d_]+)`))?.[1].replaceAll("_", ""));
+    const tracing = "app/(app)/practice/[slug]/visualiser/tracing.ts";
+    expect(row).toContain(`ended at ${(ms("lib/drill/isolate.ts", "PER_RUN_MS") + ms("lib/drill/isolate.ts", "GRACE_MS")) / 1000} s`);
+    expect(row).toContain(`ended after ${ms("components/run-engine.ts", "RUN_MS") / 1000} s`);
+    expect(row).toContain(`${ms(tracing, "WALK_MS") / 1000} s a walk, ${ms(tracing, "GROWTH_MS") / 1000} s a size`);
+  });
+
+  it("§8 names every language, where it runs and where the versions are pinned", () => {
+    for (const name of ["JavaScript", "Python", "Java ", "C++", "server", "browser", "lib/shared/runtimes.ts"]) expect(row).toContain(name);
+  });
+
+  it("§10 names the shared editor and engine, the workers and the Practice route", () => {
+    expect(layoutPaths()).toEqual(
+      expect.arrayContaining(["app/(app)/practice", "components/code-editor.tsx", "components/run-engine.ts", "public/workers", "lib/drill/harness", "lib/drill/trace"]),
+    );
+  });
+});
+
 describe("runbook commands", () => {
   it("every `pnpm <script>` named in README.md and CLAUDE.md exists in package.json", () => {
     const pkg = JSON.parse(sourceOf("package.json")) as { scripts: Record<string, string> };

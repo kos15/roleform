@@ -285,7 +285,7 @@ own files; what is still open is here.
 - [x] ~~Practice tab: problem list with filters, streak and progress; problem page with editor, Run/Submit, hints, solution, submissions, notes, timer; "works better in desktop mode" note~~ — 2026-12-22
 - [x] ~~`js-bank.ts`: 27 JavaScript problems beside the 12 DSA ones, each checked by running its answer~~ — 2026-12-22
 - [ ] React and HTML/CSS problems: needs a sandboxed iframe with a live preview and DOM tests
-- [ ] CLAUDE.md §10 and §13: name the `practice/` route, `ProblemProgress` and `ProblemSubmission` (needs the user's OK)
+- [x] ~~CLAUDE.md §10 and §13: name the `practice/` route, `ProblemProgress` and `ProblemSubmission` (needs the user's OK)~~ — 2026-12-26 (§10; the §13 names are a line of their own under F36)
 - [x] ~~Rapid prep's JavaScript sandbox (`lib/drill/sandbox.ts`) has no `console`, so a `console.log` in a rapid challenge throws; move it to `problem-runner.ts`~~ — 2026-12-22 (both now share `isolate.ts`)
 - [ ] Click through `/practice` signed in on a preview deploy: checked locally with a stubbed login
 
@@ -309,7 +309,8 @@ Plan: `docs/superpowers/plans/2026-12-22-practice-languages-visualiser.md`.
 - [ ] Check Java, C++ and Python runs on a preview or production deploy
 - [ ] Minor: the tracer counts one step for comparing two lists or texts, for hashing a list used as a key, and for text joined inside a Java generic, a list of lists or a method reference (`String::concat`) — neji, F36 review
 - [ ] Minor: a mistake in traced code can name the counter (`__t.sp is not a function`) instead of the member's own expression; the ordinary run says it right — neji, F36 review
-- [ ] CLAUDE.md §8, §10 and §13 for F36 (needs the user's OK)
+- [x] ~~CLAUDE.md §8, §10 and §13 for F36 (needs the user's OK)~~ — 2026-12-26 (§8 and §10; §13 is the next line)
+- [ ] CLAUDE.md §13: name `ProblemProgress`, `ProblemSubmission` and F36's terms (needs the user's OK)
 - [x] ~~Rapid prep still says Java and C++ cannot run (`RUNNABLE` in `lib/domain/drill.ts`)~~ — 2026-12-24
 - [x] ~~Rapid prep: code that doesn't compile or never ends is reviewed by reading, so it can still be called interview-ready~~ — 2026-12-24
 - [x] ~~Rapid prep's editor has no line numbers, and a compile error names a line~~ — 2026-12-24
